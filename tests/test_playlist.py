@@ -71,6 +71,36 @@ class Tests(unittest.TestCase):
             reader=Reader(pcm_reader=replace_file)
             track=Track(path,48000,2,2,2,identity(path),True)
             with self.assertRaisesRegex(DecodeError,'changed'):reader.read(track,0,2)
+    def test_export_probe_is_exact_and_cancellable(self):
+        import tempfile,wave
+        from unittest.mock import Mock,patch
+        from playlist import Decoder as Reader,identity,DecodeCancelled
+        with tempfile.TemporaryDirectory() as td:
+            path=(Path(td)/'export.WAVE').resolve()
+            with wave.open(str(path),'wb') as out:
+                out.setparams((2,2,48000,0,'NONE','not compressed'))
+                out.writeframes(bytes(8))
+            original=path.read_bytes()
+            reader=Reader()
+            reader._metadata=Mock(side_effect=DecodeError('fallback'))
+            expected=Track(path,48000,2,2,2,identity(path),True)
+            self.assertEqual(reader.probe(path),expected)
+            reader._metadata.assert_not_called()
+            for i in range(44):
+                changed=bytearray(original)
+                changed[i]^=1
+                path.write_bytes(changed)
+                with self.assertRaisesRegex(DecodeError,'fallback'):reader.probe(path)
+            for changed in (original+b'x',original+bytes(4),original[:-4],original[:44],b''):
+                path.write_bytes(changed)
+                with self.assertRaisesRegex(DecodeError,'fallback'):reader.probe(path)
+            path.write_bytes(original)
+            with patch('playlist.identity',side_effect=[identity(path),()]):
+                with self.assertRaisesRegex(DecodeError,'changed'):reader.probe(path)
+            with patch('playlist.identity',return_value=(0,0,len(original),0)):
+                with self.assertRaisesRegex(DecodeError,'changed'):reader.probe(path)
+            reader.cancel()
+            with self.assertRaises(DecodeCancelled):reader.probe(path)
     def test_repeated_mp3_headers_retain_duration_changes_and_gapless_trim(self):
         from fractions import Fraction
         from io import StringIO

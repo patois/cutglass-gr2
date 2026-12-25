@@ -30,6 +30,12 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Faster metadata for exported recordings
+
+2026-12-25, ARM64 macOS host. All 1,073 host Python tests passed and the manual rebuilt. Direct probe tests cover every header byte, extra and missing bytes, empty files, uppercase extension, file identity mismatch on open and after reading, and cancellation.
+
+Debian 12 ARM64, synthetic stereo 48 kHz signed 16-bit WAV files of 48,000 through 48,011 frames. Two passes in opposite order with six 12-file measurements each, comparing the original c600e54 module against the revision. Identical Track fields, median 10.662 and 10.667 ms before, 0.261 and 0.254 ms after. The pinned decoder tests passed WAV, AIFF, FLAC, CBR, VBR and untagged MP3, six rates and cross-track seeks with zero reported seek RMS error. Tuned FILE engine, cache, scratch boundaries, routing, publication, pipeline, prefetch, queue and replacement checks passed. No instrument performance or listening claim.
+
 ## Lower platter light calculation cost
 
 2026-12-25, ARM64 macOS host. Host address and undefined behavior sanitizers passed the lamp tests, all 1,072 Python tests passed and the 41-page manual rebuilt. Debian 12 ARM64 tuned build passed graphics and lamp tests. The latter includes 912 moving-light cases and 2,112 byte comparisons with distinct synthetic colors for each row and phase, including clipping, minimum footprint thresholds, pixel grids, signed angles, half-bin ties and partial output capacity.

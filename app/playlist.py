@@ -29,6 +29,9 @@ def identity(path):return _fingerprint(path.stat())
 def _fingerprint(s):
     return s.st_dev,s.st_ino,s.st_size,s.st_mtime_ns
 
+def _export_header(size):
+    return struct.pack('<4sI8sIHHIIHH4sI',b'RIFF',36+size,b'WAVEfmt ',16,1,2,RATE,RATE*4,4,16,b'data',size)
+
 @dataclass(frozen=True)
 class Track:
     path:Path
@@ -114,7 +117,21 @@ class Decoder:
     def probe(self,filename):
         path=Path(filename).expanduser().resolve(strict=True)
         if not path.is_file() or path.suffix.lower() not in EXTENSIONS:raise DecodeError('Choose WAV, FLAC, AIFF or MP3 audio')
-        before=identity(path);meta=self._metadata(path)
+        before=identity(path)
+        # Exact fixed-layout exports contain all timing data in the first
+        # 44 bytes. Leave alternate headers and ambiguous lengths to ffprobe.
+        size=before[2]-44
+        if path.suffix.lower() in ('.wav','.wave') and 0<size<=0xffffffff-36 and size%4==0:
+            if self.cancelled.is_set():raise DecodeCancelled('File loading cancelled')
+            with path.open('rb',buffering=0) as stream:
+                if _fingerprint(os.fstat(stream.fileno()))!=before:
+                    raise DecodeError('Audio file changed while loading')
+                direct=stream.read(44)==_export_header(size)
+            if direct:
+                if identity(path)!=before:raise DecodeError('Audio file changed while loading')
+                if self.cancelled.is_set():raise DecodeCancelled('File loading cancelled')
+                return Track(path,RATE,size//4,2,size//4,before,pcm16_wave=True)
+        meta=self._metadata(path)
         try:
             stream=meta['streams'][0];kind=meta['format']['format_name']
             if kind not in ('wav','aiff','flac','mp3'):raise DecodeError('Unsupported audio container')
@@ -146,7 +163,7 @@ class Decoder:
         size=track.frames*4
         if (track.channels!=2 or track.source_rate!=RATE or track.source_frames!=track.frames
                 or size>0xffffffff-36 or track.fingerprint[2]!=44+size):return None
-        header=struct.pack('<4sI8sIHHIIHH4sI',b'RIFF',36+size,b'WAVEfmt ',16,1,2,RATE,RATE*4,4,16,b'data',size)
+        header=_export_header(size)
         if self.cancelled.is_set():raise DecodeCancelled('File loading cancelled')
         with track.path.open('rb',buffering=0) as stream:
             if _fingerprint(os.fstat(stream.fileno()))!=track.fingerprint:

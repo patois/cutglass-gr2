@@ -548,10 +548,11 @@ downloads and compiler caches remain under ignored build paths or temporary
 folders. No personal recordings are used.
 
 FILE playback and tempo workers can read the exact format of a Cutglass
-export directly on little-endian systems. ffprobe must report PCM signed
-16-bit stereo WAV at 48 kHz. The worker checks the complete 44-byte header,
-file identity and byte count before converting samples in slices of at
-most one second. Other formats, including WAV files with extra chunks,
+export directly on little-endian systems. For .wav and .wave files, a
+complete 44-byte header matching 48 kHz signed 16-bit stereo PCM and the
+exact file size gives the frame count without launching ffprobe. The
+worker checks file identity during the probe and verifies the header
+and length again before converting samples in slices of at most one second. Other formats, including WAV files with extra chunks,
 keep the FFmpeg path. Short reads, cancellation and source replacements
 abort the window. The audio callback never reads the file.
 

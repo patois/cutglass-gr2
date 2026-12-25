@@ -8,6 +8,12 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Faster metadata for exported recordings — 2026-12-25
+
+**Implemented and software validated.** When opening WAV files matching the complete Cutglass export header and exact byte count, the worker gets the frame count directly. Other layouts keep the existing probe. Twelve synthetic exports took about 0.26 ms to identify in the builder, previously 10.66 ms. [Validation](VALIDATION.md#faster-metadata-for-exported-recordings).
+
+**Awaiting grouped instrument testing.** Measure startup and frame timing alongside the platter changes. The metadata result excludes decoding, staging and BPM detection. d006c23 is still installed.
+
 ## Lower platter light calculation cost — 2026-12-25
 
 **Implemented and software validated.** Metal strobe dots reuse their known position for lighting when the screen coordinates cannot round to a different color. Pixel dots and uncertain positions keep the screen-space calculation. The ARM64 builder spent about 35–42% less CPU time producing moving metal dots. [Comparisons](VALIDATION.md#lower-platter-light-calculation-cost).
