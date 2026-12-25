@@ -48,7 +48,7 @@ def example_screens(d,c,router,capture):
     from cutglass import draw
     from file_browser import Entry,visible_actions
     from geometry import monitor_rects,lower_bars_top
-    from tempo_ui import PANEL
+    from tempo_ui import PANEL,badge_rect
     from dj_eq import bank_rect
     folder=Path('/media/USB/Practice')
     entries=(Entry(folder.parent,True,True),*(Entry(folder/name,False) for name in
@@ -100,6 +100,11 @@ def example_screens(d,c,router,capture):
     c.track_action='QUEUE NEXT';c.encoder_popup=('OP','track',float('inf'))
     draw(d,c,states[0],0);capture('tracks',(232,150,560,264))
     c.encoder_popup=None
+    saved=c.beat_values
+    c.tempo_hint='SCANNING';c.beat_values=c.automatic_beat_values=((None,0),(124.,1.))
+    states[0].playing=0
+    draw(d,c,states[0],0);capture('tempo-scan',badge_rect(c))
+    states[0].playing=1;c.tempo_hint='';c.beat_values=saved
     c.tempo_popup=True;c.automatic_beat_values=((60.,1.),(124.,1.))
     for n in range(6):c.tap_tempo.tap(1+n*.5)
     draw(d,c,states[0],0);capture('tempo',PANEL)

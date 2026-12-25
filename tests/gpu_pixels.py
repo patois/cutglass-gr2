@@ -94,25 +94,6 @@ def check_guide_pixels(d):
             for selection in ('TOP2','OP','BPM','RIGHT5','WIN'):
                 c.guide_selected=selection;c.shift=not c.shift
                 assert slide(c,True)==slide(c,False),(side,selection,'slide')
-            # Startup lends the unpublished back buffer to the Guide.
-            # Change its content during the slide, then settle without
-            # repainting or exposing the unshifted window underneath.
-            presentation.prepare_guide(c,replace_back_buffer=True)
-            assert presentation.window_guide
-            c.guide_selected='PLAY';c.beat_values=((120,.9),(91,.8))
-            plain=frame(c,None)
-            misses=d.renderer_info['guide_transition_cache_misses']
-            from unittest.mock import patch
-            for shift in (768,512,73):
-                position=(GUIDE,((GUIDE,shift/1024),),True,1.)
-                with patch.object(presentation.motion,'snapshot',return_value=position):
-                    moving=frame(c,presentation)
-                for y in range(600):
-                    row=y*4096;right=row+4096-shift*4
-                    assert moving[row:right]==plain[row+shift*4:row+4096],(side,shift,y)
-                    assert not any(moving[right:row+4096]),(side,shift,y,'backdrop')
-            assert frame(c,presentation)==plain
-            assert d.renderer_info['guide_transition_cache_misses']==misses+1
         print('PASS: GLES guide window and reused RGB on both decks across all palettes')
     finally:d.menu_presentation=None
 

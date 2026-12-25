@@ -233,38 +233,30 @@ is unavailable.
 
 ## Match tempo and correct the BPM reading
 
-**BPM** means beats per minute. For a first mix, listen for a regular drum
-beat on each track. Match the pace first, then line up the beats.
+**BPM** means beats per minute. Match the pace first, then line up the beats by ear.
 
 | Top knob, from the left | When to use it |
 | --- | --- |
-| 1 PITCH | One record gradually falls behind or runs ahead. Turn to change its steady speed. ENV returns to zero pitch. |
-| 2 BEND | The pace matches but a beat lands early or late. Turn clockwise to catch up, counterclockwise to slow briefly. The deck returns to its set speed. |
+| 1 PITCH | If the beats drift apart, adjust the speed. ENV resets pitch to zero. |
+| 2 BEND | For a brief nudge, turn clockwise to catch up or counterclockwise to slow down. |
 | 3 STARTUP | Adjust how long the motor takes to reach speed. |
 | 4 BRAKE | Adjust how long the record takes to stop. |
 | 5 VINYL TRIM | Balance the track's playback level against the other deck. |
 
-Shift+ENV switches between 33⅓ and 45 RPM. The BPM reading follows pitch
-and RPM as you adjust them. For example, +5% pitch takes 120 BPM to 126.
-You still need to line up the beats by ear.
+Shift+ENV switches between 33⅓ and 45 RPM. BPM follows pitch and RPM.
+For example, +5% pitch takes 120 BPM to 126. A brief bend leaves the reading alone.
 
-**Set the tempo by ear**
+![SCANNING means Cutglass is checking the file. The motor can stay off. Tap this card to enter the tempo yourself.](assets/tempo-scan.png)
 
-1. Enable GLOBAL / MONITORS / BEAT COUNTERS. Return to the deck and tap
-   its large BPM number. Opening the panel doesn't count as a beat.
-2. Tap the large **TAP** area or push Operator once per beat. Give it at
-   least four steady beats. RESTART clears just your practice taps.
+**If the reading is missing, half or double what you hear**
+
+1. Enable GLOBAL / MONITORS / BEAT COUNTERS. Tap the BPM card on the deck.
+2. Tap **TAP** or push Operator on at least four steady beats. RESTART clears your taps.
 
 ![The automatic reading is 60 BPM. Six steady taps give 120 BPM. The active reading stays at 60 until you accept the taps.](assets/tempo.png)
 
-3. Choose **USE TAPPED BPM** when ready. This changes the reading for this
-   deck without changing playback speed. CLOSE discards the draft.
-4. Choose **USE AUTO** to return to automatic detection. A different track
-   or source also clears the manual reading.
-
-Automatic analysis can take time, particularly on LIVE. If the number is
-half or twice what you hear, tap the beat you plan to mix to. The large
-number remains available with the waveform monitors hidden.
+3. **USE TAPPED BPM** changes only this deck's reading. CLOSE discards the draft.
+4. Choose **USE AUTO** to restore detection. Changing tracks or sources also restores it.
 
 ## Line up two beats by ear
 
@@ -434,7 +426,9 @@ LIMIT or CLIP, lower the deck trims or reduce EQ boosts before raising Master.
 | USB input stops advancing | Check the source and cable, then reselect a valid source. Export wanted history before reopening. USB capture can stall even when USB headphones work. |
 | No independent headphone sound | Use a connected USB output. Check USB PHONES OUTPUT, PHONES SOURCE and Phones level. The built-in jack follows main. |
 | The waveforms vanished | Check MONITORS and OVERLAY OPACITY. In the utility bank, the lower-left knob changes opacity. |
-| Tempo looks wrong or blank | Enable BEAT COUNTERS. Let the track play long enough for an estimate or use Tap Tempo. |
+| BPM card missing | Enable GLOBAL / MONITORS / BEAT COUNTERS. |
+| FILE shows WAITING or SCANNING | Leave the file loaded. Analysis can pause during a scratch. If you see NO ESTIMATE, tap the beat yourself. |
+| LIVE shows LISTENING or CHECK INPUT | Give LISTENING a steady beat. CHECK INPUT means new audio stopped arriving. Check the source and cable. |
 | Sound breaks up | Try DIGITAL, PERFORMANCE and a larger buffer. Reopen for buffer changes. Compare one change at a time. |
 
 ![The fader is at 20% and PICKUP shows 50%. Slide right to the center mark to take control without a jump in the mix.](assets/pickup.png)

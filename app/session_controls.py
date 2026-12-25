@@ -332,7 +332,7 @@ class SessionControls:
         # Already captured fingers stay consumed until their own release.
         for ident,(index,action,rect) in tuple(self.tempo_contacts.items()):
             self.tempo_contacts[ident]=(index,'BLOCK',rect)
-    def update_tempos(self,automatic=None,*,opening=None):
+    def update_tempos(self,automatic=None,*,opening=None,hints=None):
         if automatic is None:automatic=getattr(self.current,'automatic_beat_values',((None,0),(None,0)))
         # Automatic readings already follow the audible source. Only a
         # manual draft or override needs a fresh identity under the input
@@ -342,7 +342,9 @@ class SessionControls:
             changed=c.tap_tempo.sync(source_key(c),speed(c))
             if self.tempo_owner==i and (changed or i!=self.selected or not tempo_available(c) or not c.tempo_popup):self.close_tempo()
         values=tuple(c.tap_tempo.value(automatic[i]) for i,c in enumerate(self.controllers))
-        for c in self.controllers:c.automatic_beat_values=automatic;c.beat_values=values
+        for i,c in enumerate(self.controllers):
+            c.automatic_beat_values=automatic;c.beat_values=values
+            if hints is not None:c.tempo_hint=hints[i]
         return values
     def open_tempo(self):
         self.update_tempos(opening=self.selected)

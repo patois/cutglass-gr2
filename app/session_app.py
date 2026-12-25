@@ -535,7 +535,7 @@ def main(display=None):
         for controller in session.controllers:
             controller.monitor_decks=session.controllers;controller.deck_states=states
         index=session.router.selected;d.audio=session.audio.decks[index]
-        d.menu_presentation.prepare_guide(session.controllers[index],replace_back_buffer=True)
+        d.menu_presentation.prepare_guide(session.controllers[index])
         draw(d,session.controllers[index],states[index],(states[index].rotation*math.tau)%math.tau)
         d.present()
         placement.start_workers()
@@ -596,7 +596,8 @@ def main(display=None):
             if session.event_lock.acquire(blocking=False):
                 try:
                     session.router.menu_motion.sync(session.router.presentation_view,now)
-                    session.router.update_tempos(beats.values)
+                    values,hints=beats.display()
+                    session.router.update_tempos(values,hints=hints)
                     sleeping=session.router.saver.update(c.screen_saver,now)
                 finally:session.event_lock.release()
             d.profile['poll_ms']=(time.perf_counter()-frame_start)*1000

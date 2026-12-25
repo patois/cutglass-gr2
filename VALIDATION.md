@@ -30,6 +30,19 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Clearer tempo feedback and lighter Guide updates
+
+2026-12-25, ARM64 macOS host. 1018 tests passed. A separate ARM64 software
+run passed 65 Guide and menu tests, GLES comparisons across both decks
+and all themes and 218 vinyl cases. Partial fader updates while inspecting
+WIN now emit just the three fader labels. Changing Shift updates the
+explanation. Retired the two checks specific to window capture during
+motion. The previous direct window capture after settling remains.
+Checked automatic hint bounds, manual precedence, FILE and LIVE state
+changes. Rebuilt 40 pages with 25 illustrations and 48 outline entries.
+PDF text bounds passed. Inspected the procedure, panel and tempo pages.
+No hardware claims for these edits.
+
 ## GR-2 decoder and Guide comparison
 
 2026-12-25, ARM64 macOS host. The Debian 12 ARM64 build passed 1016 tests, native and bundle checks.

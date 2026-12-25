@@ -28,6 +28,23 @@ class Drawing:
         assert 0<=y and y+7*scale<=600,(y,text,scale)
 
 class Tests(unittest.TestCase):
+    def test_partial_mix_change_keeps_guide_chrome_and_unrelated_detail(self):
+        from menu_transition import guide_signature
+        self.open()
+        c=self.r.current
+        c.guide_selected='WIN'
+        before=guide_signature(c)
+        c.values['mix']=.37
+        d=Drawing()
+        draw(d,c,previous_frame=before)
+        self.assertEqual(d.words,['DECK 1','DECK 2','CROSSFADE / D1 63 / D2 37'])
+        before=guide_signature(c)
+        c.guide_shift=True
+        draw(d,c,previous_frame=before)
+        self.assertIn('SHIFT SHOWN',d.words)
+        self.assertTrue(any(word.startswith('WIN / ') for word in d.words))
+        self.assertNotIn('CLOSE',d.words)
+
     def test_cached_knobs_preserve_original_integer_draw_commands(self):
         class Commands:
             def __init__(self):self.commands=[];self.calls=0

@@ -149,7 +149,9 @@ def controls(c):
     for i,(ident,label,shifted,detail,shift_detail) in enumerate(bottom):
         result.append(Control(ident,'button',(638+i*74,511,69,60),label,shifted,'',detail,shift_detail))
     manual=c.tap_tempo.snapshot();reading=getattr(c,'beat_values',((None,0),(None,0)))[selected-1][0]
-    result.append(Control('BPM','touch',(28,213,719,22),'TAP TEMPO','POPUP CONTROLS',manual['mode']+' '+(f'{reading:.1f}' if reading else '--.-')+' BPM',
+    automatic=getattr(c,'tempo_hint','') if manual['mode']=='AUTO' else ''
+    text=f'{reading:.1f} BPM' if reading else automatic or '--.- BPM'
+    result.append(Control('BPM','touch',(28,213,719,22),'TAP TEMPO','POPUP CONTROLS',manual['mode']+' '+text,
                           'Tap the focused BPM card to set tempo. Two taps show a draft. After four steady taps choose USE TAPPED BPM. Close cancels the draft. USE AUTO restores detection.',
                           'In the popup, push Operator to tap. Shift+push or Preset closes it. A new source or track restores AUTO.'))
     return tuple(result)
@@ -246,11 +248,14 @@ def draw_panel(d,c,previous_frame=None):
         d.rect(0,0,1024,600,BG)
         d.text(28,16,'CONTROL GUIDE',INK,2)
     shifted=bool(c.shift or c.guide_shift)
-    d.rect(*SHIFT_LAYER,ACCENT if shifted else p['button'])
-    centered(d,SHIFT_LAYER[0],17,SHIFT_LAYER[2],'SHIFT SHOWN' if shifted else 'SHOW SHIFT',BG if shifted else INK)
-    d.rect(*LIVE_CONTROLS,ACCENT if c.guide_live else p['button'])
-    centered(d,LIVE_CONTROLS[0],17,LIVE_CONTROLS[2],'LIVE CONTROLS ON' if c.guide_live else 'LIVE CONTROLS OFF',BG if c.guide_live else INK,1.5)
-    d.rect(*CLOSE,p['button']);centered(d,CLOSE[0],17,CLOSE[2],'CLOSE',INK)
+    if previous_frame is None or shifted!=previous_frame.shifted:
+        d.rect(*SHIFT_LAYER,ACCENT if shifted else p['button'])
+        centered(d,SHIFT_LAYER[0],17,SHIFT_LAYER[2],'SHIFT SHOWN' if shifted else 'SHOW SHIFT',BG if shifted else INK)
+    if previous_frame is None or c.guide_live!=previous_frame.live:
+        d.rect(*LIVE_CONTROLS,ACCENT if c.guide_live else p['button'])
+        centered(d,LIVE_CONTROLS[0],17,LIVE_CONTROLS[2],'LIVE CONTROLS ON' if c.guide_live else 'LIVE CONTROLS OFF',BG if c.guide_live else INK,1.5)
+    if previous_frame is None:
+        d.rect(*CLOSE,p['button']);centered(d,CLOSE[0],17,CLOSE[2],'CLOSE',INK)
     items=controls(c)
     selected=next((item for item in items if item.ident==c.guide_selected),items[0])
     for i,item in enumerate(items):
@@ -300,6 +305,11 @@ def draw_panel(d,c,previous_frame=None):
             d.rect(xx-10,y+22,21,29,p['thumb']);d.rect(xx-1,y+24,2,25,p['track'])
             centered(d,x,y+62,w,'CROSSFADE / '+item.value,ACCENT,1.5)
             if active:outline(d,item.rect,ACCENT)
+    # Unrelated readouts can change while inspecting a control.
+    if (previous_frame is not None and previous_frame.selected==selected.ident
+            and previous_frame.live==c.guide_live and previous_frame.shifted==shifted
+            and previous_frame.context==context(c) and selected in previous_frame.items):
+        return
     # The inset display needs the original brighter deck inks, while the
     # light metal surround needs contrasting darker deck references.
     d.deck_colors=tuple(colors(c.theme,i)['detail_accent'] for i in (0,1))
@@ -317,4 +327,5 @@ def draw_panel(d,c,previous_frame=None):
         d.rect(*NAVIGATE,p['detail_accent']);centered(d,NAVIGATE[0],422,NAVIGATE[2],'ENABLE LIVE FIRST' if blocked else 'CLOSE GUIDE' if selected.ident=='MAC' and not (c.shift or c.guide_shift) else 'USE THIS BUTTON',PANEL,1.5)
     else:d.text(44,431,'LIVE ON: CONTROLS APPLY TO FOCUSED DECK' if c.guide_live else 'LIVE OFF: CONTROLS ONLY EXPLAIN',p['detail_accent'],1.5)
     d.deck_colors=tuple(colors(c.theme,i)['accent'] for i in (0,1))
-    d.text(28,582,'TAP CONTROLS FOR HELP / SHIFT PREVIEWS MODIFIERS / MAC FILES / SHIFT+MAC POLICY',DIM,1.5)
+    if previous_frame is None:
+        d.text(28,582,'TAP CONTROLS FOR HELP / SHIFT PREVIEWS MODIFIERS / MAC FILES / SHIFT+MAC POLICY',DIM,1.5)

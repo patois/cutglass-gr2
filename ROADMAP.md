@@ -8,19 +8,29 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Clearer tempo feedback and lighter Guide updates — 2026-12-25
+
+**Implemented and software validated.** The BPM card, Guide and tap panel
+distinguish waiting, scanning, missing estimates, listening and stalled
+capture. See [Tap Tempo](CONTROLS.md#tap-tempo-and-readable-bpm-field)
+and the illustrated procedure on manual page 10. Restored texture-based
+Guide entry after the measured hitch and skip unchanged labels and
+explanations during partial updates. [Checks](VALIDATION.md#clearer-tempo-feedback-and-lighter-guide-updates)
+cover rendering and manual overrides. Measure entry and settle together in
+the next physical run.
+
 ## GR-2 decoder and Guide comparison — 2026-12-25
 
 **Installed and measured.** The GR-2 runs e3f5ecf (b4ff872f1009).
 Settled playback averaged 59.94 FPS with one frame over 20 ms in 90 s.
 Two scripted dual scratches averaged 59.57 FPS. Output counters stayed
-clean. The first Guide slide worsened to 54.76 ms. Revise that opening
-path and remeasure alongside the BPM feedback changes. See the
+clean. The first Guide slide worsened to 54.76 ms. See the
 [physical comparison](VALIDATION.md#gr-2-decoder-and-guide-comparison).
 Listening, hand feel and owner acceptance remain open.
 
 ## Reusing the opening Guide frame — 2026-12-25
 
-**Implemented and software validated.** On supported GLES displays, prepare the Guide using the unpublished window before drawing the initial scene. Capture updates before painting the backdrop. Reuse those pixels during the slide and after it settles. Keep the existing texture target fallback. [Checks](VALIDATION.md#reusing-the-opening-guide-frame) cover partial slides and capture failure.
+**Superseded after physical regression.** On supported GLES displays, prepare the Guide using the unpublished window before drawing the initial scene. Capture updates before painting the backdrop. Reuse those pixels during the slide and after it settles. Keep the existing texture target fallback. [Checks](VALIDATION.md#reusing-the-opening-guide-frame) cover partial slides and capture failure.
 
 ## Releasing discarded menu frames — 2026-12-25
 

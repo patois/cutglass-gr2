@@ -2,19 +2,14 @@
 <!-- Copyright (c) 2026 sdkboi -->
 # Cutglass control reference
 
-This document covers the current source, including global Camera/Files and the direct performance shortcuts. It describes implemented behavior, not a claim that every
-mapping has received manual physical acceptance. See [ROADMAP.md](ROADMAP.md)
-for installation and validation status. Update this document whenever controls,
-pages, focus rules, modifiers or dialogs change.
+For a first mix, start with the [illustrated walkthrough](docs/manual/MANUAL.md).
+Use this reference to check what a control does on each screen. See
+[validation status](ROADMAP.md) for what has been tested on the instrument.
+
+Updates keep your saved preferences. The optional [Starting point profile](PROFILE.md)
+prepares a separate settings file. You choose whether to apply it.
 
 ## Panel layout and common rules
-
-For a task-oriented introduction, use the [user manual](docs/manual/MANUAL.md)
-and [Starting point profile](PROFILE.md). The profile is provisional and applied
-only by deliberate choice; updates retain saved preferences. Its offline tool
-prepares a separate settings candidate and adds no panel or modal mappings.
-The searchable PDF includes this complete reference directly; see
-[manual maintenance](docs/manual/AUTHORING.md).
 
 TOP1–TOP5 are the five encoders above the display, from left to right. The
 eight top buttons are a separate group: WIN, FIL, MIX, ENV, MOD, FX, EQ, MAC.
@@ -54,6 +49,8 @@ Operator is the encoder beside the physical fader and has a push switch. The
 other encoders have no supported push function. Printed FX/EQ/Menu correspond
 to the input names EFX/PEQ/SETTINGS. The bottom buttons are Shift, Record, Play,
 Preset and Menu.
+
+### Adjust the last setting from the decks
 
 Hold unshifted SETTINGS and turn Operator to adjust the Settings item used
 last. Entering an item's edit mode or editing it by touch/encoder remembers
@@ -249,64 +246,59 @@ trial's hold strength is pending.
 
 ## Tap Tempo and readable BPM field
 
-With GLOBAL / MONITORS / BEAT COUNTERS ON, performance view shows an opaque,
-high-contrast BPM field below the top strip, on the selected deck's side in
-combined view. Its large number is the effective tempo; DECK 1/2 and AUTO/TAP
-identify its owner and mode. It remains readable with waveform opacity at zero
-and with monitors or lower status bars hidden. Existing monitor readouts show
-the same effective per-deck values and remain touch-through. The new BPM field
-is a separate interactive control; tapping it never selects the other deck.
-BEAT COUNTERS OFF hides the field. Turn it on again to access Tap Tempo.
+Turn on GLOBAL / MONITORS / BEAT COUNTERS for Tap Tempo. The BPM card
+sits below the top strip on the focused side and names the deck and mode
+(AUTO or TAP). It stays visible with transparent or hidden monitors and
+hidden bars. Monitor numbers match the card but let touches pass through.
 
-Once AUTO has a reading, changing pitch or RPM updates it without waiting
-for a new analysis. A LIVE deck taking audio from the other deck follows
-both decks’ speed settings. Bending or scratching leaves the reading alone.
+When AUTO has no number, check the card or Guide. FILE shows WAITING
+before a scan or retry, SCANNING during analysis (including pauses for
+playback) and NO ESTIMATE if no tempo was found. The motor can stay off.
+LIVE shows LISTENING while gathering evidence and CHECK INPUT if capture
+stops advancing. A deck fed by its peer follows that source's status and
+both decks' speed settings. Pitch and RPM update BPM immediately. Bends
+and scratches leave it alone.
 
-Tap the field and release inside it to open the deck-labeled popup. Opening is
-not the first beat. Opening cancels pending input/track previews and pending
-non-performance touch actions. The popup shows ACTIVE AUTO/TAP, the automatic estimate for
-comparison, and a large draft BPM updated from the taps so far. The first tap
-starts timing; the second supplies an estimate. At least four consistent taps
-are required before USE TAPPED BPM becomes available. Tap one beat per press.
-The last twelve intervals are averaged with robust rejection of isolated bad
-taps and correction for isolated missed beats. Bounces/simultaneous fingers
-within 160 ms are ignored. Tapping after a gap longer than three seconds starts
-a fresh sequence. The supported manual tapping range is 30–300 BPM.
+Tap and release inside the card for that deck. Opening cancels input and
+track previews and pending non-performance touches. The panel compares
+the active tempo, automatic estimate and draft. Start tapping after opening.
+The second tap shows an estimate. Four steady taps enable USE TAPPED BPM.
+Cutglass averages up to 12 intervals, rejecting isolated bad taps and
+correcting single missed beats. It ignores taps within 160 ms of each
+other and starts over after a gap longer than three seconds. Range 30–300 BPM.
 
 | Popup action | Behavior and ownership |
 | --- | --- |
-| Large TAP area | Counts on touch down using the source event timestamp; holding, moving, releasing or cancelling adds no extra beat. Separate contact IDs retain independent ownership. |
-| USE TAPPED BPM | Explicitly applies the ready draft to this selected deck and closes. It does not change motor speed, transport, source, pitch, cue or the other deck's BPM. |
-| USE AUTO | Clears this deck's manual override, immediately uses automatic detection and closes. The detector keeps running in the background while a manual value is active. |
-| RESTART | Clears the draft taps and keeps the popup open. Any active manual override stays in effect. |
-| CLOSE | Discards only the draft; preserves whichever AUTO/TAP value was already active. Tapping outside the panel is consumed and does not close it or touch the record underneath. |
-| Operator push | Counts a tap on press. Duplicate held presses and its release do not count again. |
-| Shift+Operator push | Closes on release, using Shift at press time. Releasing Shift first cannot turn it into a tap/source action. |
-| Operator turn, with or without Shift | Ignored while the popup is open; it does not preview an input or track. |
-| Preset, with or without Shift | Closes on release; does not recall a cue or open files. The reserved launcher chord continues to suppress app transport actions. |
-| Play / Record, normal or Shift | Retain their normal press-owned transport/cue actions. |
-| Top/right encoders and physical fader | Retain normal/Shift mappings and ownership, including both-column DJ EQ and global crossfade. A pitch/RPM change restarts draft tapping; an already applied manual tempo follows that deck's nominal speed. |
-| WIN / FIL / MIX / MAC / SETTINGS | Close/discard the draft, then perform their usual normal/Shift navigation or action. Selecting another deck never transfers the draft to it. |
-| Master / Phones | Retain shared listening-volume operation. |
+| Large TAP area | Each finger counts once at first contact. Holding, dragging, lifting or cancelling adds no taps. |
+| USE TAPPED BPM | Apply the draft to this deck and close. Playback, cues and the other deck stay unchanged. |
+| USE AUTO | Return to the automatic reading and close. Detection continues while TAP is active. |
+| RESTART | Clear the draft and stay open. Keep the active reading. |
+| CLOSE | Discard the draft. Taps outside the panel do nothing and cannot scratch the record. |
+| Operator push | Count one tap on press. Holding and releasing add no taps. |
+| Shift+Operator push | Close on release, even if you release Shift first. |
+| Operator turn, with or without Shift | Ignored. Source and track previews stay closed. |
+| Preset, with or without Shift | Close on release. Cue recall and Files stay off. Launcher recovery takes priority. |
+| Play / Record, normal or Shift | Keep their usual transport and cue actions, fixed at press time. |
+| Top/right encoders and physical fader | Keep normal and Shift functions, including both EQ columns and the crossfader. Changing pitch or RPM clears draft taps and scales an applied tempo. |
+| WIN / FIL / MIX / MAC / SETTINGS | Discard the draft and close, then perform the usual normal or Shift action. |
+| Master / Phones | Keep shared volume control. |
 
-A manual override belongs to the actual source/track, separately on each deck.
-It remains until USE AUTO, a source/track change, full settings reset or app
-restart. For LIVE, changing the music on the same input is not a detectable source
-identity change: the manual reading stays until USE AUTO or another tap/apply.
-It is not saved in preferences and never propagates through Camera
-Link, monitor links or an other-deck source. A source change upstream of an
-other-deck input, including that upstream deck's pitch/RPM, invalidates the
-recipient's manual reading. Repeating the same track does not clear it.
-Changing this deck's pitch/RPM scales the active manual reading; it does not
-write audio tempo. Taps represent the tempo heard at the current nominal speed.
+### When to tap again
 
-Closing/navigation, source changes and input loss cancel pending popup actions
-safely. Existing held record/rim/pitch/nudge contacts continue to their own release;
-new popup/backdrop fingers cannot start scratches. Input loss discards the
-draft and closes the popup while retaining an already applied manual value for
-an unchanged source. None of the popup state is restored on app restart.
-The contextual guide has a BPM display-touch entry describing this workflow;
-inspecting that entry does not open the popup or edit a tempo.
+A tapped reading stays with one deck and track, even on repeat. It clears
+when you change source or track, choose USE AUTO, reset all settings or
+restart Cutglass. On LIVE, if the music changes on the same input, tap
+again or choose USE AUTO.
+
+Camera and monitor links never copy a tapped reading. When one deck feeds
+the other, a source, pitch or RPM change on the feeding deck clears the
+receiving deck's manual reading. Tap at the speed you hear.
+
+Existing record, rim, pitch and nudge touches continue until you lift each
+finger. Leaving the panel, changing sources or losing input cancels pending
+actions. Input loss closes the panel and discards the draft but keeps an
+applied reading for the same source. Inspecting BPM in the Guide leaves
+the panel closed and the reading unchanged.
 
 ## Settings: GLOBAL, DECK 1 and DECK 2
 

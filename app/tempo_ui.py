@@ -12,6 +12,13 @@ AUTO=(384,400,192,48)
 APPLY=(592,400,232,48)
 BACKGROUND=(0,0,1024,600)
 DARK=(12,18,24);WHITE=(246,247,236);DIM=(168,181,190)
+AUTO_HELP={
+    'WAITING':'WAITING TO SCAN THE FILE / YOU CAN TAP NOW',
+    'SCANNING':'SCANNING THE FILE / THE MOTOR CAN STAY OFF',
+    'NO ESTIMATE':'NO CLEAR BEAT FOUND / TAP THE BEAT YOU HEAR',
+    'LISTENING':'LISTENING FOR A STEADY BEAT / YOU CAN TAP NOW',
+    'CHECK INPUT':'CHECK INPUT / NO NEW AUDIO IS ARRIVING',
+}
 
 
 def badge_rect(c):
@@ -41,6 +48,8 @@ def draw_badge(d,c,t):
     x,y,w,h=badge_rect(c);i=getattr(c,'deck_index',0);color=t['live'] if i==0 else t['vinyl']
     mode='TAP' if c.tap_tempo.base is not None else 'AUTO'
     values=getattr(c,'beat_values',((None,0),(None,0)));bpm=values[i][0]
+    hint=getattr(c,'tempo_hint','')
+    if not bpm and hint and mode=='AUTO':mode+=' / '+hint
     labels=((x+10,y+7,f'DECK {i+1} / '+mode,color,1),
             (x+10,y+22,f'{bpm:.1f}' if bpm else '--.-',WHITE,3),
             (x+122,y+31,'BPM',WHITE,2),
@@ -60,7 +69,9 @@ def draw_popup(d,c,t):
     box(d,CLOSE,color);center(d,CLOSE,'CLOSE',WHITE,2)
     current=c.tap_tempo.value((automatic,0))[0]
     d.text(200,179,'ACTIVE '+state['mode']+' '+(f'{current:.1f}' if current else '--.-')+' BPM',WHITE,2)
-    d.text(200,210,'AUTO '+(f'{automatic:.1f}' if automatic else '--.-')+' BPM / ONLY THIS DECK',DIM,2)
+    hint=getattr(c,'tempo_hint','')
+    reading=f'{automatic:.1f} BPM / ONLY THIS DECK' if automatic else AUTO_HELP.get(hint,'--.- BPM / ONLY THIS DECK')
+    d.text(200,210,('AUTO / ' if not automatic and hint in AUTO_HELP else 'AUTO ')+reading,DIM,2)
     box(d,TAP,color)
     if any(contact[:2]==('tempo_ui','TAP') for contact in tuple(c.contacts.values())):d.alpha_rect(TAP[0]+2,TAP[1]+2,TAP[2]-4,TAP[3]-4,color,48)
     center(d,TAP,f'{state["draft"]:.1f}' if state['draft'] else 'TAP',WHITE,6,y=261)

@@ -41,7 +41,7 @@ def resolve_opening(first,second):
         return b,min(.59,q)
 
 
-Reading=namedtuple('Reading','bpm confidence source file')
+Reading=namedtuple('Reading','bpm confidence source file hint',defaults=('',))
 UNSET=(Reading(None,0,0,False),Reading(None,0,1,False))
 
 
@@ -84,6 +84,23 @@ class SourceBeatCounters:
         # together. Pitch and RPM can change between its half-second polls.
         a,b=self.session.controllers
         return scaled_tempos(self._readings,speed(a),speed(b))
+    def display(self):
+        # A sampler update must not pair the new tempo with an old status.
+        readings=self._readings
+        a,b=self.session.controllers
+        return scaled_tempos(readings,speed(a),speed(b)),(readings[0].hint,readings[1].hint)
+
+    def file_reading(self,index,key,result):
+        hint=''
+        if not result[0]:
+            with self.lock:
+                # The worker may have finished between the poll and this check.
+                if key in self.cache:
+                    result=self.cache[key]
+                    if not result[0]:hint='NO ESTIMATE'
+                elif key in self.active.values():hint='SCANNING'
+                else:hint='WAITING'
+        return Reading(*result,index,True,hint)
     def load_cache(self):
         if self.cache_path is None:return
         try:
@@ -322,14 +339,16 @@ class SourceBeatCounters:
             result=self.file_tempo(index,track,looped)
             latest_mode,latest,latest_loop=file.tempo_track()
             if not latest_mode or latest is None or self.file_key(latest,latest_loop)!=self.file_key(track,looped):return UNSET[index]
-            return Reading(*result,index,True)
+            return self.file_reading(index,self.file_key(track,looped),result)
         if self.session.audio.decks[index].source=='other':
             self.trackers[index].reset()
             self.capture_stalled[index]=False
             close=getattr(self.session.audio.decks[index],'close_tempo',None)
             if close:close()
             return self.base(1-index,(*visited,index),results)
-        return Reading(*self.live(index),index,False)
+        value,confidence=self.live(index)
+        hint='' if value else 'CHECK INPUT' if self.capture_stalled[index] else 'LISTENING'
+        return Reading(value,confidence,index,False,hint)
     def live(self,index):
         audio=self.session.audio.decks[index];now=self.clock()
         if self.capture_routes[index]!=audio.source:
@@ -421,7 +440,7 @@ class SourceBeatCounters:
             else:
                 with self.lock:result=self.cache.get(key,self.partial.get(key))
             if result is None or self.cancelled(index,key):continue
-            readings[index]=Reading(*result,index,True)
+            readings[index]=self.file_reading(index,key,result)
             peer=1-index
             if self.session.audio.decks[peer].source=='other' and not self.session.files[peer].tempo_track()[0]:
                 readings[peer]=readings[index]

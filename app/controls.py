@@ -105,7 +105,7 @@ class Controls:
 
     def __init__(self,audio,action,geometry=None):
         self.audio=audio;self.action=action;self.values=dict(DEFAULTS);self.bend=0.;self.bend_until=0.;self.lights=None
-        self.tap_tempo=TapTempo();self.tempo_popup=False;self.automatic_beat_values=((None,0),(None,0))
+        self.tap_tempo=TapTempo();self.tempo_popup=False;self.tempo_hint='';self.automatic_beat_values=((None,0),(None,0))
         self.values.update({key:0. for key in LIGHT_RANGES})
         self.last_release=None
         self.contacts={};self.grip=None;self.pressed={};self.settings_hold_used=False;self.settings_hold_target=None;self.quick_setting_popup=None;self.settings_popup_after=0;self.quick_setting_edit=False;self.last_setting=dict(key='theme',deck=0,camera_family='SINGLE');self.shift=False;self.focus='pitch';self.help=False

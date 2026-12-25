@@ -702,6 +702,23 @@ class Tests(unittest.TestCase):
             self.assertEqual(file.selected,0)
         self.assertEqual(self.reads,[Path('b'),Path('a')])
 
+    def test_no_reading_explains_wait_scan_and_completed_scan_on_both_routes(self):
+        deck=self.files[0];deck.mode=True;deck.track=self.track()
+        self.audio[1].source='other'
+        c=self.counter;c.file_workers=[True]
+        key=c.file_key(deck.track,False)
+        c.sample()
+        self.assertEqual(c.display()[1],('WAITING',)*2)
+        c.active[0]=key
+        c.sample()
+        self.assertEqual(c.display()[1],('SCANNING',)*2)
+        c.remember(key,(None,0));c.refresh_files()
+        self.assertEqual(c.display()[1],('NO ESTIMATE',)*2)
+        c.remember(key,(120,.9));c.refresh_files()
+        self.assertEqual(c.display(),(c.values,('','')))
+        self.controllers[0].beats=False;c.sample()
+        self.assertEqual(c.display()[1],('',''))
+
     def test_stalled_capture_cannot_refresh_an_established_bpm_forever(self):
         now=[0.];count=[0]
         self.counter.clock=lambda:now[0]
@@ -710,7 +727,9 @@ class Tests(unittest.TestCase):
         self.assertTrue(self.counter.trackers[0].locked)
         now[0]=15.;self.assertEqual(self.counter.sample()[0][0],90)
         now[0]=35.;self.assertIsNone(self.counter.sample()[0][0])
+        self.assertEqual(self.counter.display()[1][0],'CHECK INPUT')
         now[0]=36.;count[0]+=48000;self.assertEqual(self.counter.sample()[0][0],90)
+        self.assertEqual(self.counter.display()[1][0],'')
 
     def test_native_candidate_tracking_resets_on_capture_epoch_and_expires_a_stall(self):
         now=[0.];count=[0];self.counter.clock=lambda:now[0]

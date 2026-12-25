@@ -57,6 +57,26 @@ class RouterTests(unittest.TestCase):
     def taps(self,bpm=120):
         for k in range(4):self.click(TAP,20+k*60/bpm,ident=k+100)
     def button(self,name,down,stamp=30):self.r.message(dict(type='panel',event=['button',name,down],timestamp=stamp))
+    def test_status_matches_deck_without_overwriting_manual_tempo(self):
+        from tempo_ui import AUTO_HELP
+        from unittest.mock import Mock
+        c=self.r.current;d=Mock();d.ui_batch=None
+        t=deck_palette(c.theme,0);c.beats=True
+        for hint,detail in AUTO_HELP.items():
+            self.r.update_tempos(((None,0),(None,0)),hints=(hint,'WAITING'))
+            d.reset_mock();draw_badge(d,c,t)
+            label=d.text.call_args_list[0].args[2]
+            self.assertEqual(label,'DECK 1 / AUTO / '+hint)
+            self.assertLessEqual(len(label)*6+20,badge_rect(c)[2])
+            self.open();d.reset_mock();draw_popup(d,c,t)
+            self.assertIn('AUTO / '+detail,[call.args[2] for call in d.text.call_args_list])
+            self.assertLessEqual(len('AUTO / '+detail)*12,624)
+            self.click(CLOSE)
+        self.open();self.taps();self.click(APPLY)
+        d.reset_mock();draw_badge(d,c,t)
+        self.assertEqual(d.text.call_args_list[0].args[2],'DECK 1 / TAP')
+        self.assertEqual(d.text.call_args_list[1].args[2],'120.0')
+
     def test_auto_frames_skip_file_reads_and_open_binds_latest_identity(self):
         from types import SimpleNamespace
         from unittest.mock import Mock
