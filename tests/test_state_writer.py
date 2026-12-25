@@ -198,6 +198,36 @@ class Tests(unittest.TestCase):
             finally:release.set();writer.close()
             self.assertEqual(seen,[dict(decks=[dict(pitch=1)])])
 
+    def test_preference_batches_match_json_across_path_and_field_boundaries(self):
+        from state_writer import _preference_blocks
+        for size in (0,1,31,32,33,127,128,129,1024):
+            paths=[f'collection/{i} "ß"\\\n🎧.wav' for i in range(size)]
+            for deck in ({'playlist_paths':paths,'next':True},
+                         {'first':None,'playlist_paths':paths,'last':3.5},
+                         {'first':3,'playlist_paths':paths}):
+                value=dict(session_schema=4,decks=[deck,dict(playlist_paths=paths[::-1])],selected_deck=1)
+                self.assertEqual(''.join(_preference_blocks(value)),json.dumps(value))
+        for value in (dict(decks=[]),dict(decks=[{},None]),dict(decks=[dict(playlist_paths=[None,1])])):
+            self.assertEqual(''.join(_preference_blocks(value)),json.dumps(value))
+
+    def test_large_autosave_yields_and_late_error_keeps_prior_snapshot(self):
+        from unittest.mock import patch
+        from itertools import count
+        paths=['sample.wav']*1024
+        value=dict(decks=[dict(playlist_paths=paths)])
+        with tempfile.TemporaryDirectory() as name:
+            path=Path(name)/'geometry.json'
+            ticks=count()
+            with patch('state_writer.time.perf_counter',side_effect=lambda:next(ticks)*.0004),patch('state_writer.time.sleep') as pause:
+                atomic_json(path,value)
+                self.assertGreater(pause.call_count,4)
+            expected=json.dumps(value).encode()
+            self.assertEqual(path.read_bytes(),expected)
+            paths.append(object())
+            with self.assertRaises(TypeError):atomic_json(path,value)
+            self.assertEqual(path.read_bytes(),expected)
+            self.assertEqual(list(path.parent.glob('.geometry.json-*')),[])
+
     def test_failed_serialization_preserves_file_cleans_temporary_and_recovers(self):
         with tempfile.TemporaryDirectory() as name:
             root=Path(name);path=root/'geometry.json';path.write_text('{"previous": true}');path.chmod(0o640)

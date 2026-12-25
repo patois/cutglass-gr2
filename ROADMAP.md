@@ -8,6 +8,12 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Bound playlist serialization in autosave — 2026-12-25
+
+**Implemented and software validated.** The state writer encodes paths in groups of 32 and yields during long saves. Existing atomic replacement, key order and JSON representation remain intact. [Checks](VALIDATION.md#bound-playlist-serialization-in-autosave).
+
+**Pending.** Profile cursor mapping when a new shuffle order is pending. The physical instrument is on ee57845.
+
 ## Show cached BPM on the first deck frame — 2026-12-25
 
 **Implemented and software validated.** Restored FILE tracks can show completed BPM estimates before the first scene appears, with pitch and RPM applied. Background analysis starts after this draw. [Checks](VALIDATION.md#show-cached-bpm-on-the-first-deck-frame).

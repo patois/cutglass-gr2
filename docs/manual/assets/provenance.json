@@ -331,7 +331,7 @@
     "app/sparse_scratch.h": "84e5afdbf1c3e7b7d65cbd32d0e999770dc72d6ef034daafdecceb971766f992",
     "app/spectral_tempo.h": "409227b7e0d006de2257478fc0abc921c61d894e91624d68dd9d1a67851159ed",
     "app/startup_cache.py": "b7f9256328bdc2da48ec22152fad9660d4bbe988211f8c9c755614c4906471b3",
-    "app/state_writer.py": "86630f5016dcc628aa497895670b5cdc22d31f8cdbbbc07e9e3955a5fd212403",
+    "app/state_writer.py": "de9a14c96b4e9967203bfa90fc6b01a3a02d24d51c9c92b64d47cbfc096ecec6",
     "app/tap_tempo.py": "3e70ea90ed37282e0a5105e49c62fe28649ebefd8d6446a90c0db5a8b78b3890",
     "app/techno_art.py": "6f1c8cba0966f9b80fab32cf44ece4fdbe123bf44e138ecf6d4fc9a2e74cbc00",
     "app/tempo.h": "a9dab29e3b323ba2724f7d7cc0d5b3a6b684f50c4e7690c61518c2c5138b8656",

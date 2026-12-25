@@ -30,6 +30,12 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Bound playlist serialization in autosave
+
+2026-12-25, ARM64 macOS host. All 1,095 host tests passed. Debian ARM64 passed the native session and recovery checks, decoded session tests and 190 focused tests. Two initial test module names were incorrect. The corrected selection used the existing settings, reset, playlist and timeline suites. New cases compare serialized bytes at group boundaries, Unicode, escaped characters, field order and empty lists. An invalid final entry leaves the old file intact and no temporary file behind.
+
+Median Debian ARM64 atomic save wall time over 13 writes per path count per version changed from 0.214 to 0.110 ms with empty playlists, 0.214 to 0.125 ms at 32 entries per deck, 0.962 to 0.627 ms at 1,024 and 15.89 to 10.85 ms at 8,192. The largest synthetic JSON was about 968 kB. Compared every write with the standard encoder. Measurements include thread yields and temporary storage on the builder. They exclude UI snapshot construction and cannot establish instrument timing.
+
 ## Show cached BPM on the first deck frame
 
 2026-12-25, ARM64 macOS host. All 1,093 host tests and 179 focused Debian ARM64 tests passed, plus the native session, recovery and decoded application checks. The new regression covers the cached deck at 45 RPM, no decode or queued work before startup, the other deck scanning after worker startup and safe repeated start and close calls.

@@ -49,6 +49,40 @@ def _diagnostic_blocks(value):
     yield '}'
 
 
+def _preference_blocks(value):
+    """Use the native JSON encoder without handing it an entire playlist."""
+    encode=json.JSONEncoder().encode
+    def fields(mapping,split,parts):
+        if not isinstance(mapping,dict) or split not in mapping or not isinstance(mapping[split],list):
+            yield encode(mapping)
+            return
+        yield '{'
+        group={}
+        for key,entry in mapping.items():
+            if key!=split:
+                group[key]=entry
+                continue
+            if group:
+                yield encode(group)[1:-1]+', '
+                group.clear()
+            yield encode(key)+': ['
+            yield from parts(entry)
+            yield ']'
+        if group:yield ', '+encode(group)[1:-1]
+        yield '}'
+    def paths(items):
+        for start in range(0,len(items),32):
+            batch=items[start:start+32]
+            try:body=', '.join(map(json.encoder.encode_basestring_ascii,batch))
+            except TypeError:body=encode(batch)[1:-1]
+            yield (', ' if start else '')+body
+    def decks(items):
+        for i,deck in enumerate(items):
+            if i:yield ', '
+            yield from fields(deck,'playlist_paths',paths)
+    yield from fields(value,'decks',decks)
+
+
 def atomic_json(path,value):
     """Stream serialization off the caller; leave the last file intact on error."""
     temporary=None
@@ -66,10 +100,15 @@ def atomic_json(path,value):
             blocks=[];yielded=time.perf_counter()
             diagnostic=path.name in ('status.json','slow-frames.json') and isinstance(value,dict) and all(isinstance(k,str) for k in value)
             budget=DIAGNOSTIC_SLICE if diagnostic else .001
-            stream=_diagnostic_blocks(value) if diagnostic else json.JSONEncoder().iterencode(value)
+            preferences=path.name=='geometry.json' and isinstance(value,dict) and 'decks' in value
+            if preferences:stream=_preference_blocks(value)
+            elif diagnostic:stream=_diagnostic_blocks(value)
+            else:stream=json.JSONEncoder().iterencode(value)
+            limit=4 if preferences else 128
+            timed=diagnostic or preferences
             for block in stream:
                 blocks.append(block)
-                if len(blocks)>=128 or (diagnostic and time.perf_counter()-yielded>=budget):
+                if len(blocks)>=limit or (timed and time.perf_counter()-yielded>=budget):
                     out.write(''.join(blocks));blocks.clear()
                     if time.perf_counter()-yielded>=budget:
                         time.sleep(.001);yielded=time.perf_counter()
