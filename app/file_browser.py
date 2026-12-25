@@ -2,6 +2,7 @@
 """Full-screen, asynchronous directory browser with ordered multi-selection."""
 from contextlib import contextmanager
 from dataclasses import dataclass
+import heapq
 import os
 from pathlib import Path
 from types import MappingProxyType
@@ -55,6 +56,33 @@ class Entry:
     parent:bool=False
     @property
     def name(self):return '..' if self.parent else self.path.name or str(self.path)
+
+def _drain(batch):
+    # Release each temporary key during the merge, avoiding a long final
+    # cleanup of every filename while the display waits for Python.
+    while batch:
+        yield batch.pop()
+
+def _sort_entries(entries,pause):
+    # list.sort holds the interpreter lock during comparisons. Keep those
+    # spans short even when a drive has thousands of tracks in one folder.
+    size=256
+    if len(entries)<=size:
+        entries.sort(key=lambda e:(not e.directory,e.name.casefold()))
+        return entries
+    batches=[]
+    for start in range(0,len(entries),size):
+        # Original index preserves scan order for equal case-folded names.
+        batch=[(not e.directory,e.name.casefold(),i)
+               for i,e in enumerate(entries[start:start+size],start)]
+        batch.sort(reverse=True)
+        batches.append(_drain(batch))
+        if pause():return None
+    ordered=[]
+    for _,_,index in heapq.merge(*batches):
+        ordered.append(entries[index])
+        if len(ordered)%size==0 and pause():return None
+    return ordered
 
 @contextmanager
 def scan_folder(path):
@@ -240,8 +268,10 @@ class FileBrowser:
                                 seen.add(target);entries.append(Entry(target,directory))
                         except OSError:continue
                 if sequence!=self.sequence:continue
+                seen.clear()
+                entries=_sort_entries(entries,lambda:self.stop.wait(.0001) or sequence!=self.sequence)
+                if entries is None:continue
                 if self.safe_path(path)!=path:raise OSError('FOLDER CHANGED / REOPEN FILES')
-                entries.sort(key=lambda e:(not e.directory,e.name.casefold()))
                 error=''
             except OSError as err:entries=[];error=str(err)
             finally:del seen

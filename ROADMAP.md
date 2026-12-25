@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Keep large folder sorting interruptible — 2026-12-25
+
+**Implemented and tested in isolation.** Files can abandon a large sort when the folder changes. Sorts above 256 entries yield between batches and release temporary keys as the rows merge. The list still appears all at once, with folders first. The [GR-2 sorting probe](VALIDATION.md#keep-large-folder-sorting-interruptible) shows shorter delays for competing Python work at the cost of longer total sort time. Test actual storage contention and leaving a large folder during playback in a future session.
+
 ## Reduce repeated motor and pickup work during playback — 2026-12-25
 
 **Implemented and tested in isolation.** Reuse the pressing and torque limits of each locked audio block. Continue to update the hand, bend, slip, nudge and brake every sample. Skip saturated fade divisions and redundant DIGITAL decoder resets. The [synthetic GR-2 comparison](VALIDATION.md#reduce-repeated-motor-and-pickup-work-during-playback) saved CPU in all eight cases with matching stereo checksums. The installed app remains ef7fe33. Check counters during the next combined deployment and leave listening and physical touch acceptance open.

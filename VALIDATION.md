@@ -30,6 +30,21 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Keep large folder sorting interruptible
+
+2026-12-25, ARM64 macOS host. All 1,133 host tests and 95 focused Debian 12 ARM64 tests passed. New coverage checks stable ordering of case-folded names across batches, cancellation while preparing and merging, and navigation to another folder while a merge is paused. Regenerated the 41-page manual and checked text bounds.
+
+An isolated low-priority process on the physical GR-2 sorted synthetic names with mixed directories and Unicode, checking every result against the former stable sort. The second thread waited 0.5 ms between samples. Times in ms are medians of seven runs, including the median of each run's longest interval between samples.
+
+| Rows | Old sort | New sort | Old longest gap | New longest gap |
+| ---: | ---: | ---: | ---: | ---: |
+| 256 | 0.99 | 0.94 | 1.51 | 1.31 |
+| 1,024 | 4.75 | 9.30 | 5.26 | 2.69 |
+| 8,192 | 52.77 | 91.41 | 25.49 | 4.70 |
+| 32,768 | 239.40 | 406.09 | 133.52 | 6.59 |
+
+This covers sorting in memory. Directory I/O, retiring old lists, cancellation cleanup, display pacing and audio delivery were outside the measurement. The installed app stayed on ef7fe33 with diagnostics off.
+
 ## Reduce repeated motor and pickup work during playback
 
 2026-12-25, ARM64 macOS host. All 1,130 host tests passed. Debian 12 ARM64 passed the native mechanics, engine, PHONO fit and phase, scratch quality, monitor grid, waveform and 60 pixel cases, eight controller and delivery scripts, file cache, pipeline, replacement, routing, prefetch and queue checks, session core, I/O, recovery and pipeline plus 88 and 222 focused Python tests (overlapping). On each platform a separate comparison against ef7fe33 matched every output float, platter and record velocity and position at block boundaries across 1,843,200 stereo frames including pickup changes, edge fades, signed strokes, pitch, bend, grip, mass and braking.

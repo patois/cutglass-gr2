@@ -143,6 +143,46 @@ class Tests(unittest.TestCase):
         self.assertEqual(self.browser.snapshot()['path'],self.b)
         self.assertEqual([e.name for e in self.browser.snapshot()['entries']],['..'])
 
+    def test_large_sort_preserves_directory_priority_and_stable_casefold_ties(self):
+        from file_browser import _sort_entries
+        rows=[Entry(self.a/f'{i%193}.wav',i%5==0) for i in range(1025)]
+        rows[0]=Entry(self.a/'Straße.wav',False)
+        rows[-1]=Entry(self.a/'STRASSE.wav',False)
+        for count in (0,1,256,257,512,1025):
+            expected=sorted(rows[:count],key=lambda e:(not e.directory,e.name.casefold()))
+            pauses=[]
+            actual=_sort_entries(rows[:count],lambda:pauses.append(True))
+            self.assertEqual(actual,expected)
+            self.assertEqual(bool(pauses),count>256)
+
+    def test_large_sort_can_cancel_in_run_preparation_and_merge(self):
+        from file_browser import _sort_entries
+        rows=[Entry(self.a/f'{i}.wav',False) for i in range(1024)]
+        for cancel_at in (1,4,5,7):
+            pauses=[]
+            def pause():
+                pauses.append(True)
+                return len(pauses)==cancel_at
+            self.assertIsNone(_sort_entries(rows,pause))
+            self.assertEqual(len(pauses),cancel_at)
+
+    def test_changing_folder_during_merge_never_publishes_partial_results(self):
+        from heapq import merge
+        entered=threading.Event();resume=threading.Event()
+        def held(*batches):
+            for i,item in enumerate(merge(*batches)):
+                if i==200:entered.set();resume.wait(2)
+                yield item
+        for i in range(513):(self.a/f'{i}.wav').touch()
+        (self.b/'next.wav').touch()
+        try:
+            with patch('file_browser.heapq.merge',held):
+                self.browser.open();self.assertTrue(entered.wait(2))
+                self.assertEqual([e.name for e in self.browser.snapshot()['entries']],['..'])
+                self.browser.open(self.b);resume.set();self.loaded()
+        finally:resume.set()
+        self.assertEqual([e.name for e in self.browser.snapshot()['entries']],['..','next.wav'])
+
     def test_changed_ancestor_link_cannot_redirect_reopen(self):
         child=self.a/'disc';child.mkdir()
         self.browser.open(child);self.loaded()
