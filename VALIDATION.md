@@ -30,6 +30,10 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Explain startup motor state before the first load
+
+2026-12-25, ARM64 macOS host. Checked the motor arguments in session_core.h, the restore path in session_app.py, the exchange in file_deck.py and the session_pipeline.py assertions. The earlier physical 8b69498 restart reported Deck 1 running and Deck 2 stopped with Deck 2 focused. No new device test. Rebuilt 41 pages with 34 illustrations and 52 outline entries. Text bounds passed and pages 3 and 35 were visually inspected.
+
 ## Reduce BPM analysis work during digital silence
 
 2026-12-25, ARM64 macOS host. 1,141 tests passed, including a signed-zero reference that forces FFT processing through gaps of 2,049, 7,919 and 48,000 frames. Verified identical analyzer state after sound returned, with and without whitening. The rebuilt manual passed text bounds on 41 pages with 34 illustrations. Inspected the page 11 rendering and extracted appendix text. Debian 12 ARM64 passed 447 focused tests. The synthetic timing sweep returned all 168 expected readings from four through fifteen seconds within 2.5% and no reading in 144 shorter fixtures.

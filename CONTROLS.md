@@ -753,15 +753,16 @@ accents. ALWAYS BLACK VINYL still overrides both surfaces.
 
 ### Saved settings and physical fader readout
 
-User configuration saves automatically and restores on reopening: both decks'
-parameters, camera geometry, preset/contact region, marker style/count, BPM
-visibility, monitor arrangement/gain/window, the three independent monitor
-links, global scope style/opacity, palettes/black-vinyl override, source and
-playlist choices, input and EQ settings/type, selected encoder bank, fader
-curve/lag/saved mix, output buffer, display/bar visibility, calibration and
-brightness preferences. Existing asynchronous FILE restoration still validates
-inputs and preserves safe routing. Transport, held gestures and temporary
-help/inspection state are not settings; reopening does not auto-play a file.
+Cutglass automatically saves both decks’ settings, playlists, source choices,
+camera framing, presets, touch regions, markers, BPM visibility, palettes and
+black vinyl override. It also saves monitor layout, gain, window and links,
+overlays, bars, encoder bank, EQ type, mixer levels, fader curve and cut lag,
+audio buffer, calibration and brightness. It checks input routes on startup.
+Motor state, held gestures and guide inspection clear on exit.
+
+**Lower Master before opening Cutglass.** Deck 1 starts with its motor on,
+so a saved playlist can play as soon as it loads. Deck 2 starts stopped.
+Play toggles the focused motor even while a file loads.
 
 The global fader-bar handle and FADER percentage use the actual measured
 physical position, including the initial launcher-feed sample after reopening.

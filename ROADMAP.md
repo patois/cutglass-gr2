@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Explain startup motor state before the first load — 2026-12-25
+
+**Documentation corrected and checked.** The README, first exercise and control reference now warn that a saved Deck 1 playlist can start playing on launch. Deck 2 starts stopped. No change to behavior. [Checks](VALIDATION.md#explain-startup-motor-state-before-the-first-load).
+
 ## Reduce BPM analysis work during digital silence — 2026-12-25
 
 **Implemented and validated in isolation.** Silent windows skip per-bin logarithms while the noise estimate, whitening floor and source history keep advancing. Updated the illustrated BPM caption and [control reference](CONTROLS.md) to explain why an early FILE reading can change. [Measurements](VALIDATION.md#reduce-bpm-analysis-work-during-digital-silence) include separate first-estimate timings on installed 8b69498. The new silence path awaits the next grouped build.

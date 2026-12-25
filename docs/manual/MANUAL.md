@@ -8,8 +8,8 @@ contents to find a task or the control reference to look up a button.
 
 ## First five minutes
 
-Start with Master low and a file on a mounted drive. For incoming audio,
-see **Scratch a live input**. Operator is the large knob beside the fader.
+**Lower Master before opening Cutglass.** Deck 1 can play a saved file immediately.
+Deck 2 starts stopped. Operator is the large knob beside the fader.
 
 1. **Choose Deck 1.** Press **WIN** and move the fader left. If PICKUP appears,
    move through the position shown on screen first.

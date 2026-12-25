@@ -34,6 +34,9 @@ that deck again. See [Save a live passage](docs/manual/MANUAL.md#save-a-live-pas
 Build Cutglass on a **Debian 12 ARM64** machine. Follow the [build and installation guide](BUILDING.md)
 and check [GR-2 Launcher compatibility](BUILDING.md#launcher-compatibility) before installing.
 
+**Lower Master before opening Cutglass.** Deck 1 starts with its motor on,
+so a saved playlist can start playing when it loads. Deck 2 starts stopped.
+
 1. Press **WIN** for Deck 1 or **FIL** for Deck 2.
 2. Press **MAC** to choose files in playback order, then tap **LOAD**.
    For live input, hold **Shift** and turn **Operator** to preview a source.
