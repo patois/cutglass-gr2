@@ -461,7 +461,18 @@ class SessionControls:
                 other.values['mix']=source.values['mix']
                 other.previous,other.applied,other.pickup=source.previous,source.applied,source.pickup
             return
-        if kind!='touch_contact' or msg['event'][0]!='move':self.update_tempos()
+        if kind=='touch_contact' and msg['event'][0]=='move':
+            # A captured record has one owner until release or cancellation.
+            # Menu, saver, migration and tracing have already seen the event.
+            ident=msg['event'][1]
+            geometry=self.scene_contacts.get(ident)
+            if geometry is not None:
+                current=self.current
+                if current.help and current.view==0 and not current.guide_live:return
+                owner=self.contact_owners.get(ident)
+                if owner is not None:self.controllers[owner].message(msg,geometry=geometry,record_only=True)
+                return
+        else:self.update_tempos()
         if kind=='panel' and self.tempo_panel(msg):return
         if kind=='panel' and msg['event'][0]=='button' and msg['event'][2] and msg['event'][1] in ('WIN','FIL','MIX','MAC','SETTINGS'):self.close_tempo()
         if kind=='touch_contact' and self.tempo_touch(msg):return

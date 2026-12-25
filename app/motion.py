@@ -9,6 +9,7 @@ NOMINAL_OMEGA=math.tau/1.8
 
 class Motion:
     def __init__(self,angle,stamp=None,half_width=0):
+        self.projection_key=None;self.projection=None
         self.angle=angle;self.travel=0;self.samples=deque(maxlen=32);self.fit_path=True
         # Bounds share the mapped angular units of the travel samples.
         self.halves=deque([self.bound(half_width)],maxlen=32)

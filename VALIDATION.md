@@ -30,6 +30,14 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Captured record motion cost
+
+2026-12-25, ARM64 macOS host. All 1,060 host tests passed. Compared e008224 and the new code on synthetic two- and five-contact traces with varying cadence, mixed precision, camera changes, spindle crossings, guard and radius lock on and off. All 9,554 serialized audio commands matched. The regression test compares cached points against forced fresh projections including release state.
+
+On Debian 12 ARM64 a synthetic two-deck 100 Hz trace with 2, 4 and 7 Hz strokes, spindle guard, radius lock and disabled event tracing took 12.65 and 12.58 µs per report before versus 11.45 and 11.30 µs after. Each run used the median of seven groups of three 6,000-report traces with a recording audio stub. The initial benchmark imported the same module twice and was discarded. Corrected runs loaded the reference and candidate modules from verified distinct paths in separate processes. This excludes socket decoding and native lock waits. It does not measure physical latency.
+
+Native-backed controller, slow movement, observer, short stroke, multi-contact, whole gesture queue delivery, signed rates and release tests passed. The 32 multi-contact cases reported zero PCM difference and the 76 releases preserved momentum. Real scratching feel and device frame tails remain to be checked.
+
 ## Keep tempo visible during speed changes
 
 2026-12-25, ARM64 macOS host. The new SDL software comparison failed against the pre-change source on the EMBER Deck 2 speed and travel overlays. With the fix, pixels in the complete badge matched the unobscured reference at 87.7 and 118.4 BPM with VERTICAL LEFT. Geometry checks cover both deck selections in single and combined views, all six monitor layouts, tempo on and off, pending travel changes, label fit and stable placement during expiry. Host suite passed 1,059 tests. Debian 12 ARM64 passed 130 focused tests plus the GLES guide and 218 existing pixel comparisons. No new physical timing or quick RPM pixel measurement yet.

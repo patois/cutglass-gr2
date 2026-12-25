@@ -1078,9 +1078,10 @@ class Controls:
         travel=step*(hi-lo)*gain*(.5 if self.shift else 1)
         self.set(key,self.encoder_value(name,key,current,delta,travel,timestamp),encoder=True)
     def drag(self,motion,delta,noise):
-        arguments=[delta/math.tau*48000*1.8,motion.interval,motion.path_velocity]
-        if noise[0]>0:arguments.extend(noise)
-        self.audio.drag(*arguments,source_time=motion.samples[-1][0])
+        frames=delta/math.tau*48000*1.8
+        stamp=motion.samples[-1][0]
+        if noise[0]>0:self.audio.drag(frames,motion.interval,motion.path_velocity,noise[0],noise[1],source_time=stamp)
+        else:self.audio.drag(frames,motion.interval,motion.path_velocity,source_time=stamp)
     def record_members(self):return [c for c in self.contacts.values() if c[0]=='disk']
     def reanchor_grip(self,geometry=None):
         if self.grip is None:return
@@ -1319,11 +1320,18 @@ class Controls:
                 c[1].touch_radius=touch_radius
                 c[1].grip_radius=self._locked_radius_mm if self._locked_radius_mm is not None else c[1].touch_radius
                 c[1].grip_noise=noise
+                # This finger's previous sample can serve both spindle
+                # protection and radius lock until the camera changes.
                 prior=None
+                if geometry.record_angle or self._locked_radius_mm is not None:
+                    key=(view,geometry.cache_key)
+                    if c[1].projection_key==key:prior=c[1].projection
+                    elif geometry.record_angle and self._locked_radius_mm is not None:
+                        prior=geometry.contact(c[2],c[3],view)
+                    c[1].projection_key=key
+                    c[1].projection=contact
+                else:c[1].projection_key=None
                 if geometry.record_angle:
-                    # Guard and radius lock need the same previous position in
-                    # the current camera. Keep it local to this input report.
-                    if self._locked_radius_mm is not None:prior=geometry.contact(c[2],c[3],view)
                     if hold_contact(geometry,c,sx,sy,angle,radius,deadzone,view,timestamp,half_width,quantum,prior):
                         self.contacts[ident]=('disk',c[1],sx,sy)
                         if self.grip is not None:self.grip_drag(c,0,timestamp)

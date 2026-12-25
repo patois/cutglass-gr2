@@ -8,6 +8,15 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Captured record motion cost — 2026-12-25
+
+**Implemented and software validated.** An owned record move routes directly
+after input guards. Each finger can reuse its last projection when the view
+and camera still match. No motion samples are dropped or combined.
+[Comparison](VALIDATION.md#captured-record-motion-cost). The GR-2 remains on
+ee627cb with diagnostics off. Include the BPM visibility fix and these motion
+changes in the next grouped physical check.
+
 ## Keep tempo visible during speed changes — 2026-12-25
 
 **Implemented and software validated.** Top button and travel feedback move

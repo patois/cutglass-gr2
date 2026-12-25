@@ -23,6 +23,31 @@ class FullSyncRouter(SessionControls):
 
 
 class Tests(unittest.TestCase):
+    def test_cached_contact_matches_fresh_projection_through_camera_and_spindle(self):
+        class Trace(Audio):
+            def drag(self,*args,**kwargs):self.calls.append((args,kwargs))
+        for guard in (True,False):
+            for lock in (True,False):
+                a,b=[Controls(Trace(),lambda _:None) for _ in range(2)]
+                for c in (a,b):
+                    c.geometry.record_angle=guard;c.radius_lock=lock
+                for i in range(130):
+                    if i in (27,45,95):
+                        for c in (a,b):
+                            c.geometry.pan_x+=2
+                            c.geometry.overview_zoom*=.95
+                            if i==45:c.reanchor_camera_contacts()
+                    phase='down' if i==0 else 'up' if i==129 else 'move'
+                    radius=0 if i==49 else 90*math.cos(i*.083)
+                    angle=i*.23
+                    point=a.geometry.overview_project(radius*math.cos(angle),radius*math.sin(angle))
+                    if i:b.contacts[1][1].projection_key=None
+                    for c in (a,b):
+                        c.touch((phase,1,*map(round,point)),10+i*.009,
+                                point if i%4 else None,(1,1),geometry=c.geometry,record_only=True)
+                    self.assertEqual(a.audio.calls,b.audio.calls)
+                self.assertEqual(a.last_release,b.last_release)
+
     def test_tapping_an_inactive_record_does_not_republish_its_settings(self):
         from unittest.mock import patch
         controllers=[Controls(Audio(),lambda _:None) for _ in range(2)]
