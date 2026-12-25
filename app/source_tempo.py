@@ -107,7 +107,14 @@ class SourceBeatCounters:
         a,b=self.session.controllers
         return scaled_tempos(readings,speed(a),speed(b)),(readings[0].hint,readings[1].hint)
 
-    def file_reading(self,index,key,result):
+    def file_reading(self,index,key,track,looped,*,schedule=True):
+        # Older cache entries may contain subdivision-only readings for
+        # clips without enough source ticks. Never publish or scan those.
+        if not preview_candidate(track,looped):return Reading(None,0,index,True,'TOO SHORT')
+        if schedule:result=self.file_tempo(index,track,looped)
+        else:
+            with self.lock:result=self.cache.get(key,self.partial.get(key))
+            if result is None:return None
         hint=''
         if not result[0]:
             with self.lock:
@@ -360,10 +367,9 @@ class SourceBeatCounters:
             close=getattr(self.session.audio.decks[index],'close_tempo',None)
             if close:close()
             if track is None:return UNSET[index]
-            result=self.file_tempo(index,track,looped)
-            latest_mode,latest,latest_loop=file.tempo_track()
-            if not latest_mode or latest is None or self.file_key(latest,latest_loop)!=self.file_key(track,looped):return UNSET[index]
-            return self.file_reading(index,self.file_key(track,looped),result)
+            key=self.file_key(track,looped)
+            reading=self.file_reading(index,key,track,looped)
+            return reading if self.current_file(index,key) else UNSET[index]
         if self.session.audio.decks[index].source=='other':
             self.trackers[index].reset()
             self.capture_stalled[index]=False
@@ -464,13 +470,9 @@ class SourceBeatCounters:
                         peer=readings[1-index]
                         if peer.source!=index:readings[index]=peer
                 continue
-            if arrived and self.file_workers:
-                # A miss clears the previous reading and queues bounded work.
-                result=self.file_tempo(index,track,looped)
-            else:
-                with self.lock:result=self.cache.get(key,self.partial.get(key))
-            if result is None or self.cancelled(index,key):continue
-            readings[index]=self.file_reading(index,key,result)
+            reading=self.file_reading(index,key,track,looped,schedule=arrived and self.file_workers)
+            if reading is None or self.cancelled(index,key):continue
+            readings[index]=reading
             peer=1-index
             if self.session.audio.decks[peer].source=='other' and not self.session.files[peer].tempo_track()[0]:
                 readings[peer]=readings[index]

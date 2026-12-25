@@ -96,6 +96,20 @@ class Tests(unittest.TestCase):
                     evidence=TrackEvidence();evidence.add(result)
                     value,_=evidence.result()
                     if value is not None:self.assertLess(abs(value-bpm),.6)
+    def test_subdivision_votes_need_four_seconds_of_source(self):
+        frames=48000*4
+        pcm=array('f',[0.])*(frames*2)
+        for bpm in (90,176):
+            self.lib.fixture((C.c_float*len(pcm)).from_buffer(pcm),frames,bpm,0)
+            with Analyzer(self.lib) as analyzer:
+                analyzer.push(memoryview(pcm)[:-2])
+                early=analyzer.native_result()
+                self.assertIsNone(early['bpm'])
+                self.assertEqual(early['candidates'],[])
+                self.assertEqual(early['confidence'],0)
+                analyzer.push(memoryview(pcm)[-2:])
+                self.assertLess(abs(analyzer.native_result()['bpm']-bpm),.6)
+
     def test_single_pass_previews_match_short_native_evidence(self):
         from source_tempo import short_preview
         for seconds,bpm,mode in ((4,70,0),(8,90,3),(12,174,4),(15,112,5)):

@@ -42,7 +42,7 @@ class Tests(unittest.TestCase):
         self.controllers=[SimpleNamespace(beats=True,values=dict(pitch=0,rpm=100/3)) for _ in range(2)]
         self.s=SimpleNamespace(files=self.files,audio=SimpleNamespace(decks=self.audio),controllers=self.controllers,router=SimpleNamespace(current=self.controllers[0]))
         self.counter=SourceBeatCounters(self.s,decoder_factory=Decoder,autostart=False)
-    def track(self,path='song',bpm=120):return SimpleNamespace(path=Path(path),fingerprint=(1,2,3,4),frames=480,bpm=bpm)
+    def track(self,path='song',bpm=120):return SimpleNamespace(path=Path(path),fingerprint=(1,2,3,4),frames=RATE*4,bpm=bpm)
     def test_sampling_without_diagnostics_skips_status_and_retains_tempo(self):
         from tempo_model import AnalysisBudget
         budget=self.counter.budget=AnalysisBudget(2)
@@ -807,17 +807,25 @@ class Tests(unittest.TestCase):
                 self.assertFalse(counter.partial or counter.jobs or counter.active)
                 self.assertEqual(bool(self.reads),eligible)
 
-    def test_single_pass_below_four_seconds_skips_preview(self):
+    def test_single_pass_below_four_seconds_bypasses_cache_and_scan_on_both_routes(self):
         deck=self.files[0];deck.mode=True;deck.track=self.track()
         deck.track.frames=RATE*4-1
-        analyzer=self.audio[0].tempo_analyzer()
-        analyzer.model=SimpleNamespace()
-        self.audio[0].tempo_analyzer=lambda *,file_frames=None:analyzer
-        with patch.object(self.counter,'wait_for_budget',return_value=True) as wait:
-            self.counter.file_tempo(0,deck.track,False)
-        self.assertTrue(wait.called)
-        self.assertTrue(all(not call.args[2] for call in wait.call_args_list))
-        self.assertEqual(len(analyzer.samples),deck.track.frames*2)
+        self.audio[1].source='other'
+        counter=self.counter
+        key=counter.file_key(deck.track,False)
+        counter.cache[key]=(45.,.44)
+        counter.file_workers=[True]
+        for cached in (True,False):
+            if not cached:counter.cache.clear()
+            counter.file_changed(0);counter.refresh_files()
+            self.assertEqual(counter.display(),(((None,0),(None,0)),('TOO SHORT','TOO SHORT')))
+            counter.sample()
+            self.assertEqual(counter.display(),(((None,0),(None,0)),('TOO SHORT','TOO SHORT')))
+            self.assertFalse(self.reads or counter.jobs or counter.active)
+        deck.looped=True
+        counter.file_changed(0);counter.refresh_files()
+        self.assertEqual(counter.display()[1],('WAITING','WAITING'))
+        self.assertTrue(counter.jobs[0][2])
 
     def test_loop_preview_rechecks_ownership_during_repeats(self):
         deck=self.files[0];deck.mode=deck.looped=True;deck.track=self.track()
@@ -914,7 +922,7 @@ class Tests(unittest.TestCase):
         file.selected=0;file.playlist=timeline;file.queue_job=None
         file.source=SimpleNamespace(status=lambda:SimpleNamespace(mode=True,position=head[0]),samples_finite=lambda _:True)
         self.s.files[0]=file
-        for offset,bpm in ((0,148),(480,120),(960,148)):
+        for offset,bpm in ((0,148),(tracks[0].frames,120),(tracks[0].frames*2,148)):
             head[0]=timeline.origin+offset
             self.assertEqual(self.counter.sample()[0],(bpm,.9))
             self.assertEqual(file.selected,0)

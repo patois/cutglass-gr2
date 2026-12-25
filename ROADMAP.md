@@ -8,11 +8,17 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Four seconds of source for automatic tempo — 2026-12-25
+
+**Implemented and software validated.** AUTO skips single-pass clips under four seconds and explains TOO SHORT on the BPM card, in the Guide and in the manual. Tap tempo and explicit single-track loops remain available. [Checks](VALIDATION.md#four-seconds-of-source-for-automatic-tempo).
+
+**Pending.** Bundle with the short-track memory change for physical testing. Check real recordings and owner experience separately.
+
 ## Less PCM storage for short tempo scans — 2026-12-25
 
 **Implemented and software validated.** Analyzing a single-pass track shorter than 16 seconds no longer allocates the 6,144,000-byte model history. Loops, longer tracks and LIVE retain the full window. [Checks](VALIDATION.md#less-pcm-storage-for-short-tempo-scans).
 
-**Open.** Synthetic tests uncovered half-speed estimates on some single-pass clips under four seconds. Investigate subdivision-only votes before deployment. Installed abb8d12 predates the storage change.
+**Follow-up.** The short-clip guard above addresses the subdivision votes. Installed abb8d12 predates both changes.
 
 ## Pitch and playback on abb8d12 — 2026-12-25
 

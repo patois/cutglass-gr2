@@ -254,6 +254,9 @@ hidden bars. Monitor numbers match the card but let touches pass through.
 When AUTO has no number, check the card or Guide. FILE shows WAITING
 before a scan or retry, SCANNING during analysis (including pauses for
 playback) and NO ESTIMATE if no tempo was found. The motor can stay off.
+TOO SHORT means the current track lasts less than four seconds. Tap
+the beat yourself. AUTO can also analyze it as a loop with SINGLE
+repeat or ALL repeat on a one-track playlist.
 LIVE shows LISTENING while gathering evidence and CHECK INPUT if capture
 stops advancing. A deck fed by its peer follows that source's status and
 both decks' speed settings. Pitch and RPM update BPM immediately. Bends

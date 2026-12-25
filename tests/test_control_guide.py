@@ -117,6 +117,14 @@ class Tests(unittest.TestCase):
         for phase,p in (('down',point),('cancel' if cancel else 'up',end or point)):
             self.r.message(dict(type='touch_contact',event=[phase,ident,*p],timestamp=10))
     def item(self,ident):return next(item for item in controls(self.r.current) if item.ident==ident)
+    def test_short_file_suggests_manual_tapping(self):
+        self.open()
+        self.r.current.tempo_hint='TOO SHORT'
+        item=self.item('BPM')
+        self.assertEqual(item.value,'AUTO TOO SHORT')
+        self.assertIn('four seconds',item.detail)
+        self.assertIn('USE TAPPED BPM',item.detail)
+
     def test_all_physical_controls_have_typed_shapes_and_context_specific_labels(self):
         expected={'WIN','FIL','MIX','ENV','MOD','EFX','PEQ','MAC','SHIFT','REC','PLAY','PRESET','SETTINGS','PHONES','MASTER','FADER','OP','BPM'}
         expected|={'TOP'+str(i) for i in range(1,6)}|{'RIGHT'+str(i) for i in range(1,9)}

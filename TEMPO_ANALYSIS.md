@@ -555,6 +555,13 @@ still require the full cooldown.
 
 ### Short tracks played once
 
+Below four seconds, FILE shows TOO SHORT and skips both the scan and
+any older cached reading. The native detector checks the source tick
+count before looking for subdivisions. Interpolation can refine timing
+but cannot supply missing audio. Tap tempo remains available. SINGLE
+repeat and ALL repeat with one track allow the analyzer to repeat the
+audio to fill its window. Repeating a longer playlist does not.
+
 For a track lasting at least four seconds but less than 16 seconds,
 the worker can show a reading during a quiet loading gap after
 checking the entire track once. Both the job queue and the analyzer

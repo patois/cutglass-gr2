@@ -271,7 +271,7 @@ is unavailable.
 
 ## Match tempo and correct the BPM reading
 
-**BPM** means beats per minute. Match the pace first, then line up the beats by ear.
+**BPM** means beats per minute. If you see **TOO SHORT**, follow the steps below.
 
 | Top knob, from the left | When to use it |
 | --- | --- |
@@ -481,7 +481,8 @@ you reopen Cutglass. A slow frame alone says nothing about the sound.
 | No independent headphone sound | Use a connected USB output. Check USB PHONES OUTPUT, PHONES SOURCE and Phones level. The built-in jack follows main. |
 | The waveforms vanished | Check MONITORS and OVERLAY OPACITY. In the utility bank, the lower-left knob changes opacity. |
 | BPM card missing | Enable GLOBAL / MONITORS / BEAT COUNTERS. |
-| FILE shows WAITING or SCANNING | Leave the file loaded. Analysis can pause during a scratch. If you see NO ESTIMATE, tap the beat yourself. |
+| FILE shows WAITING or SCANNING | Leave the file loaded. Analysis can pause during a scratch. For NO ESTIMATE, tap the beat. |
+| FILE shows TOO SHORT | The track is under four seconds. Tap the beat or loop the track with SINGLE repeat. |
 | LIVE shows LISTENING or CHECK INPUT | Give LISTENING a steady beat. CHECK INPUT means new audio stopped arriving. Check the source and cable. |
 | Sound breaks up | For main output, try a larger AUDIO BUFFER and reopen Cutglass. For USB headphones alone, try ROBUST. |
 

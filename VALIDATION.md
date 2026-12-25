@@ -30,6 +30,12 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Four seconds of source for automatic tempo
+
+2026-12-25, ARM64 macOS host. All 1,090 host tests and 420 focused Debian 12 ARM64 tests passed. The native regression checks one frame below and exactly at four seconds. The FILE tests cover old cache entries, worker scheduling, a peer deck and switching to repeat. The rebuilt manual passed layout checks with 41 pages and 33 illustrations. Reviewed pages 11 and 17.
+
+On Debian ARM64, synthetic fixtures covered six tempos from 75 to 176 BPM, four patterns and 13 durations. Before the guard, 122 of 144 sub-four-second clips produced readings and 110 missed by more than 2.5%. Interpolating subdivisions let short inputs pass the tick threshold. The guard now abstains on all 144, including the 12 formerly correct estimates. At 4, 5, 6, 8, 10, 12 and 15 seconds, 168 of 168 remained within 2.5%. This measures synthetic evidence only. No instrument test in this pass.
+
 ## Less PCM storage for short tempo scans
 
 2026-12-25, ARM64 macOS host. 1,088 host and 394 Debian 12 ARM64 tests passed. Checked native model buffer absence for 4 s and one frame below 16 s, presence at 16 s and in the unbounded path. A separate ARM64 sweep covered four lengths, four source rates in BPM and four synthetic rhythmic patterns. All 64 sets of native and model-policy results matched, including candidates. Median CPU per frame for the analyzer push was 77.17 versus 76.33 ns. The allocation difference refers to requested storage, not resident memory or a claim of faster detection.

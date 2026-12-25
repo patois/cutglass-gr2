@@ -34,6 +34,7 @@ static double tempo_pulse(const double *onset,int count,double period,double *st
  return total>1e-12?fmin(1,hypot(re,im)/total):0;
 }
 #define TEMPO_CANDIDATES 12
+enum { TEMPO_MIN_TICKS=400 };
 typedef struct {double bpm,strength,sequence;} TempoCandidate;
 typedef struct {TempoCandidate candidates[TEMPO_CANDIDATES];int count;double ambiguity;int direct_pulse;double bass_support;} TempoResult;
 #if defined(__GNUC__) && !defined(__clang__)
@@ -41,7 +42,7 @@ __attribute__((optimize("no-tree-vectorize"),noinline))
 #endif
 static double tempo_analyze_mode(const float *input,int count,double *confidence,TempoResult *result,int pulse_mode){
  if(result){result->count=0;result->ambiguity=0;result->direct_pulse=0;result->bass_support=0;}
- *confidence=0;if(count>TEMPO_HISTORY){input+=count-TEMPO_HISTORY;count=TEMPO_HISTORY;}if(count<400)return 0;
+ *confidence=0;if(count>TEMPO_HISTORY){input+=count-TEMPO_HISTORY;count=TEMPO_HISTORY;}if(count<TEMPO_MIN_TICKS)return 0;
  double recent=0,prefix[TEMPO_HISTORY+1]={0},onset[TEMPO_HISTORY],smooth[TEMPO_HISTORY],signal[TEMPO_HISTORY];
  for(int i=0;i<count;i++){
   if(!isfinite(input[i]) || input[i]<0)return 0;
@@ -243,6 +244,12 @@ static int tempo_common_pulse(const float features[4][TEMPO_HISTORY],int count,c
  * with the bands and gets only half a vote. Bass retains its two-vote pulse
  * prior, while its competing supported periods remain available to fusion. */
 static double tempo_multiband_result_mode(const float features[4][TEMPO_HISTORY],int count,double *confidence,TempoResult *out,int pulse_mode){
+ /* Subdivision interpolation adds grid points, never source time.
+  * Require the same minimum before it can propose any tempo. */
+ if(count<TEMPO_MIN_TICKS){
+  *confidence=0;if(out){out->count=0;out->ambiguity=0;out->direct_pulse=0;out->bass_support=0;}
+  return 0;
+ }
  TempoResult bands[4];double ignored,weights[4]={.5,2.,pulse_mode>=2?2.:1.,.75};
  TempoCandidate anchors[4*TEMPO_CANDIDATES];int n=0;
  if(pulse_mode>=2){

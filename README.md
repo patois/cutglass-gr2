@@ -17,6 +17,8 @@ legend shows the current values. Press EQ to switch between EQ and utility.
 In FILE mode, the thin bar above each waveform shows your place in the
 current track. The square follows playback and the tick marks a cue in
 that track. The larger clock shows elapsed time in the playlist or loop.
+If the BPM card says **TOO SHORT**, tap it, tap four steady beats and
+choose **USE TAPPED BPM**.
 
 **Shift+Menu** saves up to 30 seconds of live input in the background.
 Each deck has its own WAV. Move a take you want to keep before exporting
