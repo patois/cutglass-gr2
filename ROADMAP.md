@@ -8,6 +8,16 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Earlier BPM readings for repeated clips — 2026-12-25
+
+**Implemented and software validated.** An explicitly repeated clip
+under 16 seconds can show a clear pulse during a quiet prefetch gap.
+A competing tempo blocks the preview. The full model and cache still
+wait. See [policy](TEMPO_ANALYSIS.md#short-loops-during-file-loading)
+and [evidence](VALIDATION.md#earlier-bpm-readings-for-repeated-clips).
+The physical GR-2 remains on c199d92. Real-world time to a correct
+reading and concurrent playback on this revision remain open.
+
 ## Pitch fader layout and physical playback on c199d92 — 2026-12-25
 
 **Implemented and software validated.** Reuse up to four pitch

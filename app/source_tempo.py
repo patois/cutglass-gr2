@@ -222,7 +222,7 @@ class SourceBeatCounters:
                     analyzer.model.cancelled=lambda:self.scan_cancelled(index,key)
                 while processed<track.frames:
                     preview=(getattr(analyzer,'model',None) is not None and
-                             track.frames>=FILE_WINDOW and (last==0 or deferred is not None))
+                             (looped or track.frames>=FILE_WINDOW) and (last==0 or deferred is not None))
                     if not self.wait_for_budget(index,key,preview):return None,0
                     count=min(MAX_READ,track.frames-processed)
                     samples=next(chunks,None)
@@ -244,7 +244,7 @@ class SourceBeatCounters:
                             repeats=max(1,(RATE//4)//track.frames)
                             chunk=loop_samples*repeats if repeats>1 else loop_samples
                             while remaining:
-                                if not self.wait_for_budget(index,key):return None,0
+                                if not self.wait_for_budget(index,key,preview):return None,0
                                 n=min(remaining,track.frames*repeats,MAX_READ)
                                 analyzer.push(chunk if n*2==len(chunk) else memoryview(chunk)[:n*2])
                                 remaining-=n
@@ -253,7 +253,17 @@ class SourceBeatCounters:
                         if preview:
                             native=analyzer.native_result()
                             if self.scan_cancelled(index,key):return None,0
-                            if deferred is not None:
+                            if track.frames<FILE_WINDOW:
+                                # Repetition supplies context, not independent
+                                # evidence. Only a direct pulse bypasses the
+                                # model. Apply the same rival veto as the
+                                # completed single-window result.
+                                if native.get('direct_pulse') and native.get('bpm'):
+                                    proposal=TrackEvidence()
+                                    proposal.add(native)
+                                    value=proposal.result()
+                                    if value[0]:early=value
+                            elif deferred is not None:
                                 early=resolve_opening(opening,native)
                             elif track.frames>=RATE*32 and octave_contest(native):
                                 opening=native
@@ -320,7 +330,7 @@ class SourceBeatCounters:
             try:
                 while not self.scan_cancelled(index,key) and not self.output_ready():
                     if self.stop.wait(.05):return
-                if self.wait_for_budget(index,key,track.frames>=FILE_WINDOW):self.analyze_file(index,key,track,looped)
+                if self.wait_for_budget(index,key,looped or track.frames>=FILE_WINDOW):self.analyze_file(index,key,track,looped)
             finally:
                 with self.lock:
                     if self.jobs.get(index) is job:self.jobs.pop(index)

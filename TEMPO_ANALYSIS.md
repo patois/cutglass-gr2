@@ -539,3 +539,16 @@ worker found a gap for all 50. This measures the first opportunity to work.
 A BPM reading still depends on decoding, available headroom and the beat
 evidence. The full model keeps the same cooldown. A fully buffered finite
 ending can use a preview with less than 12 seconds ahead when repeat is off.
+
+### Short loops during file loading
+
+A track under 16 seconds can also give an early reading when it is
+explicitly repeated (SINGLE, or ALL with one track). The worker fills
+one 16-second window by repeating the same samples. Each slice checks
+that the track still owns the job and playback has enough headroom.
+
+Only a direct pulse shared across the frequency bands qualifies. The
+same competing-tempo check as the final result must also pass. Repeats
+do not count as additional votes. Ambiguous loops wait for the full
+analysis, as do short tracks played once. Inference and writing a
+completed estimate to the cache still require the full cooldown.

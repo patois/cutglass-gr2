@@ -30,6 +30,25 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Earlier BPM readings for repeated clips
+
+2026-12-25, ARM64 macOS host. 1,027 tests passed. Debian 12 ARM64 passed 97
+source, model and native tempo tests. Verified cancellation during
+repeated slices, both small and two-read clips, partial publication
+before full admission, and blocking on rival or model-dependent evidence.
+
+Compared the existing native test fixtures against fa43267 scheduling
+on both hosts. Used 42 repeated clips of four or twelve beats across
+seven clocks (60–200 BPM) and three fixture modes. A simulated budget
+recorded what was available before the first full admission and then
+granted it immediately. With in-memory reads, native analysis and a
+pass-through model stub, all final values matched. Previously no preview
+was available. Now 22 matched the final value exactly and came within
+0.6 BPM of the clock. The other 20 withheld a preview. Median elapsed
+to that admission among the 22 was 82 ms on macOS and 98 ms on Debian.
+This excludes decoding, real scheduling gaps, display refresh and model
+inference. It does not measure detection time on a physical recording.
+
 ## Pitch fader layout and physical playback on c199d92
 
 2026-12-25, ARM64 macOS host. 1,025 tests passed. Compared 27,360 pitch command

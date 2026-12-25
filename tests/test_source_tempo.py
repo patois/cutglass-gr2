@@ -684,6 +684,57 @@ class Tests(unittest.TestCase):
         self.assertEqual(self.counter.file_tempo(0,d.track,False),(120,.9))
         self.assertEqual(self.reads,['first','second','closed'])
 
+    def test_short_loop_preview_requires_direct_consensus_and_full_budget_to_finish(self):
+        for frames,direct,rival,show in ((RATE*12+1,True,0,True),(480,True,0,True),
+                                         (RATE*4,True,.99,False),(RATE*4,False,0,False)):
+            with self.subTest(frames=frames,direct=direct,rival=rival):
+                self.counter.cache.clear()
+                deck=self.files[0];deck.mode=deck.looped=True;deck.track=self.track()
+                deck.track.frames=frames
+                key=self.counter.file_key(deck.track,True)
+                rows=[(120,.9,1.)]
+                if rival:rows.append((60,.9,rival))
+                native=dict(bpm=120,confidence=.9,ambiguity=0,bass_support=1,
+                            candidates=rows,direct_pulse=direct)
+                analyzer=self.audio[1].tempo_analyzer()
+                analyzer.model=SimpleNamespace()
+                analyzer.native_result=lambda:native
+                allowed=[]
+                def admit(index,identity,preview=False):
+                    self.assertEqual(identity,key)
+                    if not preview:
+                        self.assertEqual(len(analyzer.samples),RATE*16*2)
+                        self.assertEqual(self.counter.partial.get(key),(120,.9) if show else None)
+                        self.assertNotIn(key,self.counter.cache)
+                        allowed.append(True)
+                    return True
+                def finish(value):
+                    self.assertIs(value,native)
+                    self.assertEqual(allowed,[True])
+                    return value
+                analyzer.result=finish
+                self.audio[0].tempo_analyzer=lambda:analyzer
+                with patch.object(self.counter,'wait_for_budget',side_effect=admit):
+                    result=self.counter.file_tempo(0,deck.track,True)
+                self.assertEqual(result,(None,0) if rival else (120,.9))
+                self.assertEqual(self.counter.cache[key],result)
+                self.assertFalse(self.counter.partial)
+
+    def test_loop_preview_rechecks_ownership_during_repeats(self):
+        deck=self.files[0];deck.mode=deck.looped=True;deck.track=self.track()
+        analyzer=self.audio[0].tempo_analyzer()
+        analyzer.model=SimpleNamespace()
+        analyzer.native_result=lambda:self.fail('Lost ownership before preview')
+        self.audio[0].tempo_analyzer=lambda:analyzer
+        def admit(index,key,preview=False):
+            self.assertTrue(preview)
+            if len(analyzer.samples)>RATE:deck.looped=False
+            return not self.counter.scan_cancelled(index,key)
+        with patch.object(self.counter,'wait_for_budget',side_effect=admit):
+            self.assertEqual(self.counter.file_tempo(0,deck.track,True),(None,0))
+        self.assertFalse(self.counter.cache or self.counter.partial or self.counter.active)
+        self.assertLess(len(analyzer.samples),RATE*16*2)
+
     def test_short_loop_is_repeated_to_analysis_window(self):
         lengths=[]
         self.files[0].mode=True;self.files[0].looped=True;self.files[0].track=self.track()
