@@ -8,14 +8,25 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## EMBER playback and diagnostics shutdown on ee627cb — 2026-12-25
+
+**Installed and partially validated on the physical GR-2.** With EMBER FULL,
+the later 90 seconds of playback averaged 59.89 FPS, both motors averaged
+59.86 FPS and four scripted two-deck scratch runs averaged 59.78–59.94 FPS.
+No output underruns, recoveries or new clips were reported. Diagnostics are
+off. Reports stopped and a screenshot request was ignored while PCM continued.
+[Measurements](VALIDATION.md#ember-playback-and-diagnostics-shutdown-on-ee627cb).
+Next, keep button feedback clear of the tempo badge and repeat the RPM pixel
+check. Long sessions, listening and physical scratch feel remain open.
+
 ## Reuse track order for queued loops — 2026-12-25
 
 **Implemented and software validated.** SINGLE queue changes reuse immutable
 track order and metadata, with independent playback coordinates for the new
 loop. Track identity lookups use the inverse order built by the loader.
 [Benchmark and coverage](VALIDATION.md#reuse-track-order-for-queued-loops).
-The next grouped GR-2 comparison includes autosave, queue and polling changes.
-The installed version is still 12234c1.
+Included in the grouped ee627cb playback run. Large shuffled SINGLE queues
+remain software-tested only.
 
 ## File polling and queued tempo identity — 2026-12-25
 
@@ -23,8 +34,7 @@ The installed version is still 12234c1.
 recognize a SINGLE track already adopted by audio, including a handoff during
 a replacement request. File workers publish one busy flag for the tempo budget.
 Normal frames skip copying job details. [Checks](VALIDATION.md#file-polling-and-queued-tempo-identity).
-The GR-2 still runs 12234c1. Group playback and scratch tests with the autosave
-change and check frame tails before drawing performance conclusions.
+Included in the grouped ee627cb playback run.
 
 ## Faster autosave with shuffled playlists — 2026-12-25
 
@@ -32,14 +42,12 @@ change and check frame tails before drawing performance conclusions.
 track orders while holding the input lock. A pending order or shuffle seed
 change still preserves the selected, playing and queued tracks. The 2,048-track
 per deck host benchmark fell from 6.55 to 0.09 ms per settings snapshot.
-[Evidence](VALIDATION.md#faster-autosave-with-shuffled-playlists). The physical
-GR-2 remains on 12234c1 with diagnostics off. Include the change in the next
-grouped playback test.
+[Evidence](VALIDATION.md#faster-autosave-with-shuffled-playlists). Included in the grouped ee627cb playback run.
 
 ## Physical deployment and report shutdown on 12234c1 — 2026-12-25
 
-**Installed and partially validated on the physical GR-2.** The instrument
-runs 12234c1 with the diagnostic request removed. Reports stopped updating
+**Previously installed and partially validated on the physical GR-2.**
+The diagnostic request was removed on 12234c1. Reports stopped updating
 while the same process stayed running. The short instrumented sample averaged
 59.68 FPS with one interval above 33⅓ ms and zero output underruns, recoveries
 or new clips. [Details](VALIDATION.md#physical-deployment-and-report-shutdown-on-12234c1).
