@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Reuse the other deck’s buffered samples during a BPM scan — 2026-12-26
+
+**Implemented and validated in software.** A scan can follow a recording between FILE decks without launching another decoder when the other deck retains the complete requested block. The independent decoder stays available on a miss. [Checks and timings](VALIDATION.md#reuse-the-other-decks-buffered-samples-during-a-bpm-scan) cover cancellation, handoff and fallback. Include with partial refills and MIX changes in the next physical build. Installed eda9d8e and its diagnostics-off state are unchanged.
+
 ## Batch MIX badges and separate deck drawing times — 2026-12-26
 
 **Implemented and validated in software.** MIX reuses each badge’s rectangles and text as one group. Opt-in timing separates chassis, pressing, strobe preparation, strobe submission and visible details. Diagnostics stay off during ordinary use. [Checks](VALIDATION.md#batch-mix-badges-and-separate-deck-drawing-times) cover every palette and both rendering backends. Installed eda9d8e remains unchanged. Include the timing breakdown in the next grouped physical run.

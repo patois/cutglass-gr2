@@ -17,7 +17,7 @@ from file_deck import FileDeck,NativeFileSource,CAPTURE_LAG,CHUNK,RefillBuffers,
 from playlist import Decoder,DecodeCancelled,DecodeError,RATE,MAX_READ
 from playlist_decode import tone,run
 
-def check_tempo_cache(worker,decoder_dir):
+def check_tempo_cache(worker,decoder_dir,other=None):
     source=worker.source
     track=worker.playlist.tracks[worker.playlist.track_at(source.status().position)]
     reader=Decoder(decoder_dir,sample_validator=source.samples_finite,
@@ -35,6 +35,16 @@ def check_tempo_cache(worker,decoder_dir):
     reader.tempo_samples=retained
     assert list(map(bytes,reader.tempo_chunks(track)))==expected,track
     assert hits==list(range(0,track.frames,MAX_READ))
+    if other is not None:
+        from source_tempo import retained_reader
+        via_peer=retained_reader(other,worker)
+        def after_handoff(decoder,current,start,frames):
+            assert other.tempo_samples(decoder,current,start,frames) is None
+            samples=via_peer(decoder,current,start,frames)
+            assert samples is not None
+            return samples
+        reader.tempo_samples=after_handoff
+        assert list(map(bytes,reader.tempo_chunks(track)))==expected
     if track.frames>MAX_READ:
         # Simulate eviction after the opening half-window.
         reader.tempo_samples=lambda *args:None if args[2] else retained(*args)
@@ -267,13 +277,13 @@ def main(library,decoder_dir):
                         for ch in range(2):
                             assert sample[ch]==raw[offset*2+ch]
                             assert sample[ch+2]==groove[offset*2+ch]
-                check_tempo_cache(worker,decoder_dir)
+                check_tempo_cache(worker,decoder_dir,deck)
                 epoch=large.status().epoch
                 worker.load([flac])
                 wait(lambda:large.status().epoch!=epoch and large.status().end==RATE*17)
                 assert large.tempo_read(factory(),epoch,0,4096) is None
                 assert worker.tempo_samples(factory(),timeline.tracks[0],0,4096) is None
-                check_tempo_cache(worker,decoder_dir)
+                check_tempo_cache(worker,decoder_dir,deck)
             finally:worker.close();lib.pipeline_close(h)
             # Neither track can supply a whole preroll + refill. After the
             # first turn, both directions can reuse the retained stereo PCM.

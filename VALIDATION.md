@@ -30,6 +30,12 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Reuse the other deck’s buffered samples during a BPM scan
+
+2026-12-26, ARM64 macOS host. 1,150 tests passed. Debian 12 ARM64 passed 175 focused tests plus the native file and queue suite. Simulated a handoff between eight-second blocks and checked local-first lookup, cancellation before peer access, and each worker’s original pipe and priority on a double miss. With two separate native handles, an empty first cache and a populated second cache, every sample matched a separate decode of 17 seconds of synthetic 44.1 kHz stereo WAV and FLAC.
+
+On the builder, six interleaved trials per path measured median sample preparation time of 35.291 ms for WAV and 28.187 ms for FLAC on a local miss, falling to 1.286 and 1.348 ms with a peer hit. Excludes estimator work and instrument playback. No change to confidence rules or evidence grouping.
+
 ## Batch MIX badges and separate deck drawing times
 
 2026-12-26, ARM64 macOS host. 1,149 tests passed. A warmed loop preparing both badges in EMBER with Deck 2 selected, clearing the batch between badges and excluding SDL calls, took a median 6.19 µs before and 3.08 µs after (six interleaved runs of 20,000 pairs each). This is command preparation only. A mocked clock verified per-frame addition across two deck draws and no artwork clock reads when disabled on the tested path.

@@ -19,6 +19,22 @@ from state_writer import atomic_json
 FILE_WINDOW=RATE*16
 MIN_PULSE_FRAMES=RATE*4  # 400 feature ticks at 100 Hz
 
+def retained_reader(primary,peer):
+    """Keep the original scan slot through a handoff between FILE decks."""
+    first=getattr(primary,'tempo_samples',None)
+    second=getattr(peer,'tempo_samples',None)
+    if first is None or second is None:return first
+    def read(decoder,track,start,frames):
+        # Each read independently checks the active track, range and epoch.
+        # Release all locks before trying the other deck. Never stitch a
+        # partial read to a different cache or expose it to the analyzer.
+        samples=first(decoder,track,start,frames)
+        if samples is not None:return samples
+        if decoder.cancelled.is_set():raise DecodeCancelled('File loading cancelled')
+        return second(decoder,track,start,frames)
+    return read
+
+
 def preview_candidate(track,looped):
     # The worker must admit the same short clips as the native detector.
     # Only explicit loops can fill missing feature ticks by repetition.
@@ -255,7 +271,7 @@ class SourceBeatCounters:
         if self.decoder_factory is Decoder:
             decoder.spawn=getattr(source,'spawn',None)
             if hasattr(source,'tempo_read'):
-                decoder.tempo_samples=getattr(self.session.files[index],'tempo_samples',None)
+                decoder.tempo_samples=retained_reader(self.session.files[index],self.session.files[1-index])
             decoder.pipe_reader=getattr(source,'read_stereo',None)
             decoder.pcm_reader=getattr(source,'read_pcm16',None)
         if isinstance(decoder,Decoder):decoder.decoder_nice=15

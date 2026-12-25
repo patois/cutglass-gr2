@@ -725,19 +725,52 @@ class Tests(unittest.TestCase):
         self.assertIs(pushes[2].obj,first)
         self.assertEqual(pushes[2],first[:len(pushes[2])])
 
-    def test_default_analysis_decoder_borrows_its_own_deck_reader(self):
+    def test_default_decoder_uses_own_ring_then_follows_a_handoff(self):
+        from playlist import Decoder,DecodeCancelled
+        from source_tempo import retained_reader
+        self.counter.decoder_factory=Decoder
+        calls=[]
+        def retained(index,decoder,track,start,frames):
+            calls.append((index,start))
+            if self.files[index].track is track:return array('f',[120])*frames*2
+        for i,deck in enumerate(self.files):
+            deck.tempo_samples=lambda *args,i=i:retained(i,*args)
+            deck.source=SimpleNamespace(samples_finite=lambda _:True,read_stereo=object(),tempo_read=object())
+            deck.mode=True
+        def chunks(decoder,track):
+            self.reads.append((decoder.pipe_reader,decoder.decoder_nice))
+            yield decoder.tempo_samples(decoder,track,0,MAX_READ)
+            self.files[0].track=None;self.files[1].track=track
+            yield decoder.tempo_samples(decoder,track,MAX_READ,MAX_READ)
+        track=self.files[0].track=self.track()
+        track.frames=2*MAX_READ
+        with patch.object(Decoder,'tempo_chunks',chunks):
+            self.assertEqual(self.counter.file_tempo(0,track,False),(120,.9))
+        self.assertEqual(self.reads,[(self.files[0].source.read_stereo,15)])
+        self.assertEqual(calls,[(0,0),(0,MAX_READ),(1,MAX_READ)])
+        reader=retained_reader(*self.files)
+        decoder=Decoder()
+        self.assertIsNone(reader(decoder,self.track('missing'),0,32))
+        self.assertEqual(calls[-2:],[(0,0),(1,0)])
+        decoder.cancel()
+        with self.assertRaises(DecodeCancelled):reader(decoder,track,12,32)
+        self.assertEqual(calls[-1],(0,12))
+
+    def test_analysis_keeps_each_slots_pipe_and_priority_when_both_rings_miss(self):
         from playlist import Decoder
         self.counter.decoder_factory=Decoder
         def chunks(decoder,track):
-            self.reads.append((decoder.pipe_reader,decoder.decoder_nice,decoder.tempo_samples))
+            self.assertIsNone(decoder.tempo_samples(decoder,track,0,track.frames))
+            self.reads.append((decoder.pipe_reader,decoder.decoder_nice))
             yield array('f',[120])*track.frames*2
+        for i,deck in enumerate(self.files):
+            deck.tempo_samples=lambda *args:None
+            deck.source=SimpleNamespace(samples_finite=lambda _:True,read_stereo=object(),tempo_read=object())
+            deck.mode=True;deck.track=self.track(str(i))
         with patch.object(Decoder,'tempo_chunks',chunks):
             for i,deck in enumerate(self.files):
-                deck.tempo_samples=object()
-                deck.source=SimpleNamespace(samples_finite=lambda _:True,read_stereo=object(),tempo_read=object())
-                deck.mode=True;deck.track=self.track(str(i))
                 self.assertEqual(self.counter.file_tempo(i,deck.track,False),(120,.9))
-        self.assertEqual(self.reads,[(deck.source.read_stereo,15,deck.tempo_samples) for deck in self.files])
+        self.assertEqual(self.reads,[(deck.source.read_stereo,15) for deck in self.files])
 
     def test_analysis_stops_between_decoder_blocks_and_closes_pipe(self):
         from playlist import Decoder as NativeDecoder
