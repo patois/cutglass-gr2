@@ -8,6 +8,12 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Keep a stopped scratch at rest through lift wobble — 2026-12-25
+
+**Implemented and software validated.** After a stationary report, a lift within the combined coordinate bounds can no longer restart the old spin. Several small movements can still accumulate into a new stroke. Two-point motion estimates use the measured slope directly. [Checks](VALIDATION.md#keep-a-stopped-scratch-at-rest-through-lift-wobble) and [policy](SCRATCH_ENGINEERING.md#stop-followed-by-a-small-lift-movement--2026-12-25).
+
+**Open.** Include in the next grouped instrument run. The installed build remains 5395246. Check actual finger lift, very small flicks and listening separately.
+
 ## Preview and label checks on 5395246 — 2026-12-25
 
 **Installed and partially validated on the physical GR-2.** Both motors averaged 59.94 FPS over four minutes. All four simultaneous scripted scratch runs reached 59.94–59.95 FPS with no output xruns, recoveries or clips. Diagnostics are off. [Results](VALIDATION.md#preview-and-label-checks-on-5395246).

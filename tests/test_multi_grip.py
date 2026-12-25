@@ -24,6 +24,25 @@ class Tests(unittest.TestCase):
         return c,c.audio,touch,g,r
     def travel(self,a):
         a.grip_controls.flush_grip();return sum(v for k,v in a.calls if k==11)
+    def test_lift_wobble_after_stationary_report_keeps_held_travel_without_fling(self):
+        for count in (1,2,5):
+            for compensated in (False,True):
+                for sign in (-1,1):
+                    for wobble in (-.0005,.0005):
+                        c,a,t,g,_=self.setup_grip()
+                        g.zoom_compensation=compensated
+                        def report(phase,angle,stamp):
+                            for i in range(count):t(phase,i,i+angle,stamp,quantum=(1,1))
+                            c.flush_grip()
+                        report('down',0,10)
+                        for n in range(1,7):report('move',sign*.03*n,10+n*.01)
+                        report('move',sign*.18,10.064)
+                        before=self.travel(a)
+                        report('up',sign*.18+wobble,10.068)
+                        self.assertGreater((self.travel(a)-before)*wobble,0)
+                        self.assertEqual(a.calls[-1],(13,0))
+                        self.assertFalse(c.contacts)
+
     def test_quiet_release_keeps_native_momentum_without_a_trace(self):
         for count in (1,2):
             expected=None

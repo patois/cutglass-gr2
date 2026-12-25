@@ -58,13 +58,18 @@ class Motion:
         self._full_estimate=(0,0);self.path_velocity=0;self.suspended=True;self.last_step=0;self.last_motion=self.samples[-1][0]
     @staticmethod
     def fit(samples,minimum_curve_samples=4,curvature_prior=.01):
-        if len(samples)<2:return 0,0
+        n=len(samples)
+        if n<2:return 0,0
         end=samples[-1][0];span=end-samples[0][0]
         if span<.006 and (span<=0 or span<.006-2*math.ulp(end)):return 0,0
+        # A two-point linear fit reduces to the measured secant. This is
+        # common on the first drag and sparse coordinate-change reports.
+        if n==2 and minimum_curve_samples>2:
+            return (samples[-1][1]-samples[0][1])/span/NOMINAL_OMEGA,0.
         # Local quadratic least squares estimates end velocity and acceleration.
         # Normalize time to avoid ill-conditioning in sub-second touch windows.
         # A small curvature prior prevents pixel noise becoming a release flick.
-        degree=3 if len(samples)>=minimum_curve_samples else 2
+        degree=3 if n>=minimum_curve_samples else 2
         # Form the same normalized normal equations in one source traversal.
         # Avoid repeated powers, generators and temporary sample tuples on
         # the input thread; retain the intercept and curvature regularizer.
@@ -76,7 +81,6 @@ class Motion:
             if degree==3:sxxx+=xx*x;sxxxx+=xx*xx;sxxy+=xx*y
         # Eliminate the intercept, then solve the remaining symmetric
         # system directly. This runs for every active record report.
-        n=len(samples)
         xx=sxx-sx*sx/n
         xy=sxy-sx*sy/n
         if xx<1e-10:return 0,0
@@ -97,11 +101,15 @@ class Motion:
         # Keep the full-window derivative API without fitting unused values on
         # every input report.
         self._full_estimate=None
-        horizon=max(.035,min(.08,self.interval*2.5))
-        end=self.samples[-1][0]
-        cutoff=end-horizon-2*math.ulp(end)
-        recent=[s for s in self.samples if s[0]>=cutoff]
-        if len(recent)<2:recent=list(self.samples)[-2:]
+        recent=self.samples
+        if len(recent)>2:
+            horizon=self.interval*2.5
+            if horizon<.035:horizon=.035
+            elif horizon>.08:horizon=.08
+            end=recent[-1][0]
+            cutoff=end-horizon-2*math.ulp(end)
+            recent=[s for s in recent if s[0]>=cutoff]
+            if len(recent)<2:recent=(self.samples[-2],self.samples[-1])
         velocity,_=self.fit(recent,3,.001);self.path_velocity=max(-64,min(64,velocity))
     def _full_derivatives(self):
         if self._full_estimate is None:
@@ -151,16 +159,26 @@ class Motion:
         # signed measured movement. No playback position is filtered here.
         points=list(self.samples) if points is None else points
         bounds=list(self.halves) if bounds is None else bounds
+        # After an explicit stop, a lift still inside the stopped coordinate
+        # cell cannot restore the preceding spin. Compare cumulative travel
+        # from rest so small deliberate steps can still leave the cell.
+        stopped=None
+        previous=points[0][1]
         start=extreme=direction=0
         for i in range(1,len(points)):
-            delta=points[i][1]-points[extreme][1]
+            position=points[i][1]
+            if abs(position-previous)<=1e-10:stopped=i
+            elif stopped is not None and abs(position-points[stopped][1])>bounds[i]+bounds[stopped]+1e-10:
+                stopped=None
+            previous=position
+            delta=position-points[extreme][1]
             if not direction:
                 if abs(delta)>bounds[i]+bounds[extreme]+1e-10:
                     direction=1 if delta>0 else -1;extreme=i
             elif delta*direction>=0:extreme=i
             elif -delta*direction>bounds[i]+bounds[extreme]+1e-10:
                 start=extreme;direction=-direction;extreme=i
-        return points[start:],direction
+        return points[start:],direction if stopped is None else 0
     def release(self,stamp=None,*,guard_lift=False):
         if self.suspended or len(self.samples)<3 or abs(self.last_step)<=1e-10:return 0
         now=self.stamp(stamp)

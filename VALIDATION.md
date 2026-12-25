@@ -30,6 +30,12 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Keep a stopped scratch at rest through lift wobble
+
+2026-12-25, ARM64 macOS host. The synthetic touch regression first reproduced a −0.584× release after a stop and a 0.0005 radian lift shift. Both directions, both signs of shift, one, two and five contacts and both zoom policies now preserve the last displacement and release at zero. Tested successive stops, five accumulating steps, unequal bounds, trimmed spikes and existing uninterrupted reversals. 1,103 host tests passed.
+
+Debian 12 ARM64 builder, synthetic fixtures. A separate comparison holding the new stop rule constant matched path velocity, full derivatives and guarded release on 100,000 reports including sparse and repeated timestamps. Five runs of 20,000 estimate calls per case gave median thread CPU 1,372 → 476 ns for 150 ms reports and 2,104 → 1,981 ns at 10 ms. Controller, slow, observer, short stroke, multitouch, queue delivery, rate and release audio checks passed along with waveform, monitor grid, 60 translated pixel cases and 61 motion and grip tests. No physical or listening claim.
+
 ## Preview and label checks on 5395246
 
 2026-12-25, ARM64 macOS host. Debian 12 ARM64 passed 1,101 tests, native and pipeline checks and reproducible repacking. Verified all 513 installed files against runtime a421aa655931d66823e2ce209f4136c850456ebdf76457b00335ba48af90d8aa from 5395246 on the physical GR-2. The 16 protected files and launcher metadata matched across installation.

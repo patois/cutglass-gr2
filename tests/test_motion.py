@@ -85,6 +85,23 @@ class Tests(unittest.TestCase):
         m=Motion(0,10,half)
         for i in range(1,7):m.move((1 if i%2 else -1)*half/2,10+i*.01,half_width=half)
         self.assertEqual(m.release(10.06),0)
+    def test_stop_requires_new_travel_outside_cell_before_releasing(self):
+        for sign in (-1,1):
+            for turn in (-1,1):
+                m=self.gesture(sign)
+                m.move(m.angle,10.062,half_width=.002)
+                for i in range(1,5):
+                    m.move(m.angle+turn*.001,10.062+i*.002,half_width=.002)
+                    self.assertEqual(m.release(10.062+i*.002),0)
+                # Five individually ambiguous steps establish a fresh stroke.
+                m.move(m.angle+turn*.001,10.072,half_width=.002)
+                self.assertGreater(m.release(10.072)*turn,0)
+                m.move(m.angle,10.074,half_width=.003)
+                m.move(m.angle+turn*.004,10.076,half_width=.001)
+                self.assertEqual(m.release(10.076),0)
+                m.move(m.angle+sign*.2,10.077,half_width=.001)
+                self.assertEqual(m.release(10.077,guard_lift=True),0)
+
     def test_acceleration_cannot_predict_an_unreported_reverse_flick(self):
         for sign in (-1,1):
             m=self.gesture(sign,-sign*16)

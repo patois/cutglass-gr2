@@ -336,6 +336,21 @@ unverified. This change does not add spectral limiting or alter anti-aliasing,
 output peak protection, native interpolation or mechanics.
 
 
+## Stop followed by a small lift movement — 2026-12-25
+
+For either zoom policy, an explicit stationary angular interval stops the
+record's release momentum. A later report must move beyond the sum of its
+own angular half-width and the stationary endpoint's half-width before
+momentum can return. Compare displacement from that stop, so several small
+steps can establish new movement. Another stationary interval resets the
+reference. A lift without an explicit stop keeps the existing wobble and
+reversal rules. The check runs on the retained history after any spike
+trimming and leaves the held path intact.
+
+This policy uses encoded coordinate bounds. It can suppress an intentional
+tiny flick inside those bounds. Real fingertip accuracy and feel still
+need physical assessment.
+
 ## Remaining prediction crackle identified — 2026-12-16
 
 The owner reports audible scratching crackles in DIGITAL, PHONO and ACCURATE.
