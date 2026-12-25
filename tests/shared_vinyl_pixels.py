@@ -8,6 +8,28 @@ import sys
 from unittest.mock import patch
 
 
+def guide_pixels(d,g):
+    from types import SimpleNamespace
+    from record_angle import draw_guide
+    fingers={}
+    c=SimpleNamespace(scratch_guide=True,locked_radius_mm=None,contacts=fingers)
+    def paint():
+        d.clear()
+        draw_guide(d,c,g,(150,200,150))
+        d.flush()
+        raw=(C.c_uint32*(1024*600))()
+        assert d.s.SDL_RenderReadPixels(d.renderer,None,0x16362004,raw,4096)==0
+        return bytes(raw)
+    for count,lock in ((1,None),(2,62.75),(5,None)):
+        c.locked_radius_mm=lock
+        for i in range(count):
+            fingers[i]=('disk',SimpleNamespace(suspended=i==2),*g.overview_project(110*math.cos(i),110*math.sin(i)))
+        native=paint()
+        assert len(set(memoryview(native).cast('I')))>1
+        with patch.object(d,'contact_arc',None):
+            assert native==paint(),(g.size,count,lock)
+
+
 def main(runtime):
     sys.path.insert(0,str(runtime))
     os.environ['CUTGLASS_THEME_ART_PATH']=str(runtime/'theme-art')
@@ -23,6 +45,15 @@ def main(runtime):
         a=Audio.__new__(Audio);a.lib=C.CDLL(str(runtime/'libcutglass.so'));d.audio=a
         for name,args in (('deck_metal',[C.c_void_p,C.c_int,C.c_int]),('deck_artwork',[C.c_void_p]+[C.c_int]*3+[C.c_double]*5),('deck_vinyl',[C.c_void_p,C.c_int,C.c_double])):
             fn=getattr(a.lib,name);fn.argtypes=args;fn.restype=None
+        from record_angle import prepare_guide,_arc
+        prepare_guide(d)
+        for cx,cy,sx,sy in ((512.,300.,1.,1.),(-86.5,92.,1.37,.91),(268.,-35.,.87,1.3)):
+            for radius in (4.,62.75,87.3,125.4,150.8,182.):
+                for i in range(-96,97):
+                    angle=i*math.pi/48
+                    native=d.contact_arc(cx,cy,sx,sy,radius,angle)
+                    assert bytes(native)==bytes(_arc(cx,cy,sx,sy,radius,angle,True))
+        assert d.contact_arc.cache_info().currsize==8
         art=PhysicalArtwork(d,Geometry())
         assert d.pressings.shared and d.shared_support_native and not hasattr(d.pressings,'gpu')
         from scratch_markers import draw_scratch_markers,MARKER_POSITIONS,MARKER_STYLES
@@ -66,6 +97,8 @@ def main(runtime):
         with patch('techno_art.time.monotonic',return_value=12.5):
             for render_target in (None,target):
                 assert d.s.SDL_SetRenderTarget(d.renderer,render_target)==0
+                for size in (7,10,12):
+                    guide_pixels(d,Geometry(size=size,overview_zoom=.24,pan_x=-86.5,pan_y=-20))
                 for side in (1,2):
                     for size,angle in ((7,-1.426),(10,0.),(12,.713)):
                         g=Geometry(size=size,overview_zoom=.65)

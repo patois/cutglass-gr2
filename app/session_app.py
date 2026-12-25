@@ -524,6 +524,8 @@ def main(display=None):
         d.audio=session.audio.decks[0]
         from saver_art import prepare as prepare_saver_art
         prepare_saver_art(d)
+        from record_angle import prepare_guide
+        prepare_guide(d)
         for audio in session.audio.decks:
             if audio.stable_waveforms_ready and d.renderer_info['name']=='software':audio.scope_grid=audio.software_grid
             audio.prepare_scratch_markers();audio.prepare_pixel_strobes();audio.prepare_theme_chassis()

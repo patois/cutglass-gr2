@@ -8,6 +8,17 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Faster moving scratch guides and display scheduling measurements — 2026-12-25
+
+**Implemented and software validated.** Project the 17 guide points
+in one bounded native call, retaining eight recent curves per display.
+The original projection remains available for comparison. No change
+to input, audio or thread placement. [Results](VALIDATION.md#faster-moving-scratch-guides-and-display-scheduling-measurements)
+include two scripted scratch trials on the installed 67b0bb1.
+Display scheduling delays explain only part of the observed gaps.
+Next compare interpreter contention and rendering waits, and include
+guide changes in the next grouped instrument run.
+
 ## Monitor and sticker playback on 67b0bb1 — 2026-12-25
 
 **Installed and measured on the GR-2.** Settled playback averaged

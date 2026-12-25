@@ -30,6 +30,37 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Faster moving scratch guides and display scheduling measurements
+
+2026-12-25, ARM64 macOS host. All 1038 host tests and manual layout checks passed.
+Debian 12 ARM64 compared 3474 arc projections byte for byte with
+the Python reference. Each of software SDL and GLES2 passed 18
+full-frame guide comparisons across both render targets, all three
+sizes and one, two or five contacts plus the 456 shared-vinyl cases.
+The fixtures include a suspended contact and locked radius. With
+stub line submission and 500 moving positions, best of five runs
+of ten passes each, guide preparation took 13.38–13.42 to 7.63–7.64
+µs per single contact frame, 22.93–22.99 to 11.46–11.48 for two
+and 51.49–52.85 to 22.62–22.73 for five. These timings compare
+scalar and native arc projection in the updated drawing routine.
+
+Separate GR-2 baseline on 67b0bb1, before the new guide. Display
+on CPU 2 at nice −8, FIFO output CPU 3, capture CPU 1 and analysis
+CPU 0. External read-only sampling of the display task's scheduler
+counters at median spacing 4.206 ms during two scripted 100 Hz
+dual scratch runs. An earlier sampling attempt lost its counters
+during collection and was excluded. The successful runs averaged
+59.53 and 59.40 FPS with 31 and 33 frames over 20 ms, none over
+33⅓ ms, no new output underruns, recoveries or clips. Both kept
+independent release. Of 14 trace events above 25 ms, samples
+bracketing each interval showed 1.45–5.22 ms of accumulated run
+queue wait, median 2.45 ms. Display CPU ranged from 10.31 to
+12.29 ms. Sampling can affect performance, includes time just
+outside each interval and cannot separate blocking on rendering,
+locks or interpreter access. No change to scheduling based on
+this evidence. Listening, physical touch latency and the updated
+guide on the instrument remain unverified.
+
 ## Monitor and sticker playback on 67b0bb1
 
 2026-12-25, ARM64 macOS host. Debian 12 ARM64 passed 1038 tests and native validation,

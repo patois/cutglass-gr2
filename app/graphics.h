@@ -86,6 +86,19 @@ int deck_sticker_quads(DeckVertex *out,int capacity,int count,double cx,double c
  }
  return count*6;
 }
+/* Screen-space points for the 60 degree contact guide. Keep the same
+ * rounding boundaries as the scalar projection before truncation to int. */
+int deck_contact_arc(int *points,int capacity,double cx,double cy,double sx,double sy,double radius,double angle){
+ if(!points || capacity<17)return 0;
+ for(int i=0;i<17;i++){
+  double a=angle+(i-8)*3.14159265358979323846/48;
+  volatile double dx=radius*cos(a)*sx,dy=radius*sin(a)*sy;
+  double x=cx+dx,y=cy+dy;
+  if(!(x>=INT32_MIN && x<=INT32_MAX && y>=INT32_MIN && y<=INT32_MAX))return 0;
+  points[2*i]=(int)x;points[2*i+1]=(int)y;
+ }
+ return 17;
+}
 unsigned deck_strobe_vertex_size(void){return sizeof(DeckVertex);}
 /* A cached chassis ring avoids sampling metal underneath the opaque platter.
  * Its inscribed hole is slightly smaller than the platter: no camera cracks. */

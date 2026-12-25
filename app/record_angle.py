@@ -56,6 +56,23 @@ def _arc(cx,cy,sx,sy,radius,angle,native):
         else:points.append((x,y))
     return points
 
+def prepare_guide(display):
+    """Keep the geometry cache local to the display and off the input thread."""
+    import ctypes as C
+    from display import Point
+    lib=display.audio.lib
+    if not hasattr(lib,'deck_contact_arc') or not hasattr(display,'native_line'):return
+    project=C.PYFUNCTYPE(C.c_int,C.c_void_p,C.c_int,*([C.c_double]*6))(('deck_contact_arc',lib))
+    points_type=Point*len(ARC_OFFSETS)
+    @lru_cache(maxsize=8)
+    def arc(cx,cy,sx,sy,radius,angle):
+        points=points_type()
+        if project(points,len(points),cx,cy,sx,sy,radius,angle)!=len(points):
+            return _arc(cx,cy,sx,sy,radius,angle,True)
+        return points
+    display.contact_arc=arc
+
+
 def draw_guide(display,controller,geometry,color):
     if not controller.scratch_guide:return
     contacts=[c for c in controller.contacts.values() if c[0]=='disk']
@@ -69,16 +86,18 @@ def draw_guide(display,controller,geometry,color):
     # One opaque polyline draws all spokes; returning to the center retraces
     # the same pixels. Batch equal-color contact squares after the lines.
     spokes=[center]
+    project_arc=getattr(display,'contact_arc',None)
+    locked=getattr(controller,'locked_radius_mm',None)
     for contact in contacts:
         if not contact[1].suspended:
             spokes.extend((contact[2:4],center))
             # Use the same circular guide in both compensation modes,
             # including beyond the rim. It never captures or changes input.
             angle,radius,_,limit=geometry.contact(*contact[2:4],0)
-            locked=getattr(controller,'locked_radius_mm',None)
             radius=radius/limit*geometry.radius if locked is None else locked
             native=getattr(display,'native_line',None)
-            points=_arc(cx,cy,sx,sy,radius,angle,bool(native))
+            points=(project_arc(cx,cy,sx,sy,radius,angle) if project_arc else
+                    _arc(cx,cy,sx,sy,radius,angle,bool(native)))
             if native:native(points,len(points),quiet)
             else:display.line(points,quiet)
     if len(spokes)>1:display.line(spokes,quiet)
