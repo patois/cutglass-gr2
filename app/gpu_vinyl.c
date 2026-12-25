@@ -26,6 +26,13 @@ int cg_colored_vertices(DrawGeometry draw,DrawBlend blend,SDL_Renderer *renderer
  blend(renderer,SDL_BLENDMODE_NONE);
  return result==0;
 }
+/* Submit the pending UI and the translucent layer in order. Return the
+ * number accepted so fallback never repaints an already queued panel. */
+int cg_ui_and_color(DrawGeometry draw,DrawBlend blend,SDL_Renderer *renderer,SDL_Texture *texture,
+                    const SDL_Vertex *ui,int ui_count,const SDL_Vertex *layer,int count){
+ if(draw(renderer,texture,ui,ui_count,NULL,0))return 0;
+ return 1+cg_colored_vertices(draw,blend,renderer,layer,count);
+}
 
 #define GL_FUNCTIONS(X) \
  X(const GLubyte *,GetString,(GLenum)) \

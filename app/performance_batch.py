@@ -13,6 +13,7 @@ class PerformanceDisplay(Display):
     """Keep the interpreter available to input during consecutive SDL calls."""
     record_layers=None
     _colored=None
+    _ui_and_color=None
 
     def __init__(self):
         super().__init__()
@@ -28,10 +29,23 @@ class PerformanceDisplay(Display):
         colored.argtypes=[p,p,p,p,C.c_int];colored.restype=C.c_int
         self.record_layers=record
         self._colored=colored
+        combined=getattr(lib,'cg_ui_and_color',None)
+        if combined:
+            combined.argtypes=[p,p,p,p,p,C.c_int,p,C.c_int];combined.restype=C.c_int
+            self._ui_and_color=combined
 
     def colored_vertices(self,buffer,count):
         if count<=0:return
         if self._colored:
+            batch=getattr(self,'ui_batch',None)
+            if (self._ui_and_color and self.geometry_text and not self.pending and
+                    isinstance(batch,PerformanceBatch) and batch.count and batch.use_geometry()):
+                texture=batch.prepare_geometry()
+                accepted=self._ui_and_color(self.geometry_text,self.s.SDL_SetRenderDrawBlendMode,
+                    self.renderer,texture,batch.vertices,batch.count,buffer,count)
+                batch.finish_geometry(accepted>0)
+                if accepted==2:return
+                return super().colored_vertices(buffer,count)
             self.flush()
             if self.geometry_text and self._colored(self.geometry_text,self.s.SDL_SetRenderDrawBlendMode,
                                                     self.renderer,buffer,count):return
@@ -95,20 +109,27 @@ class PerformanceBatch(UiBatch):
         if not self.add(vertices,commands[0]):return False
         self.commands.extend(commands[1:])
         return True
-    def flush(self):
-        if not self.count:return
+    def use_geometry(self):
         runs=self.rect_runs
         # Avoid a color change and fill for each narrow monitor border.
         # Up to 64 rectangles, averaging at most three per color run.
-        if not runs or len(runs)<2 or self.count>min(self.capacity,18*len(runs),384):
-            return super().flush()
+        return runs is None or (len(runs)>=2 and self.count<=min(self.capacity,18*len(runs),384))
+    def prepare_geometry(self):
+        if self.rect_runs is None:return self.display.font_texture
         self.promote_rectangles()
-        d=self.display
-        if d.geometry_text(d.renderer,None,self.vertices,self.count,None,0):
+        return None
+    def finish_geometry(self,accepted):
+        if not accepted:
             commands=tuple(self.commands)
             self.discard()
             self.fallback(commands)
         else:self.discard()
+    def flush(self):
+        if not self.count:return
+        if not self.use_geometry():return super().flush()
+        d=self.display
+        texture=self.prepare_geometry()
+        self.finish_geometry(d.geometry_text(d.renderer,texture,self.vertices,self.count,None,0)==0)
 
 
 def prepare(display):

@@ -8,6 +8,12 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Queue monitor panels and peaks together — 2026-12-25
+
+**Implemented and software validated.** A pending geometry batch and the following translucent layer now cross into SDL together. The same draws run in the same order. Partial failure retries only the missing layer. Long solid runs and software rendering retain their direct paths. [Checks](VALIDATION.md#queue-monitor-panels-and-peaks-together).
+
+**Pending.** Measure frame tails during two-deck scratching on the next physical build.
+
 ## Separate input waits from message handling — 2026-12-25
 
 **Implemented and software validated.** Bounded test sessions now show socket read, decoding and handler wall times alongside lock wait and LED time. Slow frames include completed poll and message counts. Diagnostics remain off by default. [Checks](VALIDATION.md#separate-input-waits-from-message-handling).
