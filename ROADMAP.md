@@ -8,6 +8,12 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Quiet tempo and scratch workers — 2026-12-25
+
+**Implemented and software validated.** Ordinary playback skips inference status polling, tempo lock reports, model statistics and the last-release record. Removing a test request also switches off those paths in the running session. Tempo estimation, release momentum, playback protection and the user-facing About readout stay active. [Checks](VALIDATION.md#quiet-tempo-and-scratch-workers).
+
+**Awaiting grouped instrument testing.** The installed d1d3218 has reporting off but predates these extra in-memory guards. Check disarming with BPM and scratching active on the next build.
+
 ## Lighter pitch drags and panel turns — 2026-12-25
 
 **Implemented and software validated.** Touch pitch edits stay on their captured deck. Record, rim, push pad and pitch captures now use one pair of projections per camera refresh. Shared settings copy the flat last-setting binding independently and reuse scalar values. [Checks and timings](VALIDATION.md#lighter-pitch-drags-and-panel-turns).

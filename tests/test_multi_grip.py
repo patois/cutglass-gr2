@@ -24,6 +24,21 @@ class Tests(unittest.TestCase):
         return c,c.audio,touch,g,r
     def travel(self,a):
         a.grip_controls.flush_grip();return sum(v for k,v in a.calls if k==11)
+    def test_quiet_release_keeps_native_momentum_without_a_trace(self):
+        for count in (1,2):
+            expected=None
+            for enabled in (True,False):
+                c,a,t,_,_=self.setup_grip()
+                c.diagnostics_enabled=enabled
+                for n in range(6):
+                    for i in range(count):t('move' if n else 'down',i,i+.02*n,10+n*.008)
+                for i in range(count):t('up',i,i+.1,10.041)
+                self.assertEqual(c.last_release is not None,enabled)
+                self.assertEqual(a.calls[-1][0],13)
+                self.assertGreater(a.calls[-1][1],0)
+                if enabled:expected=a.calls
+                else:self.assertEqual(a.calls,expected)
+
     def test_join_copies_bounded_motion_history_without_sharing_edits(self):
         c,a,t,_,_=self.setup_grip()
         for n in range(40):

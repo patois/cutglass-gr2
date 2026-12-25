@@ -80,7 +80,7 @@ class Tests(unittest.TestCase):
         import signal
         for shutdown in (True,False):
             gate=threading.Event()
-            budget=MagicMock()
+            budget=MagicMock(diagnostics_enabled=True)
             budget.available=gate.is_set
             pool=ModelPool([],budget=budget,autostart=False)
             child=MagicMock()
@@ -197,13 +197,17 @@ class Tests(unittest.TestCase):
             ' out=array("f",[-8.]*800)\n'
             ' for i in range(10,800,25):out[i]=8.\n'
             ' sys.stdout.buffer.write(out.tobytes());sys.stdout.buffer.flush()']
-        pool=ModelPool(command)
+        budget=MagicMock(display_cpu=None,diagnostics_enabled=True)
+        budget.available.return_value=True
+        pool=ModelPool(command,budget=budget)
         try:
             for _ in range(2):
                 value,q=pool.submit(object(),bytes(FRAMES*8)).result(5)
                 self.assertEqual(value,120);self.assertGreater(q,.9)
                 if _==0:pid=pool.process.pid
                 else:self.assertEqual(pool.process.pid,pid)
+            budget.diagnostics_enabled=False
+            self.assertEqual(pool.submit(object(),bytes(FRAMES*8)).result(5)[0],120)
             self.assertEqual(pool.status()['completed_requests'],2)
             self.assertEqual(pool.status()['failed_requests'],0)
             self.assertTrue(pool.status()['ready'])
@@ -254,7 +258,7 @@ else:
             with self.subTest(phase=phase),tempfile.TemporaryDirectory() as directory:
                 marker=Path(directory)/'started'
                 gate=threading.Event();gate.set()
-                budget=MagicMock(display_cpu=None)
+                budget=MagicMock(display_cpu=None,diagnostics_enabled=True)
                 budget.available=gate.is_set
                 pool=ModelPool([sys.executable,'-u','-c',script,str(marker),phase],budget=budget)
                 owner=object()

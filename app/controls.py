@@ -1158,7 +1158,7 @@ class Controls:
         self.flush_grip();motion=self.grip.motion
         if phase=='up':
             released=Motion.stamp(timestamp);speed=motion.release(released,guard_lift=not geometry.compensates_zoom) if radius>deadzone and safe else 0
-            self.last_release=dict(speed=speed,timestamp=released,motion_age=released-motion.last_motion,cadence=motion.cadence)
+            if self.diagnostics_enabled:self.last_release=dict(speed=speed,timestamp=released,motion_age=released-motion.last_motion,cadence=motion.cadence)
             self.audio.set(13,speed)
         else:self.audio.set(10,0)
         self.grip=None
@@ -1285,7 +1285,7 @@ class Controls:
                 if not any(c[0]=='disk' for c in self.contacts.values()):
                     if phase=='up':
                         released=Motion.stamp(timestamp);speed=old[1].release(released,guard_lift=not geometry.compensates_zoom) if radius>deadzone and safe else 0
-                        self.last_release=dict(speed=speed,timestamp=released,motion_age=released-old[1].last_motion,cadence=old[1].cadence)
+                        if self.diagnostics_enabled:self.last_release=dict(speed=speed,timestamp=released,motion_age=released-old[1].last_motion,cadence=old[1].cadence)
                         self.audio.set(13,speed)
                     else:self.audio.set(10,0)
                 elif owner==ident:

@@ -43,6 +43,24 @@ class Tests(unittest.TestCase):
         self.s=SimpleNamespace(files=self.files,audio=SimpleNamespace(decks=self.audio),controllers=self.controllers,router=SimpleNamespace(current=self.controllers[0]))
         self.counter=SourceBeatCounters(self.s,decoder_factory=Decoder,autostart=False)
     def track(self,path='song',bpm=120):return SimpleNamespace(path=Path(path),fingerprint=(1,2,3,4),frames=480,bpm=bpm)
+    def test_sampling_without_diagnostics_skips_status_and_retains_tempo(self):
+        from tempo_model import AnalysisBudget
+        budget=self.counter.budget=AnalysisBudget(2)
+        self.files[0].mode=True;self.files[0].track=self.track()
+        self.files[1].mode=True;self.files[1].track=self.track()
+        self.counter.remember(self.counter.file_key(self.files[0].track,False),(120,.9))
+        with patch('tempo_model.pool_status',return_value=[dict(ready=True)]) as status:
+            readings=self.counter.sample()
+            self.assertEqual(readings[0],(120,.9))
+            status.assert_not_called()
+            budget.diagnostics_enabled=True
+            self.assertEqual(self.counter.sample(),readings)
+            self.assertTrue(self.counter.tracking and self.counter.model_status)
+            budget.diagnostics_enabled=False
+            self.assertEqual(self.counter.sample(),readings)
+            status.assert_called_once_with()
+            self.assertFalse(self.counter.tracking or self.counter.model_status)
+
     def test_no_live_work_or_file_decode_during_pressure(self):
         self.counter.budget=SimpleNamespace(available=lambda:False)
         self.audio[0].tempo=lambda _:self.fail('live analysis started')

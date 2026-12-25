@@ -414,9 +414,15 @@ class SourceBeatCounters:
             self._readings=UNSET;self.tracking=();self.model_status=[];return self.values
         results={}
         self._readings=(self.base(0,results=results),self.base(1,results=results))
-        from tempo_model import pool_status
-        self.model_status=pool_status()
-        self.tracking=tuple(dict(locked=t.locked,bpm=t.value,confidence=t.confidence) for t in self.trackers);return self.values
+        # Do not acquire the inference pool locks or poll its subprocess
+        # for diagnostic snapshots during ordinary playback.
+        if getattr(self.budget,'diagnostics_enabled',False):
+            from tempo_model import pool_status
+            self.model_status=pool_status()
+            self.tracking=tuple(dict(locked=t.locked,bpm=t.value,confidence=t.confidence) for t in self.trackers)
+        elif self.tracking or self.model_status:
+            self.tracking=();self.model_status=[]
+        return self.values
     def file_changed(self,index):
         # The display noticed an adopted file or track boundary. Signal only.
         # The sampler rechecks the audible source and owns all publication.

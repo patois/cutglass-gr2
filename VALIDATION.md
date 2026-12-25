@@ -30,6 +30,10 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Quiet tempo and scratch workers
+
+2026-12-25, ARM64 macOS host. All 1,085 host tests and 391 focused Debian 12 ARM64 tests passed. Repeated the focused run with native tempo fixtures and the benchmark module included after the isolated test directory lacked those files. In the new tests, ordinary and disarmed BPM sampling never called pool_status. The fixture returned the same BPM with and without diagnostics. A child process supplied a third 120 BPM result after disarm without incrementing its prior count of two. One- and two-finger lifts sent identical audio commands with and without release metadata. Disarming cleared the previous release and preserved active input and autosave. The internal counters are separate from the already disabled report writer and capture signals.
+
 ## Lighter pitch drags and panel turns
 
 2026-12-25, ARM64 macOS host. All 1,083 host and 252 focused Debian 12 ARM64 tests passed. A four-contact fixture held a record, rim and push pad on Deck 1 and pitch on Deck 2. Ten pitch moves kept focus and physical fader pickup intact with no extra projection. A camera edit refreshed both decks once, reanchored without a drag and blocked the obsolete pitch target. Verified the last-setting binding stays independent in both controllers and the global snapshot.

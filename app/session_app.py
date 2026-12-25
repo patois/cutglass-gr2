@@ -529,7 +529,7 @@ def configure_diagnostics(session,display,enabled):
         session.router.input_trace=InputTrace() if enabled else None
         for controller in session.controllers:
             controller.diagnostics_enabled=enabled
-            controller.last_cue_action=None
+            controller.last_cue_action=controller.last_release=None
             controller.operator_events=controller.operator_steps=controller.operator_travel=0
         for file in session.files:
             file.diagnostics_enabled=enabled
@@ -605,7 +605,7 @@ def main(display=None):
         d.present()
         placement.start_workers()
         from tempo_model import AnalysisBudget
-        budget=AnalysisBudget(placement.display)
+        budget=AnalysisBudget(placement.display,diagnostics=reporting)
         beats=DeckBeatCounters(session,analysis_cpu=placement.analysis,budget=budget);session.audio.start()
         feed=Feed(session.router) if 'GR2_LAUNCHER_INPUT_FD' in os.environ else None
         def input_loop():
@@ -651,6 +651,7 @@ def main(display=None):
             if not d.events():break
             if reporting and not session.state_writer.reporting:
                 reporting=False
+                budget.diagnostics_enabled=False
                 capture[0]=diagnostic[0]=False
                 runtime_profile.close()
                 runtime_profile=input_profile=slow_frames=None

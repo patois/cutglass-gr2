@@ -88,7 +88,8 @@ def beat_timing(logits):
 
 class AnalysisBudget:
     """One display writer, nonblocking observations by optional workers."""
-    def __init__(self,display_cpu):
+    def __init__(self,display_cpu,*,diagnostics=False):
+        self.diagnostics_enabled=diagnostics
         self.display_cpu=display_cpu
         self.resume_at=0.
         self.preview_at=0.
@@ -174,6 +175,8 @@ class ModelPool:
         self.ready=False;self.completed=0;self.failures=0;self.last_error=''
         self.thread=threading.Thread(target=self.run,daemon=True) if autostart else None
         if self.thread:self.thread.start()
+    @property
+    def collecting(self):return getattr(self.budget,'diagnostics_enabled',False)
     def submit(self,owner,pcm,*,live=False):
         if len(pcm)!=FRAMES*8:raise ValueError('Expected a 16-second stereo float snapshot')
         with self.condition:
@@ -202,7 +205,8 @@ class ModelPool:
         if self.budget is None or self.budget.available():return 0.
         started=time.monotonic()
         process.send_signal(signal.SIGSTOP)
-        self.paused=True;self.pauses+=1
+        self.paused=True
+        if self.collecting:self.pauses+=1
         try:
             with self.condition:
                 while not self.stopped and not self.budget.available():
@@ -302,7 +306,7 @@ class ModelPool:
                 value=beat_timing(logits)
                 with self.condition:
                     if not future.ready.is_set():
-                        self.completed+=1;self.last_error=''
+                        if self.collecting:self.completed+=1;self.last_error=''
                         future.finish(value)
             except RetiredRequest:
                 # A partially transferred request cannot share its byte stream
@@ -312,7 +316,7 @@ class ModelPool:
                 continue
             except (OSError,RuntimeError,ValueError,struct.error) as error:
                 with self.condition:
-                    if not self.stopped:self.failures+=1;self.last_error=str(error)[:160]
+                    if not self.stopped and self.collecting:self.failures+=1;self.last_error=str(error)[:160]
                 future.finish();self.terminate()
             finally:
                 pcm=None
