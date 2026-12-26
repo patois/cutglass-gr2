@@ -30,6 +30,12 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Slow glides across pixel boundaries
+
+2026-12-26, ARM64 macOS host. All 1,199 tests passed. Debian 12 ARM64 passed 83 focused tests and 156 native controller releases. A rounded controller replay at 13.3% zoom with radius lock moved the reverse 0.5× and 1× releases from 0 and −0.349 to −0.248 and −0.745. The forward magnitudes remained 0.379 and 0.873. Explicit stops stayed at zero. An unchanged UP without an intervening stationary MOVE still left 0.205 to 0.229× on a near-stop.
+
+Against 611a6f4, 32,400 synthetic rounded lifts with radius lock covered 40/75/115 mm, five zooms from 12 to 40%, 240 angles with alternating direction, 8 ms reports. Mean absolute error at 0.5× fell from 0.301 to 0.246 and at 1× from 0.253 to 0.228. All 3,600 explicit stop tails stayed at zero. Of 3,600 near-stops ending with 1/0.5/0.1×, 27 acquired positive speed from zero. Mean residual rose from 0.0015 to 0.0040×. Two heavier braking patterns were unchanged. No change above 1e-8 on the prior 69,600 sinusoidal, 6,144 step and 10,800 easing comparisons. Physical confirmation pending.
+
 ## Physical playback and source tempo on 611a6f4
 
 2026-12-26, ARM64 macOS host. Verified the committed source export and runtime for 611a6f4. Native Debian 12 ARM64 passed 1,198 tests and the build validation suite. Bundle 464eef36269b26f2cdecd6071657de2ef7919482f0d6cea51ee2d8c93f91b360 verified on the physical GR-2, 513 payload files, 16 protected files and launcher metadata unchanged across installation.

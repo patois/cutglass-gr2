@@ -49,10 +49,21 @@ intermediate coordinate errors cancel. Subtract the endpoint half widths
 once and divide by elapsed time for a conservative glide speed. Use this
 only when the prior speed clears the peak, its uncertainty and the speed
 range, and both interior points agree with a straight line within their
-projected errors. The last step must clear its endpoint uncertainty, or
-the stroke must span twice the combined endpoint uncertainty, with every
-interval at least as fast as the glide estimate and the final one at
-least as fast as the first.
+projected errors. A final step clearing its endpoint uncertainty supplies
+direct evidence for this floor.
+
+At combined size, the last interval can be smaller than one projected
+pixel. In this case require two fast intervals before the glide. Travel
+over the three slower intervals must exceed 1.5 times the combined endpoint
+uncertainty. Compare the first and last interval speeds. Treat a loss as
+plausible rounding only within one RMS difference, estimated by modelling
+each angular cell as independently uniform. Divide each half width by its
+interval duration, take the Euclidean norm of those four terms and divide
+by the square root of three. This is a heuristic for encoded positions,
+not a noise measurement. The slower of the two preceding speeds must lie
+between the proposed floor and 1.5 times the final speed. Cap the floor
+at the measured final speed. Explicit stationary reports still stop the
+record. A very slow tail can remain indistinguishable from a glide.
 
 Apply only a positive lower limit
 to strokes long enough to fit. The existing delayed-lift fade, stop guards

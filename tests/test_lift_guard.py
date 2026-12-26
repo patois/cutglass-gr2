@@ -16,6 +16,30 @@ class Tests(unittest.TestCase):
         for i in range(1,9):m.move(sign*speed*i*.008*NOMINAL_OMEGA,10+i*.008)
         return m
 
+    def test_locked_glide_in_both_directions_at_combined_size(self):
+        # A fractional centre gives different endpoint rounding around
+        # opposite arcs even though the underlying speeds are identical.
+        for sign in (-1,1):
+            # An UP at the same pixel alone leaves one interval of
+            # uncertainty. A preceding stationary MOVE is a definite stop.
+            for tail,minimum,maximum in (((.5,)*3,.2,.5),((1,)*3,.7,1),
+                                         ((1,.5,.1),0,.24),((1,0,0),0,0)):
+                g=Geometry(overview_zoom=.133,zoom_compensation=False,record_angle=True)
+                x,y=g.overview_project(0,0)
+                g.pan_x=(735.72-x)/(g.px*g.overview_zoom)
+                g.pan_y=(304.22-y)/(g.py*g.overview_zoom)
+                c=Controls(Audio(),lambda _:None,g);c.radius_lock=True
+                angle=0
+                for i,rate in enumerate((0,6,6,6,6,*tail)):
+                    angle+=sign*rate*.008*NOMINAL_OMEGA
+                    xy=[round(v) for v in g.overview_project(75*math.cos(angle),75*math.sin(angle))]
+                    phase='down' if not i else 'up' if i==7 else 'move'
+                    c.touch([phase,1,*xy],10+i*.008,xy,(1,1),geometry=g,record_only=True)
+                speed=sign*c.last_release['speed']
+                self.assertGreaterEqual(speed,minimum)
+                self.assertLessEqual(speed,maximum)
+                self.assertFalse(c.contacts)
+
     def test_isolated_final_fast_interval_does_not_replace_preceding_momentum(self):
         for sign in (-1,1):
             m=self.stroke(sign)

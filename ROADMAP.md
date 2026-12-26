@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Slow glides across pixel boundaries — 2026-12-26
+
+**Implemented and validated in software.** A final touch step within one cell may sustain a slower glide after two fast intervals. Continue to require evidence of net travel and guard against turns. [Rounded arc comparisons](VALIDATION.md#slow-glides-across-pixel-boundaries). Some near-stops gain momentum. Check braking next, then repeat signed arcs on a grouped physical build. Installed 611a6f4 remains unchanged.
+
 ## Physical playback and source tempo on 611a6f4 — 2026-12-26
 
 **Installed and partially validated on the physical GR-2.** Both motors averaged 59.943 FPS with all 14,401 frames below 20 ms. One interval over 20 ms in 5,765 scripted scratch frames. No output xruns, recoveries or clips. The isolated audio comparison saved 6.4% CPU time. Scripted glides improved with coordinate bounds but rounding still produced asymmetric releases and excess braking momentum. [Results](VALIDATION.md#physical-playback-and-source-tempo-on-611a6f4). Playback restored, diagnostics off. Next investigate small-radius rounding. Real finger response and listening remain open.

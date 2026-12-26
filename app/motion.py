@@ -221,6 +221,30 @@ class Motion:
             elif -delta*direction>bounds[i]+bounds[extreme]+1e-10:
                 start=extreme;direction=-direction;extreme=i
         return points[start:],direction
+    @staticmethod
+    def _glide_floor(recent,bounds,direction,first,middle,last,error,glide):
+        # A fast stroke before a sharp slowdown can swamp the fitted
+        # velocity. Internal errors cancel over the whole glide.
+        (tp,p),(ta,a),(tb,b),(tc,c),(td,d)=recent[-5:]
+        u,v,w,x=bounds[-4:]
+        prior=(direction*(a-p)-bounds[-5]-u)/(ta-tp)
+        peak=max(first,middle,last)
+        if prior<=peak+error+(peak-min(first,middle,last)):return 0
+        fb=(tb-ta)/(td-ta);fc=(tc-ta)/(td-ta)
+        if (abs(b-a-fb*(d-a))>v+(1-fb)*u+fb*x or
+            abs(c-a-fc*(d-a))>w+(1-fc)*u+fc*x):return 0
+        if direction*(d-c)>w+x+1e-10:return glide
+
+        # A sub-cell final step can look slower solely from rounding.
+        # Require a second fast interval before the glide, and no loss
+        # larger than the RMS difference for independent uniform cells.
+        if len(recent)<6 or direction*(d-a)<=1.5*(u+x):return 0
+        tq,q=recent[-6]
+        earlier=(direction*(p-q)-bounds[-6]-bounds[-5])/(tp-tq)
+        if earlier<=peak+error or not glide<=min(first,middle)<=1.5*last:return 0
+        spread=math.hypot(u/(tb-ta),v/(tb-ta),w/(td-tc),x/(td-tc))/math.sqrt(3)
+        return min(glide,last) if first-last<=spread else 0
+
     def release(self,stamp=None,*,guard_lift=False):
         if self.suspended or len(self.samples)<3 or abs(self.last_step)<=1e-10:return 0
         now=self.stamp(stamp)
@@ -281,22 +305,10 @@ class Motion:
                     u,v,w,x=bounds[-4:]
                     error=max((u+v)/(tb-ta),(v+w)/(tc-tb),(w+x)/(td-tc))
                     floor=slow-allowance-error*(1+2*lead/span)
-                    # After a sharp step down the old fast stroke can swamp
-                    # the fit. Internal errors cancel over the whole glide.
-                    distance=direction*(d-a)
-                    glide=(distance-u-x)/(td-ta)
+                    glide=(direction*(d-a)-u-x)/(td-ta)
                     if u+x>0 and glide>max(0,floor,estimate):
-                        tp,p=recent[-5]
-                        prior=(direction*(a-p)-bounds[-5]-u)/(ta-tp)
-                        # Require a resolved final step or sustained travel
-                        # across two cells with no step below the floor.
-                        moving=(direction*(d-c)>w+x+1e-10 or
-                                (slow>=glide and distance>2*(u+x) and last+1e-10>=first))
-                        if moving and prior>peak+error+(peak-slow):
-                            fb=(tb-ta)/(td-ta);fc=(tc-ta)/(td-ta)
-                            if (abs(b-a-fb*(d-a))<=v+(1-fb)*u+fb*x and
-                                abs(c-a-fc*(d-a))<=w+(1-fc)*u+fc*x):
-                                floor=glide
+                        supported=self._glide_floor(recent,bounds,direction,first,middle,last,error,glide)
+                        floor=max(floor,supported)
                     if floor>0 and estimate<floor:
                         predicted=direction*floor/NOMINAL_OMEGA
             if first>middle>last>0:
