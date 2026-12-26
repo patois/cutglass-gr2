@@ -30,6 +30,14 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Physical release and installation checks on ec1a129
+
+2026-12-26, ARM64 macOS host. Pinned Debian 12 ARM64 passed 1,196 tests and native validation, including 156 release cases. Verified committed source and reproducible package. On the instrument, 44fac91a04e2e1e70c35ad775b93f50841ed7960905ba601fed74a71a322f2fa verified 513 payload hashes, 16 protected files and unchanged launcher metadata. Confirmed 400 shared read-only assets totaling 77,260,341 bytes with 6e646a2. Additional allocated file blocks totaled 26,787,840 bytes.
+
+Physical GR-2, EMBER FULL combined FILE decks, VERTICAL LEFT. Two intervals over 20 ms in the first 3,841 frames, maximum 21.757 ms. None over 20 ms in the next 5,400. Both motors at 59.943 FPS for 14,404 frames with one interval over 20 ms. Six browser visits saw one such interval in 720 frames versus two in 719 previously. Four scripted dual scratch trials at 59.943 FPS had two in 5,769 frames. No intervals over 33 ms in these windows. Focus, held feedback, tap tempo and browser scrolling checks passed. Output xruns, recoveries and clips stayed at zero. Restored Deck 1 playing, Deck 2 focused and stopped, zoom compensation restored. Removed test request, confirmed no new reports or screenshot and advancing playback.
+
+Scripted 8 ms contacts at radius 75, rim held and zoom compensation off, both signs. With precise coordinates and no cell bounds, four 6× steps and three steady 1× or 0.5× steps gave 1× and 0.5× respectively. Four 3× steps then 2.5/1.5/0.5× or 3/2/1× gave zero and 0.5× within 2e-8. Replaying the same coordinates with one-pixel bounds gave magnitudes 0.33055, 0, 1.32149 and 1.88843×, respectively. These are protocol inputs bypassing the sensor. No assertion about real finger precision or subjective feel.
+
 ## Reduce excess scratch momentum during sustained braking
 
 2026-12-26, ARM64 macOS host. 1,196 tests passed. Debian 12 ARM64 passed 80 focused tests, the tuned controller, delivery and monitor checks including 60 pixel cases and 156 native release cases with exact momentum handoff and 0.000008607 worst PCM RMS error. Signed 8 ms steps of 3, 3, 3, 3, 2.5, 1.5, 0.5× previously gave 1.32149× at immediate lift. Without coordinate uncertainty they now stop within 0.00001×. A single speed drop and steps inside the uncertainty margin retain their prior prediction.

@@ -8,13 +8,17 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Physical release and installation checks on ec1a129 — 2026-12-26
+
+**Installed and partially validated on the physical GR-2.** Both motors averaged 59.943 FPS for 240 seconds. One interval above 20 ms, peak 21.10 ms. No output xruns, recoveries or clips. Precise scripted strokes met release targets but adding one-pixel bounds defeated the correction. Improve handling of uncertainty next. All 400 eligible assets shared. Restored playback and confirmed diagnostics off. [Results](VALIDATION.md#physical-release-and-installation-checks-on-ec1a129). Physical feel, listening and bookmark button acceptance remain open.
+
 ## Reduce excess scratch momentum during sustained braking — 2026-12-26
 
-**Implemented and validated in software.** Limit extrapolated spin when the last three intervals show two drops beyond coordinate and clock uncertainty. Taper the correction near the uncertainty threshold and on easing glides. No held motion, DSP or control change. [Evidence and limitations](VALIDATION.md#reduce-excess-scratch-momentum-during-sustained-braking). Check the new release cases on the physical instrument, followed by listening and fingertip assessment.
+**Implemented and validated in software.** Limit extrapolated spin when the last three intervals show two drops beyond coordinate and clock uncertainty. Taper the correction near the uncertainty threshold and on easing glides. No held motion, DSP or control change. [Evidence and limitations](VALIDATION.md#reduce-excess-scratch-momentum-during-sustained-braking). Scripted precise cases passed on ec1a129. One-pixel cases need work. Listening and fingertip assessment pending.
 
 ## Preserve a slower steady stroke after braking — 2026-12-26
 
-**Implemented and validated in software.** Limit undershoot on lift after the record slows to a new steady speed. Include endpoint uncertainty and retain stop and freshness guards. [Synthetic comparisons](VALIDATION.md#preserve-a-slower-steady-stroke-after-braking). Check signed slowdowns in the next physical batch. Actual scratch feel and listening remain open.
+**Implemented and validated in software.** Limit undershoot on lift after the record slows to a new steady speed. Include endpoint uncertainty and retain stop and freshness guards. [Synthetic comparisons](VALIDATION.md#preserve-a-slower-steady-stroke-after-braking). Signed slowdowns on ec1a129 improved only without coordinate bounds. Actual scratch feel and listening remain open.
 
 ## Hold the highlighted bookmark through Operator release — 2026-12-26
 
@@ -22,11 +26,11 @@ describe the signal and motion models. Historical detail also remains in Git.
 
 ## Reuse unchanged Files slides and defer parent lookup — 2026-12-26
 
-**Implemented and validated in software.** During entry, reuse the existing Files target until the frozen list, palette, deck, modifiers or policy change. Bypass reuse for overlays and contacts. Opening the saved folder defers parent resolution to the worker. Activation still rechecks the media boundary. [Checks](VALIDATION.md#reuse-unchanged-files-slides-and-defer-parent-lookup). Repeat the six browser visits on the next physical build. The two longer frames on 6e646a2 remain unattributed.
+**Implemented and validated in software.** During entry, reuse the existing Files target until the frozen list, palette, deck, modifiers or policy change. Bypass reuse for overlays and contacts. Opening the saved folder defers parent resolution to the worker. Activation still rechecks the media boundary. [Checks](VALIDATION.md#reuse-unchanged-files-slides-and-defer-parent-lookup). Repeated six browser visits on ec1a129. The two longer frames on 6e646a2 remain unattributed.
 
 ## Physical playback and tagged WAV checks on 6e646a2 — 2026-12-26
 
-**Installed and partially validated on the physical GR-2.** Both motors averaged 59.943 FPS over 240 seconds. One interval exceeded 20 ms, peaking at 24.71 ms. No output xruns, recoveries or clips across the grouped run. Tagged stereo WAV reads fell from 53.95 to 3.17 ms for a four-second synthetic window. Restored playback and verified diagnostics off. [Results](VALIDATION.md#physical-playback-and-tagged-wav-checks-on-6e646a2). Check the next update for asset sharing. Investigate remaining frame spikes, BPM readiness, physical touch feel and listening separately.
+**Previously installed and partially validated on the physical GR-2.** Both motors averaged 59.943 FPS over 240 seconds. One interval exceeded 20 ms, peaking at 24.71 ms. No output xruns, recoveries or clips across the grouped run. Tagged stereo WAV reads fell from 53.95 to 3.17 ms for a four-second synthetic window. Restored playback and verified diagnostics off. [Results](VALIDATION.md#physical-playback-and-tagged-wav-checks-on-6e646a2). Asset sharing verified on ec1a129. Investigate remaining frame spikes, BPM readiness, physical touch feel and listening separately.
 
 ## Skip the unused neighboring filter on exact phases — 2026-12-26
 
@@ -42,7 +46,7 @@ describe the signal and motion models. Historical detail also remains in Git.
 
 ## Reuse verified read-only assets across installations — 2026-12-26
 
-**Implemented and validated in software.** Stage during the second verification pass and reuse unchanged read-only graphics and model files from the active release. Writable installations require a full copy on their first update. [Storage checks](VALIDATION.md#reuse-verified-read-only-assets-across-installations). First physical install passed in 6e646a2. Check shared inodes on the next update. No installed versions removed.
+**Implemented and validated in software.** Stage during the second verification pass and reuse unchanged read-only graphics and model files from the active release. Writable installations require a full copy on their first update. [Storage checks](VALIDATION.md#reuse-verified-read-only-assets-across-installations). First physical install passed in 6e646a2. Shared inodes verified on ec1a129. No installed versions removed.
 
 ## Physical playback and BPM worker checks on 7df6749 — 2026-12-26
 
