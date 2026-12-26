@@ -8,33 +8,37 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Physical playback and early tempo on 083439e — 2026-12-26
+
+**Installed and partially validated on the physical GR-2.** Both motors averaged 59.943 FPS over 14,404 frames, all under 20 ms. One interval over 20 ms in 5,764 scripted two-deck scratch frames. No output xruns, recoveries or clips. Synthetic beats yielded early readings in about half the native analysis CPU time. Rounded glides and brakes improved but some stops still drift. [Measurements](VALIDATION.md#physical-playback-and-early-tempo-on-083439e). Playback restored and diagnostics confirmed off. Next address residual release errors without losing slow glides. Finger feel, listening and real-track timing remain open.
+
 ## Show an early FILE tempo while scanning — 2026-12-26
 
-**Implemented and validated in software.** A clear pulse in the first eight seconds of a longer track can appear before the full 16-second region. SCANNING stays visible until completion. Updated the card, popup, Guide and [illustrated manual](docs/manual/MANUAL.md). [Evidence and limitations](VALIDATION.md#show-an-early-file-tempo-while-scanning). Next, bundle with the scratch and ARM64 tempo changes for physical testing. Installed 611a6f4 still has diagnostics off.
+**Implemented and validated in software.** A clear pulse in the first eight seconds of a longer track can appear before the full 16-second region. SCANNING stays visible until completion. Updated the card, popup, Guide and [illustrated manual](docs/manual/MANUAL.md). [Evidence and limitations](VALIDATION.md#show-an-early-file-tempo-while-scanning). Included in 083439e. Real-track accuracy and time to the first visible result remain open.
 
 ## Measure and tune BPM input work on the physical GR-2 — 2026-12-26
 
-**Implemented and validated in isolation.** GCC now unrolls two adjacent paired butterflies in the ARM64 middle FFT stages. Discarded a different input pairing that only looked faster in the builder. [Timing and exact checks](VALIDATION.md#measure-and-tune-bpm-input-work-on-the-physical-gr-2). The next target is earlier reliable readings on long files. No playback test or deployment in this study. 611a6f4 still installed, diagnostics off.
+**Implemented and validated in isolation.** GCC now unrolls two adjacent paired butterflies in the ARM64 middle FFT stages. Discarded a different input pairing that only looked faster in the builder. [Timing and exact checks](VALIDATION.md#measure-and-tune-bpm-input-work-on-the-physical-gr-2). Included in 083439e.
 
 ## Compare eight BPM lags per pass on ARM64 — 2026-12-26
 
-**Implemented and validated in software.** Pair adjacent lag calculations while retaining scalar accumulation order for each. [Timing and comparison](VALIDATION.md#compare-eight-bpm-lags-per-pass-on-arm64). Detector inputs, thresholds and persisted results unchanged. Measure complete analysis on the physical instrument with the next batch. Installed 611a6f4 predates this change.
+**Implemented and validated in software.** Pair adjacent lag calculations while retaining scalar accumulation order for each. [Timing and comparison](VALIDATION.md#compare-eight-bpm-lags-per-pass-on-arm64). Detector inputs, thresholds and persisted results unchanged. Included in 083439e. Model and full-track timings remain open.
 
 ## Show failed BPM scans as RETRYING — 2026-12-26
 
-**Implemented and validated in software.** Distinguish an initial queue from a failed scan on the card, waveform, Tap Tempo panel and Guide. Updated [controls](CONTROLS.md#tap-tempo-and-readable-bpm-field), README and [manual](docs/manual/MANUAL.md#match-tempo-and-correct-the-bpm-reading). [Validation](VALIDATION.md#show-failed-bpm-scans-as-retrying). No controls or retry timing changed. Physical status appearance and manual walkthrough remain open. Installed 611a6f4 predates this change.
+**Implemented and validated in software.** Distinguish an initial queue from a failed scan on the card, waveform, Tap Tempo panel and Guide. Updated [controls](CONTROLS.md#tap-tempo-and-readable-bpm-field), README and [manual](docs/manual/MANUAL.md#match-tempo-and-correct-the-bpm-reading). [Validation](VALIDATION.md#show-failed-bpm-scans-as-retrying). No controls or retry timing changed. Physical status appearance and manual walkthrough remain open. Included in 083439e.
 
 ## Reduce residual spin after a steady approach — 2026-12-26
 
-**Implemented and validated in software.** Use the three intervals before braking to check the starting speed. On a consistent ramp, correct excess spin using the final window and its rounding error. [Results](VALIDATION.md#reduce-residual-spin-after-a-steady-approach). Some near-stops still release above zero and some easing strokes slow too much. Check signed rounded releases with the next grouped physical build. 611a6f4 remains installed.
+**Implemented and validated in software.** Use the three intervals before braking to check the starting speed. On a consistent ramp, correct excess spin using the final window and its rounding error. [Results](VALIDATION.md#reduce-residual-spin-after-a-steady-approach). Some near-stops still release above zero and some easing strokes slow too much. Scripted signed releases checked on 083439e.
 
 ## Slow glides across pixel boundaries — 2026-12-26
 
-**Implemented and validated in software.** A final touch step within one cell may sustain a slower glide after two fast intervals. Continue to require evidence of net travel and guard against turns. [Rounded arc comparisons](VALIDATION.md#slow-glides-across-pixel-boundaries). Some near-stops gain momentum. Check braking next, then repeat signed arcs on a grouped physical build. Installed 611a6f4 remains unchanged.
+**Implemented and validated in software.** A final touch step within one cell may sustain a slower glide after two fast intervals. Continue to require evidence of net travel and guard against turns. [Rounded arc comparisons](VALIDATION.md#slow-glides-across-pixel-boundaries). Followed by the braking correction above. Both checked on 083439e.
 
 ## Physical playback and source tempo on 611a6f4 — 2026-12-26
 
-**Installed and partially validated on the physical GR-2.** Both motors averaged 59.943 FPS with all 14,401 frames below 20 ms. One interval over 20 ms in 5,765 scripted scratch frames. No output xruns, recoveries or clips. The isolated audio comparison saved 6.4% CPU time. Scripted glides improved with coordinate bounds but rounding still produced asymmetric releases and excess braking momentum. [Results](VALIDATION.md#physical-playback-and-source-tempo-on-611a6f4). Playback restored, diagnostics off. Next investigate small-radius rounding. Real finger response and listening remain open.
+**Superseded by 083439e.** Both motors averaged 59.943 FPS with all 14,401 frames below 20 ms. One interval over 20 ms in 5,765 scripted scratch frames. No output xruns, recoveries or clips. The isolated audio comparison saved 6.4% CPU time. Scripted glides improved with coordinate bounds but rounding still produced asymmetric releases and excess braking momentum. [Results](VALIDATION.md#physical-playback-and-source-tempo-on-611a6f4). Playback restored, diagnostics off. Small-radius rounding improved in 083439e. Real finger response and listening remain open.
 
 ## Remove duplicate beat tracking from audio delivery — 2026-12-26
 
