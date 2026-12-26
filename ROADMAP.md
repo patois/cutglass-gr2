@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Group pitch scale drawing on both decks — 2026-12-26
+
+**Implemented and validated in software.** Cached pitch layouts now submit the scale labels and eligible rectangular caps together. At low zoom, the original SDL path handles collapsed marks. The textured caps keep their separate draw. [Pixel comparisons and timings](VALIDATION.md#group-pitch-scale-drawing-on-both-decks) cover the normal and fallback paths. Include this with the silent EQ and BPM decoder changes in the next physical build.
+
 ## Skip fully settled stereo EQ blocks — 2026-12-26
 
 **Implemented and validated in software.** A silent deck skips both EQ designs only for a block of exact zeros with empty filter histories and no control ramp. Tails, very small samples and edits still run. [Comparison](VALIDATION.md#skip-fully-settled-stereo-eq-blocks) found the same samples and state through 1,024 varying blocks per implementation. Verify whole-session cost on the next grouped instrument build. No change to the installed revision.

@@ -342,11 +342,47 @@ class PhysicalArtwork:
             commands=overview_pitch(transform,label,struct.pack('=d',pitch),pitch_range,pixel,thumb is not None)
         else:
             commands=pitch_commands(project,theme,record,pitch,pitch_range,pixel,thumb is not None)
-        for kind,args in commands:
-            if kind=='text':display.text(*args)
-            elif kind=='thumb':display.blit(thumb,*args)
-            else:display.rect(*args)
+        draw_pitch(display,thumb,commands)
         if profile is not None:_finish_part(profile,'deck_detail_ms',part_start)
+
+
+@lru_cache(maxsize=4)
+def pitch_panel(commands):
+    # A textured thumb or a stack of rectangles precedes the scale labels.
+    # Preserve Display's integer origins, fractional spacing and SDL handling
+    # of thin marks that collapse to zero height at small zooms.
+    rects=[];labels=[]
+    for kind,args in commands:
+        if kind=='rect':
+            x,y,w,h,color=args
+            rects.append((int(x),int(y),int(w),int(h),color))
+        elif kind=='text':
+            x,y,text,color,scale=args
+            labels.append((int(x),int(y),text,color,scale))
+    complete=all(w>0 and h>0 for _,_,w,h,_ in rects)
+    return (tuple(rects) if complete else None),tuple(labels)
+
+
+def draw_pitch(display,thumb,commands):
+    if isinstance(commands,tuple):
+        if commands[0][0]=='thumb':
+            display.blit(thumb,*commands[0][1])
+            if len(commands)==1:return
+            commands=commands[1:]
+        add=getattr(getattr(display,'ui_batch',None),'add_panel',None)
+        if add:
+            rects,labels=pitch_panel(commands)
+            if rects is None:
+                # Keep the original rectangle flushes at tiny zooms.
+                first=len(commands)-len(labels)
+                for _,args in commands[:first]:display.rect(*args)
+                commands=commands[first:]
+                rects=()
+            if labels and add(rects,labels,single_ink=True):return
+    for kind,args in commands:
+        if kind=='text':display.text(*args)
+        elif kind=='thumb':display.blit(thumb,*args)
+        else:display.rect(*args)
 
 
 @lru_cache(maxsize=4)

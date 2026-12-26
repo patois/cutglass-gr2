@@ -66,6 +66,29 @@ class Tests(unittest.TestCase):
         self.same(paint,capacity=36)
         self.same(paint,capacity=36,fail=True)
 
+    def test_projected_pitch_matches_separate_marks_and_readouts(self):
+        import struct
+        from artwork import draw_pitch,overview_pitch,pitch_panel
+        from palette import THEMES
+        def paint(d,reference=False):
+            d.deck_colors=((220,45,177),(121,208,92))
+            for i,theme in enumerate(THEMES):
+                for side in range(2):
+                    x,y=106+202*(i%5),12+150*(i//5)
+                    scale=.47 if side else 1.18
+                    transform=(x-210*scale-88*side+.6,y-37*scale+.8,scale,scale)
+                    pitch=-.0 if side else .083
+                    commands=overview_pitch(transform,f'{theme}/{side+1}',struct.pack('=d',pitch),
+                                            10 if not side else 8,theme in ('ARCADE','8BIT'),True)
+                    # Use the same contrasting shape in place of a texture.
+                    d.blit=lambda thumb,*bounds:d.rect(*bounds,(200,210,220))
+                    draw_pitch(d,None,iter(commands) if reference else commands)
+        for fail in (False,True):
+            expected=self.image(lambda d:paint(d,True),False,fail=fail)
+            for capacity in (CAPACITY,60):
+                self.assertEqual(self.image(paint,capacity=capacity,fail=fail),expected)
+        self.assertLessEqual(pitch_panel.cache_info().currsize,4)
+
     def test_badges_preserve_single_ink_for_every_palette(self):
         from cutglass import mix_badge,badge_commands
         from palette import THEMES,deck_palette
