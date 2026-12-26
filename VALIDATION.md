@@ -30,6 +30,10 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Control reference organized by task
+
+2026-12-26, ARM64 macOS host. 210 focused tests passed for controls, session routing, feedback, opacity, popup timing, source tempo, grip, cue markers and USB cue. Checked the panel lights against session_controls, popup behavior against button_feedback, settings_ui and popup_time, and DIGITAL fade against engine.c. The manual build passed text bounds and illustration checks with 60 outline entries. Inspected the rendered contents, feedback table and USB cue page. No physical test was required for the text changes.
+
 ## Physical checks on 1e64842 and reuse of BPM scan buffers
 
 2026-12-26, ARM64 macOS host. 1,155 tests passed. Debian 12 ARM64 passed the six-rate WAV, AIFF, FLAC and MP3 decoder suite, native file and queue tests and 178 focused checks. Verified complete stereo block equality, cancellation, source replacement, retained cache and independent decoder buffers. A 15-second loop retained its opening across two reads while a 16-second file reused storage.

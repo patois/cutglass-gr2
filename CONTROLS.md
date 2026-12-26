@@ -212,6 +212,43 @@ the track number and filename. When NEXT appears, the filename belongs to the
 queued track. Narrow layouts give the queued number priority. Shortened titles
 keep both ends and may omit the extension.
 
+### View and panel transitions
+
+WIN and FIL move to each deck's saved framing. MIX brings both decks into
+equal halves of the screen. Each move takes 240 ms. Switch again mid-move
+to continue from the current view. Changing focus alone is immediate.
+Touches follow the visible record. Keeping a finger still while the camera
+moves adds no scratch travel.
+
+The guide slides from the left, Settings from the right and Files from above.
+They open in 200 ms and close in 180 ms, with a matching fade to black behind
+the panel. Switch panels and the background stays dark. Reverse a slide and
+it continues smoothly from where it is.
+
+**Wait for the panel to settle before tapping.** If you touch during a slide,
+lift that finger and tap again. You can still use the panel buttons and
+release an existing hold. Losing input clears all pending touches. On systems
+without slide support, menus open immediately and accept touches right away.
+
+### Finger-position cue placement
+
+Press Record while touching the focused deck's vinyl to set the playback cue
+and place its visual cue at that finger. A small ring marks the exact touched
+radius even with RADIUS LOCK on. The first scratch marker aligns with
+its angle. The marker follows the
+source in both directions and returns to that angle when Preset recalls the cue.
+The selected marker style/count stay unchanged; the cue ring is visible even
+when decorative markers are hidden. With several contacts, the first finger
+still touching that deck owns placement. Other fingers and the held grip stay
+active. A suspended spindle contact sets the audio cue without placing a visual
+marker because its angle is ambiguous.
+
+With no vinyl contact, Record retains ordinary cue-set behavior. Shift+Record
+clears both the audio cue and its visual placement for the active LIVE/FILE mode.
+Each deck and mode has its own runtime cue placement; it is not saved across
+reopening. Expired cues and replaced files invalidate the old marker. Browser
+Record selection and guide preview retain their existing actions.
+
 ## Shared encoder zero/default holds
 
 All continuous encoder editing paths use the same rule, including performance,
@@ -315,6 +352,28 @@ actions. Input loss closes the panel and discards the draft but keeps an
 applied reading for the same source. Inspecting BPM in the Guide leaves
 the panel closed and the reading unchanged.
 
+### How AUTO follows the source
+
+The counter takes the source tempo and adjusts it for pitch and RPM.
+Scratching, braking or holding the record leaves that reading alone.
+An input from the other deck follows its source, pitch and RPM.
+The counter never synchronizes the decks.
+
+**LIVE** needs at least 2.5 seconds of steady beats for its first reading.
+After that, a brief dropout or a stray half-time beat rarely changes the number.
+
+| What changes | When the reading changes |
+| --- | --- |
+| Small drift | After 8 steady seconds or more, by up to 0.08 BPM per second |
+| Clear tempo change | After at least 5 steady seconds |
+| Half or double tempo | After at least 16 steady seconds |
+| Weak or missing beats | The last reading expires after 30 seconds |
+| Different input or mode | The LIVE estimate resets |
+
+**FILE** scans the track in 16-second sections. An early reading can change
+as the scan progresses. Cutglass saves the final BPM
+for next time. If the beat stays unclear, the field can remain blank.
+
 ## Settings: GLOBAL, DECK 1 and DECK 2
 
 SETTINGS opens the full-screen settings menu. The three header tabs select
@@ -350,7 +409,7 @@ steal menu focus. Performance bars are absent from Settings.
 
 | Category | Cards and actions |
 | --- | --- |
-| DISPLAY / Appearance | SCHEME changes both decks and keeps their separate labels. ALWAYS BLACK VINYL darkens both pressings without changing the labels or grooves. Turn it off to restore each deck's color. |
+| DISPLAY / Appearance | SCHEME changes both decks and keeps their separate labels. ALWAYS BLACK VINYL darkens both pressings without changing the labels or grooves. Turn it off to restore each deck's color. EMBER uses yellow for Deck 1 and red for Deck 2. |
 | DISPLAY / VISUAL QUALITY | PERFORMANCE is the default. Tap to switch or turn clockwise in value editing for FULL and counterclockwise for PERFORMANCE. Shift keeps the same choices. Both show complete records, reflections and labels. Quality leaves touch geometry, waveform peaks and sound unchanged. |
 | DISPLAY / Markers | MARKER COUNT sets 0–8. Tap to cycle or drag or turn Operator to adjust. SCRATCH MARKER opens the five-style chooser. MARKER POSITION moves the marks between OUTER (default), INNER and LABEL. Tap to cycle or turn clockwise toward LABEL and counterclockwise toward OUTER without wrapping. Shift keeps the same steps. Shift+push backs out. Changes apply immediately to both decks without moving the audio cue or the finger-placed cue ring. |
 | DISPLAY / Feedback | TRANSPORT BAR, FADER BAR, ENCODER OVERLAY and BUTTON POPUPS control visibility. SCRATCH GUIDE shows finger positions. FADER CUT CUE highlights gain near a cut. OVERLAY OPACITY fades the shared overlays. POPUP TIME controls how long feedback lasts. SCREEN SAVER opens its own page. |
@@ -436,6 +495,17 @@ cameras remain untouched. CURRENT is the sole scratch interpolation policy.
 
 ### Saved preferences and first upgrade
 
+Cutglass automatically saves both decks’ settings, playlists, source choices,
+camera framing, presets, touch regions, markers, BPM visibility, palettes and
+black vinyl override. It also saves monitor layout, gain, window and links,
+overlays, bars, encoder bank, EQ type, mixer levels, fader curve and cut lag,
+audio buffer, calibration and brightness. It checks input routes on startup.
+Motor state, held gestures and guide inspection clear on exit.
+
+**Lower Master before opening Cutglass.** Deck 1 starts with its motor on,
+so a saved playlist can play as soon as it loads. Deck 2 starts stopped.
+Play toggles the focused motor even while a file loads.
+
 Global values are stored once in schema 4, with separate deck records.
 Factory defaults do not change. Legacy deck VINYL choices stay independent.
 If interface preferences newly becoming global differ, a first-upgrade review
@@ -471,26 +541,6 @@ scratch-marker chooser too; it is absent from performance and the browser.
 | Touch a preview card | Apply that style immediately on release inside the card and close. |
 | Touch BACK | Cancel and close. |
 | Touch ? | Toggle contextual help; a popup-body tap dismisses without choosing a style. |
-
-## Hand-follow comparison
-
-Settings → focused DECK → VINYL → ADVANCED VINYL → HAND FOLLOW selects CURRENT (default) or
-OBSERVER (experimental), independently per deck and independently of PICKUP.
-Touch cycles the choice; Operator turn selects it, push uses the normal Settings
-navigation and Shift retains the same discrete choices. A change during a grab
-shows NEXT GRAB and takes effect on the next touch-down. It autosaves and is
-included in COPY VINYL SETUP. Other controls retain their Settings functions.
-
-CURRENT uses the DIRECT/STABILIZED tracking choice. OBSERVER fits source-time
-angular coordinate intervals to estimate slow movement and curvature; it retains
-the bounded playback trajectory and sparse-stop safeguards. Its fast-stroke
-results are mixed. Compare with the same pickup/material and PREDICTION OFF.
-This does not increase the touchscreen report rate. Release behavior retains
-the existing release estimator. PICKUP is per deck. Tap to cycle or turn Operator to step between the choices
-with end stops. With PICKUP remembered, hold SETTINGS and turn Operator to
-cycle in either direction on the remembered deck. PHONO III adds experimental
-arm and stylus damping and soft overload to II. COPY VINYL SETUP includes it.
-Saved ACCURATE selections restore as PHONO II.
 
 ## Display calibration ruler
 
@@ -637,18 +687,93 @@ Cancel keeps the current record/transport. YES requests preparation, then
 returns to performance; successful adoption cues the new record at zero while preserving the motor
 state at adoption, including Play/Stop changes made during preparation. Input loss or a deck change cancels pending confirmation safely.
 
-## Top-row result messages
+### File loading and motor state
 
-DISPLAY → BUTTON POPUPS toggles brief messages for applied top-row actions and audio exports.
-WIN/FIL/MIX report DECK 1 / DECK 2 / DECK 1+2; MIX+WIN/FIL report focus. In single views Shift+WIN/FIL report
-camera reset. ENV reports reset pitch or the shifted RPM and affected deck; MOD shows a compact fading compensation message; FX reports visual linking state; EQ reports DJ EQ or UTILITY.
-Opening/closing Settings with Menu clears any previous button message
-and never creates a popup. Plain MAC opens/closes the browser without a popup. Shift+MAC shows PLAYBACK POLICY in the browser header, or a brief encoder-style result outside the browser; Shift+MIX reports guide state. View/Help feedback
-follows their press actions; the other top buttons report after their release actions. Delayed
-releases retain their press-time deck and modifier. Disabled messages do not
-suppress the actions. Inspection-only guide input and rejected modal actions
-do not produce applied-action feedback. Messages expire, take no touch, and
-remain readable independently of the waveform/encoder-panel opacity setting.
+Loading a file or playlist, replacing it, restoring it or applying a prepared
+track preserves the motor's current running/stopped state. A running motor
+keeps running and a stopped motor stays stopped. The adoption uses the state
+at that moment, so Play/Stop changes made during decoding or a held-record
+wait are retained. The other deck is unaffected. Failed or superseded loads
+do not restore an older transport state. A new playlist still cues its start;
+repeat/order restaging and track selection retain their existing position rules.
+
+## Display feedback and fader pickup
+
+### Top-row result messages
+
+GLOBAL → DISPLAY → BUTTON POPUPS shows brief results for top-row actions
+and audio exports. Turn it off to hide these messages. The controls still work.
+
+| Action | Feedback |
+| --- | --- |
+| WIN, FIL or MIX | New view. MIX+WIN or MIX+FIL shows focus. Shift+WIN or Shift+FIL in a single view shows the camera reset. |
+| ENV or Shift+ENV | Pitch reset or new RPM, with the affected deck |
+| MOD | Zoom compensation and any pending change. This message has its own timer and works even with BUTTON POPUPS off. |
+| FX or EQ | Camera link or the active encoder bank (DJ EQ or UTILITY) |
+| Shift+MAC | Playback policy in the browser header or a brief value elsewhere |
+| Shift+MIX | Guide state |
+
+Menu clears the previous message. Menu and plain MAC open or close their
+panels without a popup. View and guide changes report on press. Release
+actions report on release, using the deck and modifier from the press.
+Inspecting the guide or attempting an unavailable action gives no result
+message. Touches pass through the messages.
+
+### Panel lights
+
+WIN and FIL show the focused deck. MIX lights in combined view or with the
+guide open. Menu lights in Settings. MAC and Preset light in Files.
+
+Play shows the motor state and Record shows a valid cue. ENV lights for
+nonzero pitch, MOD for active zoom compensation, FX for linked cameras and
+EQ for the DJ EQ bank. Shift lights while held.
+
+### Physical fader and pickup
+
+**FADER** and the handle show where the physical fader is. **PICKUP** and
+a thin mark show the saved mix. Move the fader to or across the mark to take
+control. Until then, the saved mix stays in effect, even when Cutglass first
+reads the fader after opening. Small fluctuations are filtered out.
+**FADER --** means there is no position yet, so the handle stays hidden.
+
+### Fader cut cue
+
+GLOBAL → DISPLAY → **FADER CUT CUE** (default ON, saved for both decks)
+shows thick, outlined gain strips. Each strip uses its full width to show the
+last 20% of crossfader gain: it shrinks toward silence and shifts through amber
+and red. At zero, a bright **0% CUT** badge replaces the low-gain percentage.
+Tiny nonzero gains read **<1%**. Contrast plates keep the feedback visible over
+artwork when semi-transparent. Both strips follow the selected crossfader curve,
+including SHARP cut lag. Physical-position/pickup markers stay above the strips.
+OFF restores the original thin rails and constant-color percentages. Audio,
+controls and touch-through are unchanged. Tap the card to toggle, or use
+Operator value editing; ? explains the choice. Hiding FADER BAR hides the cue.
+
+### Overlay opacity and popup time
+
+**OVERLAY OPACITY** fades the monitors, bars and encoder panel together with button messages, encoder readouts,
+source/route/curve previews, track previews, zoom-compensation feedback and file
+loading banners. Text, borders and backing fade together: 100% is opaque and
+0% hides these performance popups. Timed zoom feedback also retains its exit
+fade. Track-neighbor rows retain their relative fading. Settings, browsers,
+help and confirmation dialogs keep their normal readable appearance. Utility
+RIGHT7 adjusts the shared opacity (Shift fine), including its own popup;
+physical controls and preview/confirmation actions remain active when hidden.
+
+Global DISPLAY / POPUP TIME selects SHORT, MEDIUM (default) or LONG for both decks.
+Tap to cycle the choice. Operator changes it discretely in edit mode. It is also
+eligible as the remembered Settings shortcut. The table shows seconds.
+
+| Popup use | SHORT | MEDIUM | LONG |
+| --- | ---: | ---: | ---: |
+| Brief zoom-compensation feedback | 0.6 | 1.1 | 2 |
+| Encoder values and button results | 0.8 | 1.4 | 2.5 |
+| Detailed Settings value / queued-track feedback | 1.2 | 2 | 3.5 |
+| Errors needing explanation | 2 | 3 | 5 |
+| FILE track browsing preview | 3 | 5 | 8 |
+
+The 400 ms Settings hold threshold stays fixed. Source-route timed application The popup setting
+leaves source changes and Operator confirmation timing alone.
 
 ## Contextual performance control guide
 
@@ -697,84 +822,7 @@ selection rather than drawing a popup over its map. File-loading/warning/error
 messages add no alternative button, fader or encoder page; retain the enclosing
 page's mappings unless a listed modal dialog is open.
 
-## View switching and source BPM
-
-WIN/FIL slide between single-deck views over 240 ms, easing both world position
-and zoom into the destination deck's saved camera. Saved per-deck zoom/pan stays
-unchanged. A second switch starts at the currently visible pose. Touch geometry
-follows the displayed pose; stationary held contacts are reanchored without
-adding scratch travel. MIX zooms out to the two-deck view; WIN/FIL zoom back
-into the chosen deck, also over 240 ms. Each deck eases into its independent
-camera and clipping boundary; the settled combined view retains its x=512 split.
-Focus-only changes in the combined view remain immediate and preserve any
-ongoing zoom.
-
-Opening the guide, Settings or file browser fades the underlying DJ view to
-black over the entry animation. Closing the last panel fades the DJ view back
-in over the exit animation. The panels keep their normal brightness. Switching
-between panels keeps the DJ background dark; rapidly reversing a transition
-continues from its current brightness.
-
-The guide slides in from the left over 200 ms and back left over 180 ms when
-closed. Its inspection mode, LIVE CONTROLS switch and physical navigation keep
-their existing behavior.
-
-Settings slides in from the right over 200 ms and back right over 180 ms when
-closed. The file browser slides down from the top and back up using the same
-timings. The slides start and stop gently without bounce or overshoot. Switching
-between them animates both
-panels; reversing a switch starts from the current panel position. Physical
-navigation remains active. New touches during movement are ignored until their
-individual release/cancel, so landing beneath a finger cannot activate a row.
-Existing captured releases/cancels still finish safely; fresh touches work once
-the panels settle. Input loss clears pending contact guards. Unsupported render
-targets use immediate menus and normal touch handling.
-
-BEAT COUNTER uses original input/source tempo, scaled by nominal RPM and pitch.
-Scratching, reverse gestures, holding and braking do not alter this estimate or
-synchronize playback. Strong consistent LIVE observations establish a lock after
-at least 2.5 seconds; ordinary jitter and brief weak/octave readings retain it.
-Small offsets require at least eight seconds of coherent evidence and retune at
-no more than 0.08 BPM/s. Larger genuine changes require at least five seconds of
-consistent evidence; half/double-time replacements require sixteen seconds.
-A known tempo can survive missing/weak evidence for up to thirty seconds, then
-expires. Input/mode changes reset the live lock; a stalled capture cannot keep
-it fresh forever.
-
-In FILE, Cutglass scans the track in 16-second sections. An early BPM can
-change as more sections contribute. Cutglass saves the final estimate for
-next time. If the beat stays unclear, the reading can remain blank.
-Other-deck input follows that deck's original source and nominal pitch/RPM.
-The counter does not synchronize the decks. The selected-deck
-field also offers the explicit manual override described in
-[Tap Tempo](#tap-tempo-and-readable-bpm-field).
-
-EMBER uses yellow vinyl for Deck 1 and red vinyl for Deck 2, matching their
-accents. ALWAYS BLACK VINYL still overrides both surfaces.
-
-
-### Saved settings and physical fader readout
-
-Cutglass automatically saves both decks’ settings, playlists, source choices,
-camera framing, presets, touch regions, markers, BPM visibility, palettes and
-black vinyl override. It also saves monitor layout, gain, window and links,
-overlays, bars, encoder bank, EQ type, mixer levels, fader curve and cut lag,
-audio buffer, calibration and brightness. It checks input routes on startup.
-Motor state, held gestures and guide inspection clear on exit.
-
-**Lower Master before opening Cutglass.** Deck 1 starts with its motor on,
-so a saved playlist can play as soon as it loads. Deck 2 starts stopped.
-Play toggles the focused motor even while a file loads.
-
-The global fader-bar handle and FADER percentage use the actual measured
-physical position, including the initial launcher-feed sample after reopening.
-While pickup is armed, a separate thin target mark and PICKUP percentage show
-the saved audio mix. The initial ADC sample does not overwrite that saved mix;
-normal crossing/near-target pickup and noise filtering remain active. Until
-position is received the handle is hidden and the readout says FADER --.
-
-
-### Scratch response and zoom compensation
+## Scratch response and zoom compensation
 
 Each deck has independent VINYL settings for **SCRATCH RESPONSE** and
 **ZOOM-INDEPENDENT TRAVEL**. Tap a card to cycle/toggle, or push Operator to enter
@@ -826,17 +874,22 @@ the rim, across the combined-view divider and over other controls until that
 finger releases or cancels; it stays owned by the original deck. Starting
 outside the record does not grab it. Input loss cancels captures safely.
 
+### Scratch guide and zoom feedback
+
 GLOBAL → DISPLAY → SCRATCH GUIDE (default ON) controls read-only feedback for
 both decks. Held fingers show contact squares, spindle spokes and center holds,
 including beyond the rim. A faint circular arc at each active contact's radius
 shows its rotational path, with the same appearance whether zoom compensation
-is ON or OFF. Changing compensation shows a single 30-pixel-high message beneath the top
-bar for 1.1 seconds, fading over the final 0.25 seconds. It identifies the deck
+is ON or OFF. Changing compensation shows a message beneath the top
+bar for 0.6, 1.1 or 2 seconds, depending on POPUP TIME. It fades over the
+last 0.25 seconds. It identifies the deck
 and active ON/OFF state; a held grip adds the requested state and NEXT GRAB.
 MOD's LED continues to show the active state. Repeated toggles replace the
 message and restart its timer. This feedback remains available with SCRATCH
 GUIDE or BUTTON POPUPS hidden. Settings uses the value card; no delayed hint
 appears on returning to performance. These overlays never capture touch.
+
+### Radius lock and spindle guard
 
 VINYL → ADVANCED VINYL → RADIUS LOCK (default OFF, per deck) uses the first finger's radius for
 scratch sensitivity and every Scratch Guide arc until all record contacts end.
@@ -853,19 +906,15 @@ touch-cell half-diagonal when needed. Leaving hold requires 25% extra radius;
 the first outside sample reanchors without travel. An observed chord crossing
 the hold region suspends motion rather than inferring a half-turn. Lift from
 hold has zero release momentum. Tracking, interpolation and the multi-contact
-grip remain independent. Physical launcher-feed checks cover the new combinations; the owner confirms
-consistently good fast FILE sound. Broader reference-feel/latency acceptance
-remains open.
+grip remain independent.
+
+### At the ends of a file
 
 At the beginning/end of FILE content, outward motion holds the audio head at
 that limit. The held curve uses the reachable point to calculate speed, avoiding
 false speed spikes at a clipped boundary. Moving inward resumes immediately.
 A captured finger may still move beyond the drawn record rim; screen capture
 and the available audio timeline are independent limits.
-
-CURRENT is the sole scratch interpolation policy. The selector and older motion path are removed; stale saved PREVIOUS requests cannot reactivate it.
-
-SETTINGS lights in Settings. MAC lights in the file browser. MIX lights in combined view or while the guide is open. MOD lights for active focused-deck zoom compensation; pending changes are identified in its popup.
 
 ### Multiple fingers on one record
 
@@ -894,6 +943,41 @@ use the original touch timestamps and are independent of display frames.
 The single-finger path retains the CURRENT policy. SCRATCH
 GUIDE draws each finger's spoke/point while enabled, independently of the grip.
 
+### Slow scratching
+
+All four pickups follow the timing of individual touch steps, even when
+they arrive more than 50 ms apart. On a slow, steady stroke with sparse
+updates, Cutglass starts smoothing speed after 300 ms in one direction.
+This can make acceleration feel slightly slower. When the reports stop,
+the record can coast only to the edge of the last reported touch cell.
+A step in the opposite direction reverses the stroke.
+
+DIRECT and STABILIZED both respect that limit. STABILIZED adds filtering
+to reduce low-speed jitter. The smoothing interval is about 100 ms.
+DIGITAL fades to silence near a stop, reaching full response at 0.2% speed.
+PHONO, PHONO II and PHONO III respond to both speed and direction.
+
+### Hand-follow comparison
+
+Settings → focused DECK → VINYL → ADVANCED VINYL → HAND FOLLOW selects CURRENT (default) or
+OBSERVER (experimental), independently per deck and independently of PICKUP.
+Touch cycles the choice; Operator turn selects it, push uses the normal Settings
+navigation and Shift retains the same discrete choices. A change during a grab
+shows NEXT GRAB and takes effect on the next touch-down. It autosaves and is
+included in COPY VINYL SETUP. Other controls retain their Settings functions.
+
+CURRENT uses the DIRECT/STABILIZED tracking choice. OBSERVER fits source-time
+angular coordinate intervals to estimate slow movement and curvature; it retains
+the bounded playback trajectory and sparse-stop safeguards. Its fast-stroke
+results are mixed. Compare with the same pickup/material and PREDICTION OFF.
+This does not increase the touchscreen report rate. Release behavior retains
+the existing release estimator. PICKUP is per deck. Tap to cycle or turn Operator to step between the choices
+with end stops. With PICKUP remembered, hold SETTINGS and turn Operator to
+cycle in either direction on the remembered deck. PHONO III adds experimental
+arm and stylus damping and soft overload to II. COPY VINYL SETUP includes it.
+Saved ACCURATE selections restore as PHONO II.
+
+## Advanced audio
 
 ### Global Audio: HF energy limiter
 
@@ -913,24 +997,6 @@ disabling fades over 10 ms. The high-band detector uses a fixed -18 dBFS RMS
 reference; attack/recovery are automatic. This is not a calibrated safe-volume
 limit. Native status exposes high-band reduction separately from the existing
 output-peak LIMIT indication. Physical listening acceptance remains pending.
-
-
-### Slow scratching
-
-All three pickups share the repaired change-only touch path. Single-cell steps
-retain their real source intervals, including gaps above 50 ms. Sparse slow
-strokes use a damped rate controller after a confirmed 300 ms same-direction
-run. Regular reports and reversals retain the responsive queued trajectory. The slow controller never
-extrapolates beyond the leading edge of the latest reported coordinate cell.
-It can lag while accelerating, and coasts within that bound when reports stop.
-Its rate estimate uses a 100 ms smoothing scale; this is a resolution/response
-tradeoff, not a measured touchscreen latency or perfect finger reconstruction.
-A new opposite report changes direction; a missing report does not.
-DIRECT and STABILIZED both retain this cell-bound safety; STABILIZED keeps its
-additional tracker on the regular trajectory, with less model noise at low
-speeds. DIGITAL's near-zero fade now
-finishes at 0.2% speed, instead of suppressing slow strokes up to 2% speed.
-PHONO, PHONO II and PHONO III retain their signed, speed-dependent pickup response.
 
 ### Global Audio: scratch prediction
 
@@ -961,79 +1027,9 @@ The setting applies to both independent decks and multi-finger grips, with
 DIGITAL, PHONO, PHONO II or PHONO III pickup; shared Master/Phones and launcher recovery are unchanged.
 Other-deck capture records the resulting rendered deck signal as before.
 
-The 6 ms preset is an engineering choice, not a measured touchscreen delay or
-a promise of 6 ms lower physical latency. Compare OFF and ON on the instrument
-before drawing conclusions about feel. Native diagnostics expose the temporary
-source-frame offset and requested/active policy separately from the measured
-head position. No new physical shortcut is assigned.
-
-
-### File loading and motor state
-
-Loading a file or playlist, replacing it, restoring it or applying a prepared
-track preserves the motor's current running/stopped state. A running motor
-keeps running and a stopped motor stays stopped. The adoption uses the state
-at that moment, so Play/Stop changes made during decoding or a held-record
-wait are retained. The other deck is unaffected. Failed or superseded loads
-do not restore an older transport state. A new playlist still cues its start;
-repeat/order restaging and track selection retain their existing position rules.
-
-### Finger-position cue placement
-
-Press Record while touching the focused deck's vinyl to set the playback cue
-and place its visual cue at that finger. A small ring marks the exact touched
-radius even with RADIUS LOCK on. The first scratch marker aligns with
-its angle. The marker follows the
-source in both directions and returns to that angle when Preset recalls the cue.
-The selected marker style/count stay unchanged; the cue ring is visible even
-when decorative markers are hidden. With several contacts, the first finger
-still touching that deck owns placement. Other fingers and the held grip stay
-active. A suspended spindle contact sets the audio cue without placing a visual
-marker because its angle is ambiguous.
-
-With no vinyl contact, Record retains ordinary cue-set behavior. Shift+Record
-clears both the audio cue and its visual placement for the active LIVE/FILE mode.
-Each deck and mode has its own runtime cue placement; it is not saved across
-reopening. Expired cues and replaced files invalidate the old marker. Browser
-Record selection and guide preview retain their existing actions.
-
-GLOBAL → DISPLAY → **FADER CUT CUE** (default ON, saved for both decks)
-shows thick, outlined gain strips. Each strip uses its full width to show the
-last 20% of crossfader gain: it shrinks toward silence and shifts through amber
-and red. At zero, a bright **0% CUT** badge replaces the low-gain percentage.
-Tiny nonzero gains read **<1%**. Contrast plates keep the feedback visible over
-artwork when semi-transparent. Both strips follow the selected crossfader curve,
-including SHARP cut lag. Physical-position/pickup markers stay above the strips.
-OFF restores the original thin rails and constant-color percentages. Audio,
-controls and touch-through are unchanged. Tap the card to toggle, or use
-Operator value editing; ? explains the choice. Hiding FADER BAR hides the cue.
-
-**OVERLAY OPACITY** now also controls button messages, encoder readouts,
-source/route/curve previews, track previews, zoom-compensation feedback and file
-loading banners. Text, borders and backing fade together: 100% is opaque and
-0% hides these performance popups. Timed zoom feedback also retains its exit
-fade. Track-neighbor rows retain their relative fading. Settings, browsers,
-help and confirmation dialogs keep their normal readable appearance. Utility
-RIGHT7 adjusts the shared opacity (Shift fine), including its own popup;
-physical controls and preview/confirmation actions remain active when hidden.
-
-Global DISPLAY / POPUP TIME selects SHORT, MEDIUM (default) or LONG for both decks.
-Tap cycles the choice; Operator changes it discretely in edit mode. It is also
-eligible as the remembered Settings shortcut. Durations, in seconds:
-
-| Popup use | SHORT | MEDIUM | LONG |
-| --- | ---: | ---: | ---: |
-| Brief zoom-compensation feedback | 0.6 | 1.1 | 2 |
-| Encoder values and button results | 0.8 | 1.4 | 2.5 |
-| Detailed Settings value / queued-track feedback | 1.2 | 2 | 3.5 |
-| Errors needing explanation | 2 | 3 | 5 |
-| FILE track browsing preview | 3 | 5 | 8 |
-
-The 400 ms Settings hold threshold stays fixed. Source-route timed application
-and explicit Operator confirmation keep their existing timing. The DISPLAY
-cards fit in seven compact rows while retaining the existing label/value font
-sizes; hold hints remain suppressed inside Settings.
-
+The 6 ms limit describes how far playback can lead a stroke. Actual touch
+latency depends on the instrument. Compare the sound and feel of the same
+stroke with prediction off and on. There is no dedicated panel shortcut.
 
 ## Screen saver and brightness
 
@@ -1116,56 +1112,35 @@ unverified; see VALIDATION.md for the precise scope.
 
 ## USB headphone cue
 
-USB PHONES OUTPUT defaults OFF. Tap to cycle OFF and detected USB playback
-endpoints; the device name and USB connection path identify each choice.
-Operator push enters value edit; turns cycle choices discretely in either
-direction, with or without Shift. Push leaves edit; Shift+push goes back through
-the standard Settings hierarchy. A saved disconnected device remains shown,
-without redirecting cue to main or another device. Discovery refreshes once
-per second outside rendering/audio. Moving an interface to another physical
-port produces a new selectable connection. A hub can expose further devices.
+To hear a deck before bringing it into the mix, start it with its crossfader
+gain at zero. In GLOBAL → AUDIO, choose your **USB PHONES OUTPUT**, then
+set **PHONES SOURCE** to that deck. Turn Phones to set the listening level.
+Check the AUDIO footer for connection status.
 
-PHONES SOURCE defaults MAIN; tap or turn Operator in value edit to cycle MAIN,
-DECK 1 and DECK 2. Utility RIGHT1 edits this same saved global choice directly
-and shows feedback. Shift+RIGHT1 is unassigned; use Shift+Operator for recording input.
-The DJ EQ bank remains High/Mid/Low/Trim in deck columns. TOP5 remains the
-focused deck vinyl trim, with Shift fine adjustment. Cue selection and output
-are independent of deck focus and CAMERA LINK. A deck can cue while its main
-crossfader gain is zero; stopped playback still produces the deck's stopped
-signal. Cueing an arbitrary unloaded file is not added by this feature.
+| Setting | What to choose |
+| --- | --- |
+| USB PHONES OUTPUT | OFF (default) or a detected USB output. Match the device name and USB port. A disconnected choice stays selected. Reconnect it or select another output. |
+| PHONES SOURCE | MAIN (default) follows the crossfade before Master. DECK 1 and DECK 2 let you hear that deck after EQ and trim, even with its fader gain at zero. A stopped deck stays stopped. |
+| USB PHONES BUFFER | Start with FAST (default) for less delay. Try ROBUST for dropouts. Changing this briefly restarts USB monitoring while main output and capture continue. |
 
-The Phones knob uses the launcher's shared ADC readings to control USB cue
-level with its existing cubic taper; no competing panel/mixer owner is added.
-Onboard headphones retain their shared-main behavior. The Master knob changes
-onboard main; USB cue bypasses its attenuation. Device-side headphone volume
-still applies. Missing launcher volume state mutes USB cue. Settings, browsers,
-dialogs, the guide and its LIVE CONTROLS OFF gate leave Phones/Master available.
-The settings-hold shortcut can edit all three cue choices through the same handlers.
-Normal modal encoder overrides remain in force; recovery gestures are unchanged.
+All three settings are shared and saved. Tap to cycle, or push Operator,
+turn either way and push again to finish. Shift keeps the same choices.
+Shift+push goes back. The Settings hold shortcut works for all three.
 
-USB PHONES BUFFER defaults FAST; tap or turn Operator in value edit to cycle
-FAST / ROBUST, discretely in either direction with or without Shift. Push
-leaves edit; Shift+push follows the normal Settings back path. This saved global
-choice briefly reopens cue only; main/capture continue. FAST requests smaller
-buffers to reduce latency. ROBUST adds buffering for difficult USB devices.
-The Audio footer and help warn that USB phones can lag main in LIVE and FILE.
-Independent outputs are not sample-synchronized, and device processing can add
-delay; listening to both copies together may sound like an echo or comb filter.
+**While mixing**, turn Utility RIGHT1 to change PHONES SOURCE independently
+of focus or Camera Link. Shift+RIGHT1 is unused. Shift+Operator selects
+recording input. DJ EQ keeps its usual controls and TOP5 still trims the
+focused deck, with Shift for fine adjustment.
 
-The Global AUDIO footer/help shows USB cue connection status. Separate native
-status counters cover delivered frames, xruns, queue overflow resets,
-starvation, queue fill, drift ratio and actual PCM buffer/period/delay where
-available. Source changes are blended, cue peaks protected and volume ramped;
-reconnect reprimes/fades fresh audio. These mechanisms do not certify physical
-latency, analog isolation or listening quality. See [USB cue setup and evidence](USB_HEADPHONE_CUE.md).
+Phones controls USB cue level even in menus and with LIVE CONTROLS off.
+Master changes the onboard main mix. The onboard headphones still follow
+that mix. The USB device's own volume also matters. If Cutglass loses the
+launcher's volume reading, USB cue mutes.
 
-## Evidence and maintenance
+Cutglass checks for USB devices once a second. Moving a device to another
+port creates a new choice. A hub can add more outputs. On reconnect, fresh
+audio fades in. Source changes blend and peak protection stays active.
 
-This reference was checked against `app/session_controls.py`, `app/controls.py`,
-`app/file_browser.py`, `app/geometry.py`, `app/session_app.py`,
-`app/control_guide.py` and the Settings
-labels. Source behavior can be more permissive than a modal-looking screen;
-retain the documented global controls unless implementing an explicit change.
-Manual physical confirmation remains scoped to the observations in
-[VALIDATION.md](VALIDATION.md). Page and mapping changes must update this
-reference and the consolidated [roadmap/handoff](ROADMAP.md) in the same commit.
+USB headphones can lag the main output in LIVE and FILE. Listening to both
+together can sound hollow or produce an echo. See [USB cue setup](USB_HEADPHONE_CUE.md)
+for details and [validation notes](VALIDATION.md) for physical checks.

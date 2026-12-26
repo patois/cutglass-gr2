@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Control reference organized by task — 2026-12-26
+
+**Implemented and validated in software.** The [reference](CONTROLS.md) now puts cue placement with performance, automatic estimates with Tap Tempo, and motor behavior with file loading. Display feedback, scratch settings and advanced audio have separate contents entries. Corrected popup opacity, duration and pickup descriptions, added the panel lights and shortened USB cue setup. The manual has 42 pages with 35 illustrations. No mapping or runtime changes. The physical installation remains 1e64842 pending a grouped update.
+
 ## Physical checks on 1e64842 and reuse of BPM scan buffers — 2026-12-26
 
 **Installed and partially validated on the physical GR-2.** 1e64842 includes delayed scratch restarts, platter dots and direct stream fields. All six scripted restarts matched the requested signed release speed. Both motors averaged 59.935 FPS over four minutes with nine intervals over 20 ms. No output xruns, recoveries or clips. Diagnostics off and playback advancing. [Results](VALIDATION.md#physical-checks-on-1e64842-and-reuse-of-bpm-scan-buffers). Early playback still reached 31.04 ms. Real touch, listening and sustained acceptance remain open.
