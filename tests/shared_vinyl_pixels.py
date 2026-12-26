@@ -71,6 +71,31 @@ def guide_pixels(d,g):
             assert native==paint(),(g.size,count,lock)
 
 
+def strobe_pixels(d):
+    from geometry import Geometry
+    from lamp_light import strobes
+    for pixel,theme in enumerate(('SILVER','ARCADE')):
+        for zoom in (.18,.29,.45):
+            g=Geometry(overview_zoom=zoom,pan_x=26)
+            for left in (0,512):
+                def paint(limited):
+                    d.clear()
+                    region=(left,34,512,566)
+                    with d.clip(region):
+                        # Keep the actual SDL scissor for both reference and
+                        # clipped batches. Change only the CPU visibility hint.
+                        with patch.object(d,'clip_region',region if limited else None):
+                            vertices,n=strobes(d,g,-.713,600,theme+'/1',pixel)
+                        d.colored_vertices(vertices,n)
+                    d.flush()
+                    raw=(C.c_uint32*(1024*600))()
+                    assert d.s.SDL_RenderReadPixels(d.renderer,None,0x16362004,raw,4096)==0
+                    return n,bytes(raw)
+                full,expected=paint(False)
+                count,result=paint(True)
+                assert 0<count<full and result==expected,(pixel,zoom,left,count,full)
+                assert paint(False)==(full,expected)
+
 def main(runtime):
     sys.path.insert(0,str(runtime))
     os.environ['CUTGLASS_THEME_ART_PATH']=str(runtime/'theme-art')
@@ -141,6 +166,7 @@ def main(runtime):
         with patch('techno_art.time.monotonic',return_value=12.5):
             for render_target in (None,target):
                 assert d.s.SDL_SetRenderTarget(d.renderer,render_target)==0
+                strobe_pixels(d)
                 for size in (7,10,12):
                     guide_pixels(d,Geometry(size=size,overview_zoom=.24,pan_x=-86.5,pan_y=-20))
                 for side in (1,2):

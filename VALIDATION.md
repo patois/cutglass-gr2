@@ -30,6 +30,10 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Skip platter dots hidden by the split view
+
+2026-12-26, ARM64 macOS host. 1,179 host tests passed. Host and Debian 12 ARM64 passed 912 lamp cases and 1,792 clipped batches. All retained vertices matched in order and every omitted triangle was outside the clip. On both offscreen GLES and software, 24 additional left/right pixel comparisons across the window and texture target matched the original scissored batch, including switching back at fixed angle. Also passed 456 assembly and vinyl cases per renderer and 58 focused tests. Builder CPU medians over six 1,200-angle batches using the same binding with full vs half width at x=512 and scale 1.7 fell from 21.02 to 11.85 µs for metal and 8.79 to 5.10 µs for pixel. At x=256 and scale 1.3 all dots remained visible, 18.66 vs 18.67 µs and 8.98 vs 9.50 µs respectively. This excludes SDL submission and physical GPU work.
+
 ## Hold the mix while the screen rests
 
 2026-12-26, ARM64 macOS host. Reproduced a hidden change from 10000 to 10120 before wake, followed by a jump to 40000 on a duplicate wake sample. Tests now cover both endpoints, a wake within pickup tolerance, a crossing during wake, repeated input, guide inspection, deck switch, volume wake and slow fader motion. 1,179 host tests passed. Debian 12 ARM64 passed 116 rendering and guide tests and 90 saver and control tests. GLES checks covered guide pixels on both decks, 218 preview cases and 20 label checks. Rebuilt 41 pages and 35 figures with text bounds passing and inspected pages 13 and 41. No physical input or shared volume claims.

@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Skip platter dots hidden by the split view — 2026-12-26
+
+**Implemented and validated in software.** The active SDL clip now limits moving strobe generation. Both lamp styles retain dot margins at the divider, with a full-width fallback and a cache keyed by clip. [Checks and timing](VALIDATION.md#skip-platter-dots-hidden-by-the-split-view). The saving depends on framing. No full-frame speedup established. Physical 93c7926 predates the change. Compare split view on the next bundled build.
+
 ## Hold the mix while the screen rests — 2026-12-26
 
 **Implemented and validated in software.** Small fader movements during sleep cannot change the mix. Waking with the fader re-arms pickup on both decks at the waking position. A repeated report cannot apply the wake jump. Volume-only wake leaves pickup unchanged. Updated [controls](CONTROLS.md#screen-saver-and-brightness), in-app guide, README and illustrated manual. [Checks](VALIDATION.md#hold-the-mix-while-the-screen-rests). Physical 93c7926 predates this fix. Recheck wake, pickup and guide inspection on the instrument.

@@ -44,6 +44,30 @@ static void compare_strobes(DeckVertex *actual){
   assert(!memcmp(expected,actual,n*sizeof(*actual)));
  }
 }
+static void compare_clips(DeckVertex *full){
+ DeckVertex clipped[5280];
+ const double scales[]={.1,.7,1.,1.8,3.8,9.,60.};
+ int removed[2]={0};
+ for(int pixel=0;pixel<2;pixel++)for(int half=0;half<2;half++)
+ for(unsigned i=0;i<sizeof(scales)/sizeof(*scales);i++)for(int j=-32;j<32;j++){
+  int left=half*512,right=left+512;
+  double sx=scales[i],cx=512.25+sx*j*5,angle=.123*j;
+  int n=deck_assembly_strobe_vertices(full,5280,cx,284,sx,1.3,angle,34,600,0,pixel);
+  int m=deck_clipped_strobe_vertices(clipped,5280,cx,284,sx,1.3,angle,34,600,0,pixel,left,right);
+  assert(m>=0 && m<=n && m%6==0);
+  int offset=0;
+  for(int k=0;k<n;k+=6){
+   if(offset<m && !memcmp(full+k,clipped+offset,6*sizeof(*full))){offset+=6;continue;}
+   int before=1,after=1;
+   for(int v=k;v<k+6;v++){before&=full[v].x<left;after&=full[v].x>right;}
+   assert(before || after);
+   removed[pixel]++;
+  }
+  assert(offset==m);
+ }
+ assert(removed[0] && removed[1]);
+ printf("PASS: 1792 split strobe batches, %d metal and %d pixel dots outside clip removed\n",removed[0],removed[1]);
+}
 int main(void){
  DeckVertex *v=calloc(11000,sizeof(*v));assert(v);
  assert(!deck_prepare_assembly_lamp(LAMP_SLOTS,-156,134));
@@ -75,7 +99,7 @@ int main(void){
   int count=deck_append_lamp_reflection(v,11000,54,400,300,.8,1.2,slot);assert(count==54+LAMP_RING_VERTICES);
   for(int i=54;i<count;i++){double r=hypot((v[i].x-400)/.8,(v[i].y-300)/1.2);assert(r>153.99 && r<166.01);assert(v[i].u>.999 && v[i].v>.999);assert(v[i].r==255 && v[i].g==(slot>=36?170:34) && v[i].b==(slot>=36?28:8));}
  }
- compare_strobes(v);
+ compare_strobes(v);compare_clips(v);
  uint32_t *a=calloc(256*512,4),*b=calloc(256*512,4);assert(a && b);assert(deck_record_atlas(a,256,3.600001));assert(deck_neutral_record_atlas(b,256,3.600001));
  int changed=0;for(int y=0;y<256;y++)for(int x=0;x<256;x++){if(a[y*512+x]!=b[y*512+x])changed++;if(x>128 && y<128)assert(a[y*512+x]==b[y*512+x]);}assert(changed);
  printf("PASS: %d per-assembly moving-strobe cases; fixed source direction, pixel/metal, signed angles, single-batch rim-only reflection, neutral base without baked LED.\n",cases);free(v);free(a);free(b);return 0;

@@ -262,7 +262,7 @@ static const uint8_t *strobe_color(const DeckVertex *vertices,double cx,double c
   int phase=(int)lround(a*2048/6.2831853071795864769)&2047;
   return colors[row][phase];
 }
-static int strobe_vertices(DeckVertex *vertices,int maximum,double cx,double cy,double sx,double sy,double angle,int top,int bottom,const uint8_t colors[6][2048][3]){
+static int strobe_vertices(DeckVertex *vertices,int maximum,double cx,double cy,double sx,double sy,double angle,int top,int bottom,double xmin,double xmax,const uint8_t colors[6][2048][3]){
  if(!vertices || maximum<6 || !isfinite(cx) || !isfinite(cy) || !isfinite(sx) || !isfinite(sy) || !isfinite(angle) || sx<=0 || sy<=0)return 0;
  static double directions[4][220][2];static unsigned phases[4][220];
  static uint8_t light[4][2048][3];static int ready;
@@ -297,7 +297,7 @@ static int strobe_vertices(DeckVertex *vertices,int maximum,double cx,double cy,
   double ca=directions[row][i][0]*co-directions[row][i][1]*si;
   double sa=directions[row][i][0]*si+directions[row][i][1]*co,radius=164-row*2.7;
   double x=cx+radius*ca*sx,y=cy+radius*sa*sy;
-  if(x< -4 || x>1028 || y<top-4 || y>bottom+4)continue;
+  if(x<xmin || x>xmax || y<top-4 || y>bottom+4)continue;
   double tx=-sa*sx*.9,ty=ca*sy*.9,rx=ca*sx*.55,ry=sa*sy*.55;
   double width=measure_width?2*hypot(tx,ty):1;
   double height=measure_height?2*hypot(rx,ry):1,alpha=1;
@@ -328,7 +328,7 @@ static int strobe_vertices(DeckVertex *vertices,int maximum,double cx,double cy,
  return count;
 }
 int deck_strobe_vertices(DeckVertex *vertices,int maximum,double cx,double cy,double sx,double sy,double angle,int top,int bottom){
- return strobe_vertices(vertices,maximum,cx,cy,sx,sy,angle,top,bottom,NULL);
+ return strobe_vertices(vertices,maximum,cx,cy,sx,sy,angle,top,bottom,-4,1028,NULL);
 }
 void deck_metal(uint32_t *pixels,int width,int height){
  for(int y=0;y<height;y++)for(int x=0;x<width;x++){
@@ -954,7 +954,7 @@ int deck_reference_apply_lighting_slots(uint32_t *material,const uint32_t *light
 int deck_reference_apply_lighting(uint32_t *material,const uint32_t *light,int size,int slot){
  return deck_reference_apply_lighting_slots(material,light,size,slot,4);
 }
-int deck_pixel_strobe_vertices(DeckVertex *vertices,int maximum,double cx,double cy,double sx,double sy,double angle,int top,int bottom){
+static int pixel_strobe_vertices(DeckVertex *vertices,int maximum,double cx,double cy,double sx,double sy,double angle,int top,int bottom,double xmin,double xmax){
  if(!vertices || maximum<768 || !isfinite(cx) || !isfinite(cy) || !isfinite(sx) || !isfinite(sy) || !isfinite(angle) || sx<=0 || sy<=0)return 0;
  static double unit[2][64][2];static unsigned phase_offset[2][64];static uint8_t light[2][2048][3];static int ready;
  const double tau=6.2831853071795864769;
@@ -975,7 +975,7 @@ int deck_pixel_strobe_vertices(DeckVertex *vertices,int maximum,double cx,double
  for(int row=0;row<2;row++)for(int i=0;i<64;i++){
   double r=160-row*5,dx=(unit[row][i][0]*co-unit[row][i][1]*si)*r,dy=(unit[row][i][0]*si+unit[row][i][1]*co)*r;
   double x=round((cx+dx*sx)/grid)*grid,y=round((cy+dy*sy)/grid)*grid;
-  if(x< -4 || x>1028 || y<top-4 || y>bottom+4)continue;
+  if(x<xmin || x>xmax || y<top-4 || y>bottom+4)continue;
   const uint8_t *rgb=light[row][(phase+phase_offset[row][i])&2047];double half=grid*.5;
   const double p[4][2]={{x-half,y-half},{x+half,y-half},{x+half,y+half},{x-half,y+half}};const int order[6]={0,1,2,0,2,3};
   for(int j=0;j<6;j++){int k=order[j];vertices[count++]=(DeckVertex){(float)p[k][0],(float)p[k][1],rgb[0],rgb[1],rgb[2],255,0,0};}
@@ -983,6 +983,10 @@ int deck_pixel_strobe_vertices(DeckVertex *vertices,int maximum,double cx,double
  return count;
 }
 
+
+int deck_pixel_strobe_vertices(DeckVertex *vertices,int maximum,double cx,double cy,double sx,double sy,double angle,int top,int bottom){
+ return pixel_strobe_vertices(vertices,maximum,cx,cy,sx,sy,angle,top,bottom,-4,1028);
+}
 
 /* Per-assembly lamp geometry. Prepare once from the source skin's aperture. */
 #define LAMP_SLOTS 38
@@ -1023,15 +1027,25 @@ int deck_prepare_assembly_lamp(int slot,double lampx,double lampy){
  }
  lamp_ready[slot]=1;return 1;
 }
-int deck_assembly_strobe_vertices(DeckVertex *vertices,int maximum,double cx,double cy,double sx,double sy,double angle,int top,int bottom,int slot,int pixel){
+int deck_clipped_strobe_vertices(DeckVertex *vertices,int maximum,double cx,double cy,double sx,double sy,double angle,int top,int bottom,int slot,int pixel,int left,int right){
  if(slot<0 || slot>=LAMP_SLOTS || !lamp_ready[slot] || (pixel!=0 && pixel!=1))return 0;
- if(!pixel)return strobe_vertices(vertices,maximum,cx,cy,sx,sy,angle,top,bottom,lamp_colors[slot]);
- int count=deck_pixel_strobe_vertices(vertices,maximum,cx,cy,sx,sy,angle,top,bottom);
+ /* The tangent and radius span at most 1.45*sx horizontally. Allow
+  * for pixel floors, snapped squares and rounding at the clip boundary.
+  * Preserve the original screen-edge test even under extreme zoom. */
+ if(left>=right)return 0;
+ double margin=2*sx+2;
+ double xmin=left>0?fmax(-4,left-margin):-4;
+ double xmax=right<1024?fmin(1028,right+margin):1028;
+ if(!pixel)return strobe_vertices(vertices,maximum,cx,cy,sx,sy,angle,top,bottom,xmin,xmax,lamp_colors[slot]);
+ int count=pixel_strobe_vertices(vertices,maximum,cx,cy,sx,sy,angle,top,bottom,xmin,xmax);
  for(int i=0;i<count;i+=6){
   const uint8_t *rgb=strobe_color(vertices+i,cx,cy,sx,sy,1,lamp_colors[slot]);
   for(int j=0;j<6;j++){vertices[i+j].r=rgb[0];vertices[i+j].g=rgb[1];vertices[i+j].b=rgb[2];}
  }
  return count;
+}
+int deck_assembly_strobe_vertices(DeckVertex *vertices,int maximum,double cx,double cy,double sx,double sy,double angle,int top,int bottom,int slot,int pixel){
+ return deck_clipped_strobe_vertices(vertices,maximum,cx,cy,sx,sy,angle,top,bottom,slot,pixel,0,1024);
 }
 int deck_append_lamp_reflection(DeckVertex *vertices,int maximum,int count,double cx,double cy,double sx,double sy,int slot){
  if(!vertices || !isfinite(cx+cy+sx+sy) || sx<=0 || sy<=0 || count<0 || maximum-count<LAMP_RING_VERTICES || slot<0 || slot>=LAMP_SLOTS || !lamp_ready[slot])return 0;
