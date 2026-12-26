@@ -1406,17 +1406,22 @@ class Controls:
         elif kind=='touch_contact':
             if 'timestamp' not in msg:self.notice='TOUCH TIMING FALLBACK / UPDATE LAUNCHER'
             self.touch(msg['event'],msg.get('timestamp'),msg.get('precise'),msg.get('quantum'),geometry=geometry,record_only=record_only)
-        elif kind=='analog' and '2' in msg.get('values',{}):
-            if self.guide_analog(msg['values']):return
-            v=max(0,min(65535,int(msg['values']['2'])))
-            if v<256:v=0
-            elif v>65279:v=65535
-            target=self.values['mix']*65535
-            if self.previous is not None:
-                if abs(v-target)<768 or (self.previous-target)*(v-target)<=0:self.pickup=False
-                if not self.pickup and (self.applied is None or abs(v-self.applied)>=96):
-                    self.settings_help_interaction();self.set('mix',v/65535,True);self.applied=v
-            self.previous=v
+        elif kind=='analog':self.analog(msg.get('values',{}))
+
+    def analog(self,values):
+        # Return true only when the shared fader state needs mirroring.
+        # Guide inspection owns its own pickup reset on both decks.
+        if '2' not in values or self.guide_analog(values):return False
+        v=int(values['2'])
+        if v<256:v=0
+        elif v>65279:v=65535
+        target=self.values['mix']*65535
+        if self.previous is not None:
+            if abs(v-target)<768 or (self.previous-target)*(v-target)<=0:self.pickup=False
+            if not self.pickup and (self.applied is None or abs(v-self.applied)>=96):
+                self.settings_help_interaction();self.set('mix',v/65535,True);self.applied=v
+        self.previous=v
+        return True
 
 def ready_reader(stream):
     """Keep the interpreter for one nonblocking local receive, never select."""

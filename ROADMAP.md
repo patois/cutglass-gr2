@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Reduce repeated work on fader input — 2026-12-26
+
+**Implemented and validated in software.** Fader packets check guide inspection once. Volume-only packets skip fader processing. The saver and upgrade review still see every packet. No assignment, pickup or menu change. [Tests and measurements](VALIDATION.md#reduce-repeated-work-on-fader-input). Include this in a later grouped update. Physical timing and slow-fader feel remain open on the installed e8aa4bb.
+
 ## Physical reversal checks and playback on e8aa4bb — 2026-12-26
 
 **Installed and partially validated on the physical GR-2.** Short-loop encoding, tempo input and the scratch release fix are installed. All eight scripted reversals passed in both directions. Both motors averaged 59.943 FPS over 240.29 seconds, two intervals above 20 ms, peak 20.77 ms. Four dual scratch runs had five above 20 ms. No output xruns, recoveries or clips. Zoom compensation restored, diagnostics off, playback advancing. [Results](VALIDATION.md#physical-reversal-checks-and-playback-on-e8aa4bb). Early cache work still coincides with slower frames. Investigate without delaying urgent refills. Uncached BPM latency, hands-on feel and listening remain open.

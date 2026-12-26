@@ -187,6 +187,32 @@ class Tests(unittest.TestCase):
                 self.assertEqual(self.c[1].values['mix'],self.c[0].values['mix'])
             sync.assert_not_called()
 
+    def test_fader_dispatch_once_after_wake_and_across_slow_steps(self):
+        from unittest.mock import patch
+        a,b=self.c
+        for c in self.c:c.values['mix']=.5
+        def adc(value):
+            self.router.message(dict(type='analog',values={'2':value,'3':100,'4':200}))
+            self.assertEqual((a.previous,a.applied,a.pickup,a.values['mix']),
+                             (b.previous,b.applied,b.pickup,b.values['mix']))
+        with patch.object(a,'guide_analog',wraps=a.guide_analog) as inspect:
+            adc(31000)
+            self.router.saver.active=True
+            adc(32000)
+            self.assertFalse(self.router.saver.active)
+            self.assertEqual(a.previous,31000)
+            adc(32768)
+            self.assertFalse(a.pickup)
+            for i in range(1,96):adc(32768+i)
+            self.assertEqual(a.applied,32768)
+            adc(32864)
+            self.assertEqual(a.applied,32864)
+            adc(-5);self.assertEqual(a.values['mix'],0)
+            adc(70000);self.assertEqual(a.values['mix'],1)
+            self.assertEqual(inspect.call_count,100)
+            self.router.message(dict(type='analog',values={'3':100,'4':200}))
+            self.assertEqual(inspect.call_count,100)
+
     def test_hidden_ui_touch_cannot_commit_and_fader_pickup_is_global(self):
         self.c[0].contacts[7]=('ui',('setting','beats'),(0,0,1024,600),True)
         self.router.contact_owners[7]=0;self.switch()

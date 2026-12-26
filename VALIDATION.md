@@ -30,6 +30,10 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Reduce repeated work on fader input
+
+2026-12-26, ARM64 macOS host. 1,162 host tests and 338 focused Debian ARM64 tests passed alongside session I/O, core, recovery and pipeline checks. A seeded 25,000-packet comparison against e8aa4bb matched per-event pickup, previous and applied values, mix, guide state, wake and latest commands across deck changes. Both versions recorded 7,660 and 6,853 command calls for the respective decks. New tests include wake consumption, 96 individual steps, out-of-range values and volume-only reports. Median host CPU time per dispatch over thirteen groups of 8,192 messages fell from 2.445 to 1.851 µs idle, 2.474 to 1.872 µs during slow movement, 2.656 to 2.063 µs moving, 1.912 to 1.773 µs during inspection and 1.528 to 1.223 µs for volume only. Synthetic routing with stub audio excludes socket reads, decoding and contention. No inference about physical startup spikes.
+
 ## Physical reversal checks and playback on e8aa4bb
 
 2026-12-26, ARM64 macOS host. The source archive matched e8aa4bb. Native Debian 12 ARM64 passed 1,161 unit tests and the required native and pipeline checks. Repacking reproduced the same bytes. Verified all 513 installed files against identity d0d1b459e1651a025b38d6c2bac30b0d878a21d59bd3f9a0a33731007d301980. All 16 protected files and launcher metadata remained unchanged across installation.

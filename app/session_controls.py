@@ -426,6 +426,8 @@ class SessionControls:
         menu=self.menu_motion
         view=self.presentation_view
         if menu.target!=view:menu.sync(view)
+        # ADC reports may wake the display, but cannot open or close a panel.
+        if msg.get('type')=='analog':return self.route_message(msg)
         if msg.get('type')=='touch_contact':
             event=msg['event']
             if event[0]=='down' and event[1] in self.saver.contacts:
@@ -459,10 +461,9 @@ class SessionControls:
         if kind=='analog':
             # ADC packets can arrive several times per video frame. Only
             # fader state changes here. Avoid rebuilding camera and settings.
-            if self.current.guide_analog(msg.get('values',{})):return
-            if '2' in msg.get('values',{}):
-                source=self.current;other=self.controllers[1-index]
-                source.message(msg)
+            source=self.controllers[index]
+            if source.analog(msg.get('values',{})):
+                other=self.controllers[1-index]
                 other.values['mix']=source.values['mix']
                 other.previous,other.applied,other.pickup=source.previous,source.applied,source.pickup
             return
