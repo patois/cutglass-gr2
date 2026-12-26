@@ -520,6 +520,16 @@ rare stalls or measure contention inside the application interpreter.
 
 ## FILE opening estimates — 2026-12-21
 
+For files at least 16 seconds long, the model-enabled worker can show a
+provisional BPM after analyzing eight seconds of audio. Elapsed time depends
+on decoding and available processing time. This native check reuses the first
+chunk, needs a direct or bass-supported beat and rejects strong rivals.
+The winning pulse must agree with the native BPM within 1.5% or 0.8 BPM,
+whichever is larger. The check adds no input reads, model inference or votes
+to the final estimate. At 16 seconds the next result replaces or clears the
+number. The focused card keeps SCANNING visible for all provisional readings
+until the track finishes analysis. Only completed results enter the cache.
+
 On a long source the first 16 seconds can emphasize every other beat. When
 two native candidates at half/double rate are within 25% of the leading score
 and both have at least .45 periodicity, the worker waits for the next disjoint

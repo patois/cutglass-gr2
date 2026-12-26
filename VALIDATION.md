@@ -30,6 +30,10 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Show an early FILE tempo while scanning
+
+2026-12-26, ARM64 macOS host. 1,203 tests passed, including weak and competing pulses, changed tracks, early withdrawal before model work, unchanged final votes, mirrored decks and tap overrides. Rebuilt 41 pages with 35 illustrations and 61 outline entries. Text bounds passed and page 11 was visually checked. Debian 12 ARM64 passed 466 focused tests. Across ten rates from 60 to 200 BPM and six synthetic conditions, the eight-second check offered 42 of 50 rhythmic readings, all within 2.5% of target, and none on ten silent inputs. Full native results at 16 seconds matched exactly on all 60 paired runs. Extra native check median 0.81 ms in the builder. Separate 312 short-clip cases gave no tempo below four seconds and all 168 longer readings within 2.5%. Synthetic evidence only. Real-track accuracy, instrument processing cost and time to visible BPM remain unverified.
+
 ## Measure and tune BPM input work on the physical GR-2
 
 2026-12-26, ARM64 macOS host. All 1,201 host tests and 464 focused Debian 12 ARM64 tests passed. Direct frequency checks cover 64 hops. All 168 synthetic 4–15 second cases were within 2.5% and 144 shorter one-shot cases withheld a number. The tested optimized engine and current tuned compilation matched byte for byte.

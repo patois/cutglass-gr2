@@ -86,7 +86,7 @@ def draw_badge(d,c,t):
     mode='TAP' if c.tap_tempo.base is not None else 'AUTO'
     values=getattr(c,'beat_values',((None,0),(None,0)));bpm=values[i][0]
     hint=getattr(c,'tempo_hint','')
-    if not bpm and hint and mode=='AUTO':mode+=' / '+hint
+    if hint and mode=='AUTO' and (not bpm or hint=='SCANNING'):mode+=' / '+hint
     labels=((x+10,y+7,f'DECK {i+1} / '+mode,color,1),
             (x+10,y+22,f'{bpm:.1f}' if bpm else '--.-',text,3),
             (x+122,y+31,'BPM',text,2),
@@ -109,6 +109,7 @@ def draw_popup(d,c,t):
     d.text(200,179,'ACTIVE '+state['mode']+' '+(f'{current:.1f}' if current else '--.-')+' BPM',text,2)
     hint=getattr(c,'tempo_hint','')
     reading=f'{automatic:.1f} BPM / ONLY THIS DECK' if automatic else AUTO_HELP.get(hint,'--.- BPM / ONLY THIS DECK')
+    if automatic and hint=='SCANNING':reading=f'{automatic:.1f} BPM / STILL SCANNING'
     d.text(200,210,('AUTO / ' if not automatic and hint in AUTO_HELP else 'AUTO ')+reading,dim,2)
     box(d,TAP,color,background)
     if any(contact[:2]==('tempo_ui','TAP') for contact in tuple(c.contacts.values())):d.alpha_rect(TAP[0]+2,TAP[1]+2,TAP[2]-4,TAP[3]-4,color,press_alpha)

@@ -293,7 +293,8 @@ means CHECK INPUT.
 
 **FILE** can scan with the motor off. Check the BPM card or Guide.
 
-- **WAITING** means the scan is queued. **SCANNING** includes brief pauses to protect playback.
+- **WAITING** means the scan is queued.
+- **SCANNING** means Cutglass is still checking the track. Any BPM shown can change or disappear. The scan can pause briefly to protect playback.
 - **RETRYING** means a scan failed. Cutglass tries again automatically.
 - **NO ESTIMATE** means the scan finished without finding a clear beat. Tap the beat yourself.
 - **TOO SHORT** means the track is under four seconds. Tap the beat or loop it with SINGLE repeat. ALL repeat also works with a one-track playlist.

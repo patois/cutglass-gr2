@@ -228,6 +228,56 @@ class Tests(unittest.TestCase):
             budget.frame(1.045,.017,.01,True,False,0)
             self.assertFalse(self.counter.preview_ready())
 
+    def test_first_chunk_preview_never_votes_or_runs_inference(self):
+        counter=self.counter
+        clear=dict(bpm=120,confidence=.9,ambiguity=.1,bass_support=.9,candidates=[(120,.9,1)])
+        for first,expected in ((clear,120),(dict(clear,bpm=None,candidates=[]),None),
+                               (dict(clear,bass_support=.4),None),
+                               (dict(clear,candidates=[(120,.9,1),(60,.8,.97)]),None),
+                               (dict(clear,candidates=[(60,.9,1)]),None),('cancel',None)):
+            with self.subTest(first=first):
+                track=self.files[0].track=self.track(str(len(self.reads)))
+                track.frames=RATE*16
+                self.files[0].mode=True
+                key=counter.file_key(track,False)
+                observations=[]
+                def observe():
+                    reading=counter.file_reading(0,key,track,False,schedule=False)
+                    observations.append((reading.bpm,reading.hint))
+                worker=self.audio[0].tempo_analyzer()
+                worker.model=SimpleNamespace()
+                def native():
+                    if len(worker.samples)==RATE*16:
+                        if first=='cancel':
+                            self.files[0].mode=False
+                            return clear
+                        return first
+                    observe()
+                    return dict(bpm=None,candidates=[])
+                worker.native_result=native
+                def budget(index,key,preview=False):
+                    if not preview:observe()
+                    return True
+                def result(native):
+                    self.assertEqual(len(worker.samples),RATE*32)
+                    self.assertIsNone(native['bpm'])
+                    return dict(candidates=[(135,.85,1)])
+                with patch.object(self.audio[0],'tempo_analyzer',return_value=worker), \
+                     patch.object(worker,'result',side_effect=result) as model, \
+                     patch.object(counter,'wait_for_budget',side_effect=budget), \
+                     patch.object(counter,'publish_partial',wraps=counter.publish_partial) as publish:
+                    value=counter.analyze_file(0,key,track,False)
+                self.assertFalse(counter.partial or counter.active)
+                if first=='cancel':
+                    publish.assert_not_called()
+                    model.assert_not_called()
+                    self.assertNotIn(key,counter.cache)
+                else:
+                    model.assert_called_once()
+                    self.assertEqual(observations,[(expected,'SCANNING'),(None,'SCANNING')])
+                    self.assertEqual(value[0],135)
+                    self.assertEqual(counter.cache[key],value)
+
     def test_ambiguous_intro_waits_for_second_region_without_rereading(self):
         from tempo_analysis import Analyzer
         track=self.files[0].track=self.track()
@@ -245,16 +295,20 @@ class Tests(unittest.TestCase):
             def __init__(self,*,file_frames=None):self.frames=0;self.model=Model();self.live=False
             @property
             def epoch(self):return (0,0)
-            def snapshot(self):return self.frames
+            def snapshot(self):
+                observations.append(('defer',counter.partial.get(key)))
+                return self.frames
             def push(self,samples):self.frames+=len(samples)//2
             def native_result(self):
+                if self.frames==8*RATE:return dict(bpm=86,direct_pulse=True,candidates=[(86,.9,1)])
                 if self.frames==16*RATE:return dict(candidates=[(86,.66,.96),(172,.76,.88)])
                 return dict(candidates=[(172,.63,1.75),(43,.55,.51),(86,.79,.34)])
             def close(self):pass
         self.audio[0].tempo_analyzer=Worker
         self.assertEqual(self.counter.sample()[0][0],172)
         self.assertEqual(len(self.reads),6)
-        self.assertEqual(observations,[(t*RATE,t*RATE,(172,.59)) for t in (16,32,48)])
+        self.assertEqual(observations[0],('defer',(None,0)))
+        self.assertEqual([o for o in observations if o[0]!='defer'],[(t*RATE,t*RATE,(172,.59)) for t in (16,32,48)])
         self.assertFalse(self.counter.partial)
         self.assertGreater(self.counter.cache[key][1],.59)
 
@@ -504,9 +558,11 @@ class Tests(unittest.TestCase):
         self.assertTrue(self.counter.file_update.is_set())
         self.counter.refresh_files()
         self.assertEqual(self.counter.values,((135,.7),(None,0)))
+        self.assertEqual(self.counter.display()[1][0],'SCANNING')
         self.audio[1].source='other'
         self.counter.remember(key,(120,.9))
         self.counter.refresh_files()
+        self.assertEqual(self.counter.display()[1],('',''))
         for (value,confidence),expected in zip(self.counter.values,(162,170.1)):
             self.assertAlmostEqual(value,expected)
             self.assertEqual(confidence,.9)

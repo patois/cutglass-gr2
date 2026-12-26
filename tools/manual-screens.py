@@ -132,9 +132,12 @@ def example_screens(d,c,router,capture):
     draw(d,c,states[0],0);capture('tracks',(232,150,560,264))
     c.encoder_popup=None
     saved=c.beat_values
-    c.tempo_hint='SCANNING';c.beat_values=c.automatic_beat_values=((None,0),(124.,1.))
+    c.tempo_hint='SCANNING'
     states[0].playing=0
+    c.beat_values=c.automatic_beat_values=((120.,.9),(124.,1.))
     draw(d,c,states[0],0);capture('tempo-scan',badge_rect(c))
+    c.beat_values=c.automatic_beat_values=((None,0),(124.,1.))
+    draw(d,c,states[0],0)
     x,y,w,h=monitor_rects(c.monitor_layout,c.fader_bar,c.transport_bar)[0]
     capture('tempo-lane',(x,y,w,42))
     states[0].playing=1;c.tempo_hint='';c.beat_values=saved

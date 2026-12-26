@@ -141,6 +141,9 @@ class Tests(unittest.TestCase):
         self.assertIn('NO FEED',AUTO_TIPS['CHECK INPUT'])
         self.assertIn('NO BPM',AUTO_TIPS['NO ESTIMATE'])
         c.beat_values=((120.,1.),(122.,1.))
+        c.tempo_hint='SCANNING'
+        self.assertIn('early estimate',self.item('BPM').detail)
+        c.tempo_hint=''
         self.assertIn('USE AUTO',self.item('BPM').detail)
 
     def test_all_physical_controls_have_typed_shapes_and_context_specific_labels(self):

@@ -93,6 +93,21 @@ class RouterTests(unittest.TestCase):
     def taps(self,bpm=120):
         for k in range(4):self.click(TAP,20+k*60/bpm,ident=k+100)
     def button(self,name,down,stamp=30):self.r.message(dict(type='panel',event=['button',name,down],timestamp=stamp))
+    def test_first_number_keeps_scan_label_until_final(self):
+        from unittest.mock import Mock
+        c=self.r.current;d=Mock();d.ui_batch=None
+        palette=deck_palette(c.theme,0);c.beats=True
+        self.r.update_tempos(((123.,.8),(None,0)),hints=('SCANNING',''))
+        draw_badge(d,c,palette)
+        self.assertEqual(d.text.call_args_list[0].args[2],'DECK 1 / AUTO / SCANNING')
+        self.assertEqual(d.text.call_args_list[1].args[2],'123.0')
+        self.open();d.reset_mock();draw_popup(d,c,palette)
+        self.assertIn('AUTO 123.0 BPM / STILL SCANNING',[call.args[2] for call in d.text.call_args_list])
+        self.click(CLOSE)
+        self.r.update_tempos(((124.,.9),(None,0)),hints=('',''))
+        d.reset_mock();draw_badge(d,c,palette)
+        self.assertEqual(d.text.call_args_list[0].args[2],'DECK 1 / AUTO')
+
     def test_status_matches_deck_without_overwriting_manual_tempo(self):
         from tempo_ui import AUTO_HELP
         from unittest.mock import Mock

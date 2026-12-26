@@ -140,22 +140,19 @@ class SourceBeatCounters:
         # Older cache entries may contain subdivision-only readings for
         # clips without enough source ticks. Never publish or scan those.
         if not preview_candidate(track,looped):return Reading(None,0,index,True,'TOO SHORT')
-        if schedule:result=self.file_tempo(index,track,looped)
-        else:
-            with self.lock:
-                result=self.cache.get(key,self.partial.get(key))
-                if result is None and key in self.retries:result=(None,0)
-            if result is None:return None
-        hint=''
-        if not result[0]:
-            with self.lock:
-                # The worker may have finished between the poll and this check.
-                if key in self.cache:
-                    result=self.cache[key]
-                    if not result[0]:hint='NO ESTIMATE'
-                elif key in self.active.values():hint='SCANNING'
-                elif key in self.retries:hint='RETRYING'
-                else:hint='WAITING'
+        if schedule:self.file_tempo(index,track,looped)
+        with self.lock:
+            # The worker may have finished between scheduling and this read.
+            if key in self.cache:
+                result=self.cache[key]
+                hint='' if result[0] else 'NO ESTIMATE'
+            elif key in self.partial or key in self.active.values():
+                result=self.partial.get(key,(None,0))
+                hint='SCANNING'
+            else:
+                if not schedule and key not in self.retries:return None
+                result=None,0
+                hint='RETRYING' if key in self.retries else 'WAITING'
         return Reading(*result,index,True,hint)
     def load_cache(self):
         if self.cache_path is None:return
@@ -291,6 +288,7 @@ class SourceBeatCounters:
         try:
             evidence=TrackEvidence();processed=0;last=0
             opening=deferred=early=None
+            provisional=False
             chunks=decoder.tempo_chunks(track) if isinstance(decoder,Decoder) else (
                 decoder.read(track,pos,min(MAX_READ,track.frames-pos)) for pos in range(0,track.frames,MAX_READ))
             # Loops can fill the model window even from a very short track.
@@ -313,6 +311,18 @@ class SourceBeatCounters:
                         elif processed<needed:loop_samples.extend(samples[:(needed-processed)*2])
                     if not self.wait_for_budget(index,key,preview):return None,0
                     analyzer.push(samples);processed+=count;del samples
+                    if preview and processed==MAX_READ and track.frames>=FILE_WINDOW:
+                        # The opening eight seconds are already in the ring.
+                        # Recheck pressure after the FFT. No extra reads,
+                        # model snapshots or votes in the whole-track result.
+                        if not self.wait_for_budget(index,key,True):return None,0
+                        first=analyzer.native_result()
+                        if self.scan_cancelled(index,key):return None,0
+                        if first.get('bpm') and not octave_contest(first):
+                            proposal=short_preview(first,False)
+                            if proposal and abs(proposal[0]-first['bpm'])<=max(.8,.015*first['bpm']):
+                                self.publish_partial(key,proposal)
+                                provisional=True
                     if processed-last>=FILE_WINDOW or processed==track.frames:
                         if looped and track.frames and track.frames<FILE_WINDOW:
                             remaining=FILE_WINDOW-track.frames
@@ -336,6 +346,9 @@ class SourceBeatCounters:
                             elif deferred is not None:
                                 early=resolve_opening(opening,native)
                             elif track.frames>=RATE*32 and octave_contest(native):
+                                if provisional:
+                                    self.publish_partial(key,(None,0))
+                                    provisional=False
                                 opening=native
                                 deferred=analyzer.defer_file(native)
                                 last=processed
@@ -344,6 +357,9 @@ class SourceBeatCounters:
                                 early=native['bpm'],native['confidence']
                             if early:
                                 self.publish_partial(key,early)
+                            elif provisional:
+                                self.publish_partial(key,(None,0))
+                            provisional=False
                             # No inference, cache publication or further scan
                             # under the shorter preview allowance.
                             if not self.wait_for_budget(index,key):return None,0

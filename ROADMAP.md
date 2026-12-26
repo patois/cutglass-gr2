@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Show an early FILE tempo while scanning — 2026-12-26
+
+**Implemented and validated in software.** A clear pulse in the first eight seconds of a longer track can appear before the full 16-second region. SCANNING stays visible until completion. Updated the card, popup, Guide and [illustrated manual](docs/manual/MANUAL.md). [Evidence and limitations](VALIDATION.md#show-an-early-file-tempo-while-scanning). Next, bundle with the scratch and ARM64 tempo changes for physical testing. Installed 611a6f4 still has diagnostics off.
+
 ## Measure and tune BPM input work on the physical GR-2 — 2026-12-26
 
 **Implemented and validated in isolation.** GCC now unrolls two adjacent paired butterflies in the ARM64 middle FFT stages. Discarded a different input pairing that only looked faster in the builder. [Timing and exact checks](VALIDATION.md#measure-and-tune-bpm-input-work-on-the-physical-gr-2). The next target is earlier reliable readings on long files. No playback test or deployment in this study. 611a6f4 still installed, diagnostics off.

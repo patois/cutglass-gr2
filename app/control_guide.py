@@ -167,9 +167,13 @@ def controls(c):
     manual=c.tap_tempo.snapshot();reading=getattr(c,'beat_values',((None,0),(None,0)))[selected-1][0]
     automatic=getattr(c,'tempo_hint','') if manual['mode']=='AUTO' else ''
     text=f'{reading:.1f} BPM' if reading else automatic or '--.- BPM'
-    result.append(Control('BPM','touch',(28,213,719,22),'TAP TEMPO','POPUP CONTROLS',manual['mode']+' '+text,
-                          AUTO_TIPS.get(automatic if not reading else '',
-                          'Tap the focused BPM card. Tap 30-300 BPM. Two taps show a draft. After four steady taps choose USE TAPPED BPM. CLOSE cancels. USE AUTO restores detection.'),
+    if reading and automatic=='SCANNING':
+        tip=('This BPM is an early estimate. It can change as Cutglass scans the track. '
+             'To set it yourself, tap the BPM card, tap four steady beats and choose USE TAPPED BPM.')
+    else:
+        tip=AUTO_TIPS.get(automatic if not reading else '',
+                          'Tap the focused BPM card. Tap 30-300 BPM. Two taps show a draft. After four steady taps choose USE TAPPED BPM. CLOSE cancels. USE AUTO restores detection.')
+    result.append(Control('BPM','touch',(28,213,719,22),'TAP TEMPO','POPUP CONTROLS',manual['mode']+' '+text,tip,
                           'In the popup, push Operator to tap. Shift+push or Preset closes it. A new source or track restores AUTO.'))
     return tuple(result)
 
