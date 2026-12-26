@@ -23,6 +23,36 @@ static void reference(const FilterBank *bank,const float *ring,int capacity,uint
  }
  result[0]=(float)left;result[1]=(float)right;
 }
+static void check_clamped(void){
+ enum { CAP=5003 };
+ float ring[2*CAP];
+ const int lengths[]={1,2,17,64,127,2048,CAP};
+ int cases=0;
+ for(unsigned n=0;n<sizeof(lengths)/sizeof(*lengths);n++){
+  int length=lengths[n];
+  for(int placement=0;placement<3;placement++){
+   uint64_t first=placement==0?0:((uint64_t)1<<34)*CAP-(placement==1?1:length/2);
+   uint64_t last=first+length-1;
+   for(int i=0;i<2*CAP;i++)ring[i]=NAN;
+   for(int i=0;i<length;i++){
+    int j=(int)((first+i)%CAP);
+    ring[2*j]=(float)sin(i*.047+.23);ring[2*j+1]=(float)cos(i*.071);
+   }
+   for(int band=0;band<FILTER_BANDS;band++){
+    FilterBank *bank=&filter_banks[band];
+    double positions[]={(double)first-bank->taps,first+.25,first+2.375,last-.875,last+.75,(double)last+bank->taps};
+    for(unsigned j=0;j<sizeof(positions)/sizeof(*positions);j++){
+     float actual[2],want[2];
+     filter_bank_stereo(bank,ring,CAP,first,last,positions[j],actual);
+     reference(bank,ring,CAP,first,last,positions[j],want);
+     assert(isfinite(actual[0]) && isfinite(actual[1]) && !memcmp(actual,want,sizeof want));
+     cases++;
+    }
+   }
+  }
+ }
+ printf("PASS: %d byte-exact clamped bank comparisons\n",cases);
+}
 static void response(float *ring,int capacity,double speed,double frequency,double *gain,double *residual,double *power){
  const double omega=2*3.14159265358979323846*frequency/RATE;
  for(int i=0;i<capacity;i++)ring[2*i]=ring[2*i+1]=(float)(.5*sin(omega*i));
@@ -40,7 +70,7 @@ static void response(float *ring,int capacity,double speed,double frequency,doub
  *gain=20*log10(hypot(a,b)/.5);*residual=10*log10(fmax(1e-30,error/fmax(1e-30,total)));*power=10*log10(fmax(1e-30,total/512/.125));
 }
 int main(void){
- assert(filters_prepare());const int capacity=131101;float *ring=calloc(capacity*2,sizeof(float));assert(ring);
+ assert(filters_prepare());check_clamped();const int capacity=131101;float *ring=calloc(capacity*2,sizeof(float));assert(ring);
  double rates[]={.1,.5,.9,1,1.05,1.1,1.3,1.9,2.1,2.7,3.8,5.1,9.3,12,16,24,32,48,64};
  double tones[]={80,1000,8000,16000,18000,20000},worst_gain=0,worst_alias=-300,worst_residual=-300;
  int passes=0,stops=0;

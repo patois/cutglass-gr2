@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Reduce ring arithmetic at record boundaries — 2026-12-26
+
+**Implemented and validated in software.** Clamped reconstruction walks constant endpoints and contiguous spans in chronological tap order. Retains the interior vector path. [Checks and benchmarks](VALIDATION.md#reduce-ring-arithmetic-at-record-boundaries). Physical d8ab65b predates this change. Check physical edge timing separately. This does not address the previously recorded worst-case interior pickup transition budget.
+
 ## Read simple mono WAV files without a decoder process — 2026-12-26
 
 **Implemented and validated in software.** Fixed 44-byte header 48 kHz mono PCM16 files can be probed and read directly. The worker duplicates each sample to stereo like the existing decoder. Other layouts keep the general decoder. [Checks and timing](VALIDATION.md#read-simple-mono-wav-files-without-a-decoder-process). Installed d8ab65b predates this change. Physical storage, end-to-end tempo and load times remain unmeasured.

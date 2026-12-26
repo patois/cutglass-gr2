@@ -93,12 +93,30 @@ static void filter_bank_stereo(const FilterBank *bank,const float *ring,int capa
    filter_contiguous(samples,a+tap,b+tap,count,f,&left,&right);
    tap+=count;offset=0;
   }
- }else for(int tap=0;tap<bank->taps;tap++){
-  int64_t source=start+tap;
-  uint64_t index=source<(int64_t)first?first:source>(int64_t)last?last:(uint64_t)source;
-  size_t offset=(size_t)(index%(uint64_t)capacity)*2;
-  double weight=a[tap]+f*(b[tap]-a[tap]);
-  left+=ring[offset]*weight;right+=ring[offset+1]*weight;
+ }else{
+  // Keep the double tap order at retained edges. A fixed endpoint uses
+  // stride zero. Split the real samples only at the physical ring seam.
+  for(int tap=0;tap<bank->taps;){
+   int64_t source=start+tap;
+   int count=bank->taps-tap,stride=0;
+   uint64_t index;
+   if(source<(int64_t)first){
+    index=first;
+    if(source+count>(int64_t)first)count=(int)((int64_t)first-source);
+   }else if(source>=(int64_t)last)index=last;
+   else{
+    index=(uint64_t)source;stride=2;
+    if(last-index<(uint64_t)count)count=(int)(last-index);
+   }
+   int offset=(int)(index%(uint64_t)capacity);
+   if(stride && count>capacity-offset)count=capacity-offset;
+   const float *samples=ring+(size_t)offset*2;
+   int end=tap+count;
+   for(;tap<end;tap++,samples+=stride){
+    double weight=a[tap]+f*(b[tap]-a[tap]);
+    left+=samples[0]*weight;right+=samples[1]*weight;
+   }
+  }
  }
  result[0]=(float)left;result[1]=(float)right;
 }

@@ -30,6 +30,12 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Reduce ring arithmetic at record boundaries
+
+2026-12-26, ARM64 macOS host. 1,181 host tests passed. Normal and address/undefined sanitizer host runs and Debian 12 ARM64 matched the independent per-tap reference byte for byte in 8,064 clamped cases across all 64 banks, seven lengths and three placements, including a large source origin and poisoned unretained samples. Regular and dual builder runs passed 732 passband and 312 rejection cases each. Worst absolute gain error 0.1325 dB, residual −89.11 dBr and alias −89.71 dB. Also passed paired and dual banks, file boundary, pickups, transitions, phase, scratch, session and recovery tests.
+
+Two Debian builder runs with six alternating batches per implementation at each length, 16,777,216 taps per batch, using the scalar reference as baseline. Median ns per clamped bank at 64 taps went from 101 to 95 in both runs. At 256 taps it went from 412 to 419 and 377 to 365. At 1,024 taps it went from 1,608 to 1,457 and 1,451 to 1,391. At 4,096 taps it went from 5,744 to 5,494 and 5,743 to 5,498. No measured audio deadline or xrun benefit yet.
+
 ## Read simple mono WAV files without a decoder process
 
 2026-12-26, ARM64 macOS host. 1,181 host tests passed including mono odd and even lengths, every header byte changed individually and mismatched lengths. Debian 12 ARM64 passed the native file pipeline, cache, seek, routing, queue, prefetch and replacement checks plus 185 focused tests. Direct mono and stereo reads, analysis chunks and encoded groove bytes matched the pinned decoder with the full signed 16-bit range. Verified short reads, cancellation and no process launch. For synthetic mono data and warm native buffers, 30 alternating comparisons each matched exactly. Median read time fell from 5.008 to 0.181 ms per four-second window and from 6.407 to 0.341 ms per eight-second window. These are isolated builder measurements.
