@@ -53,6 +53,28 @@ class Tests(unittest.TestCase):
         self.assertTrue(budget.acquire(2.12))
         budget.release(2.15)
 
+    def test_cache_uses_frame_pressure_before_file_cooldown(self):
+        from tempo_model import AnalysisBudget
+        from file_deck import PrefetchBudget
+        for interval,work,xruns in ((.021,.010,0),(.017,.0151,0),(.017,.010,1)):
+            analysis=AnalysisBudget(2)
+            cache=PrefetchBudget()
+            def frame(now,interval,work):
+                pressure=analysis.frame(now,interval,work,False,True,xruns)
+                cache.frame(now,False,pressure)
+            frame(1.,interval,work)
+            frame(1.017,.020,.015)
+            self.assertFalse(cache.acquire(1.049))
+            self.assertTrue(cache.acquire(1.051))
+            cache.release(1.051)
+            self.assertGreater(analysis.resume_at,1.3)
+            # A second tight frame extends the pause while cache fills.
+            frame(2.,.021,.010)
+            frame(2.04,.017,.016)
+            self.assertFalse(cache.acquire(2.08))
+            self.assertTrue(cache.acquire(2.091))
+            cache.release(2.091)
+
     def test_prefetch_yields_to_gestures_late_frames_and_other_deck(self):
         from file_deck import PrefetchBudget
         budget=PrefetchBudget()

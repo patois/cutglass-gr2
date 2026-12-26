@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Give tight frames room between optional file reads — 2026-12-26
+
+**Implemented and validated in software.** Optional file reads now pause for 50 ms when a frame interval exceeds 20 ms, work before presentation exceeds 15 ms, or the xrun count changes. The existing 250 ms contact pause and immediate directional refills inside eight seconds remain. [Checks](VALIDATION.md#give-tight-frames-room-between-optional-file-reads). Compare early frame tails and refill progress against e8aa4bb on the GR-2. Sustained pressure can slow speculative fills.
+
 ## Clearer Operator focus and hints in Files — 2026-12-26
 
 **Implemented and validated in software.** A stripe marks the focused row. Larger hints explain the next Operator push, including selection number, playlist replacement or append, and bookmark removal. The illustrated manual and control reference cover these actions. Mappings are unchanged. Physical checks remain pending on the next grouped build. Installed e8aa4bb is unchanged.

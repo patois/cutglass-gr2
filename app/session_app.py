@@ -777,8 +777,8 @@ def main(display=None):
                 busy=any(ctrl.file_info['loading'] or ctrl.file_info.get('worker_busy',False) for ctrl in session.controllers)
                 contact=any(ctrl.contacts for ctrl in session.controllers)
                 stamp=time.monotonic()
-                session.prefetch.frame(stamp,contact,interval>.025)
-                budget.frame(stamp,interval,present_start-frame_start,contact,busy,sum(st.xruns for st in states))
+                pressure=budget.frame(stamp,interval,present_start-frame_start,contact,busy,sum(st.xruns for st in states))
+                session.prefetch.frame(stamp,contact,pressure)
                 if not reporting:
                     # About only needs the intervals from the last deck view.
                     frames.frames.append((interval,))

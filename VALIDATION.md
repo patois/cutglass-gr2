@@ -30,6 +30,10 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Give tight frames room between optional file reads
+
+2026-12-26, ARM64 macOS host. 1,165 host tests passed. Debian 12 ARM64 passed 180 focused tests, format and decoder checks, native file engine, cache, scratch boundary, routing, publication, pipeline, prefetch, queue and replacement fixtures. The new regression checks each pressure source, threshold equality, repeated deferral, expiry and independence from the tempo file cooldown. Stationary and moving fixtures filled both directions in three and four jobs respectively. No instrument gain inferred.
+
 ## Clearer Operator focus and hints in Files
 
 2026-12-26, ARM64 macOS host. 1,164 host tests passed. Debian 12 ARM64 passed 215 checks per backend with software SDL and offscreen GLES, including browser, modal and guide coverage, plus 60 monitor pixel cases. The manual rebuilt with 41 pages, 35 illustrations and passing text bounds. Browser screenshot uses fixture files. Physical legibility remains open.

@@ -105,6 +105,9 @@ class AnalysisBudget:
         elif interval>.025:delay,reason=.5,'late frame'
         elif interval>.020 or work>.015:delay,reason=.12,'frame budget'
         else:delay,reason=0.,''
+        # Speculative cache work yields to the same pressure, but must
+        # never throttle itself just because a worker is filling the cache.
+        pressure=delay>0
         # A first spectral reading may use a quiet gap between prefetch jobs.
         # Full scans and inference still require the entire file cooldown.
         self.preview_at=max(self.preview_at,now+delay,now+.025 if loading else now)
@@ -115,6 +118,7 @@ class AnalysisBudget:
             self.resume_at=now+delay
             self.reason=reason
         self.last_frame=now
+        return pressure
 
     def preview_available(self):
         now=time.monotonic()
