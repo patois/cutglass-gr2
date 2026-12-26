@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Measure and tune BPM input work on the physical GR-2 — 2026-12-26
+
+**Implemented and validated in isolation.** GCC now unrolls two adjacent paired butterflies in the ARM64 middle FFT stages. Discarded a different input pairing that only looked faster in the builder. [Timing and exact checks](VALIDATION.md#measure-and-tune-bpm-input-work-on-the-physical-gr-2). The next target is earlier reliable readings on long files. No playback test or deployment in this study. 611a6f4 still installed, diagnostics off.
+
 ## Compare eight BPM lags per pass on ARM64 — 2026-12-26
 
 **Implemented and validated in software.** Pair adjacent lag calculations while retaining scalar accumulation order for each. [Timing and comparison](VALIDATION.md#compare-eight-bpm-lags-per-pass-on-arm64). Detector inputs, thresholds and persisted results unchanged. Measure complete analysis on the physical instrument with the next batch. Installed 611a6f4 predates this change.

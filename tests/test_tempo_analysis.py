@@ -169,7 +169,9 @@ class Tests(unittest.TestCase):
         # One unmatched sample must survive matching hops until it has
         # actually left the window. Exercise wrap, polarity and silence.
         with Analyzer(self.lib) as analyzer:
-            for hop in range(38):
+            # 480 and 2048 share a 32-frame divisor. Exercise every
+            # ring offset, including the final pair before wrap.
+            for hop in range(64):
                 block=array('f',[0.]*960)
                 if 2<=hop<18:
                     for j in range(480):
@@ -180,6 +182,9 @@ class Tests(unittest.TestCase):
                 # last sample. Both single-channel windows still average
                 # the active power with the silent channel.
                 if 23<=hop<35:block[2*321+int(hop>=29)]=.75
+                if hop>=38:
+                    block[0]=.25;block[3]=-.5
+                    block[-4]=.125;block[-1]=.75
                 if hop==1:block[-1]=.9
                 analyzer.push(block)
                 history=history[960:]+block

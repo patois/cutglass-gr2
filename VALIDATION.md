@@ -30,6 +30,14 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Measure and tune BPM input work on the physical GR-2
+
+2026-12-26, ARM64 macOS host. All 1,201 host tests and 464 focused Debian 12 ARM64 tests passed. Direct frequency checks cover 64 hops. All 168 synthetic 4–15 second cases were within 2.5% and 144 shorter one-shot cases withheld a number. The tested optimized engine and current tuned compilation matched byte for byte.
+
+On the physical GR-2, a separate low-priority process compared native tempo functions without opening streams or enabling app diagnostics. Generated PCM only. Discarded a paired initial FFT stage that saved about 1 ms per 16 s in the builder but was slower in 20 of 30 alternating physical input comparisons. Also left per-bin whitening and optimization level unchanged. Timings depended on how the library was built, so repeated the comparison with the installed engine and release-flag engine builds.
+
+With 88 and 137 BPM, five synthetic signals per rate and two opposite library orders, the lag and unroll changes together lowered input thread CPU in 59 of 60 paired runs. Median milliseconds at 4/8/16 s changed from 66.66/134.01/266.88 to 65.43/130.42/260.68. Separate native results fell from 2.91/5.03/9.16 to 2.81/4.86/8.84. Candidate rows and summary bytes matched. These are isolated CPU times excluding decoding, model inference, scheduling and display. Removed temporary libraries. No musical accuracy or playback claim.
+
 ## Compare eight BPM lags per pass on ARM64
 
 2026-12-26, ARM64 macOS host. 1,201 host tests and 464 focused Debian 12 ARM64 tests passed. Compared both correlation limits at 22 lengths with random, faint-tailed and silent signals against individual scalar sums. All 168 synthetic 4–15 second windows were within 2.5% and all 144 shorter one-shot clips withheld a reading.

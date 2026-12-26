@@ -44,6 +44,9 @@ static void spectral_fft_middle(const SpectralTempo *restrict s,double *restrict
 #if defined(__aarch64__)
    /* Every middle stage has a multiple of four butterflies per group.
     * Pair adjacent bins using the scalar expression order and precision. */
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC unroll 2
+#endif
    for(int j=0;j<length/2;j+=2){
     int lo=start+j,hi=lo+length/2,at=length/2-1+j;
     float64x2_t ar=vld1q_f64(s->real+at),ai=vld1q_f64(s->imag+at);
