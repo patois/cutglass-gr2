@@ -156,7 +156,8 @@ class Tests(unittest.TestCase):
             c.beat_values=((None,0),(None,0))
             c.audio.scopes=lambda *a,**kw:(None,[],SimpleNamespace(written=5000,vinyl_head=4000,file_mode=False))
         pairs=[('LISTENING','TOO SHORT','LISTENING','TOO SHORT'),('CHECK INPUT','NO ESTIMATE','NO FEED','NO BPM'),
-               ('SCANNING','WAITING','SCANNING','WAITING')]
+               ('SCANNING','WAITING','SCANNING','WAITING'),
+               ('RETRYING','SCANNING','RETRYING','SCANNING')]
         for c in decks:
             for layout in MONITOR_LAYOUTS:
                 c.monitor_layout=layout
@@ -174,7 +175,7 @@ class Tests(unittest.TestCase):
         labels.clear();draw_monitors(d,c,deck_palette(c.theme))
         words=[s for x,y,s in labels]
         self.assertEqual(words.count('-- BPM'),1)
-        for text in ('SCANNING','WAITING','123.0 BPM','126.0 BPM'):self.assertNotIn(text,words)
+        for text in ('RETRYING','SCANNING','WAITING','123.0 BPM','126.0 BPM'):self.assertNotIn(text,words)
 
     def test_each_lane_uses_its_own_gain_window_and_counter_visibility(self):
         decks=[Controls(Audio(),lambda _:None) for _ in range(2)]

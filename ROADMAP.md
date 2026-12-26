@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Show failed BPM scans as RETRYING — 2026-12-26
+
+**Implemented and validated in software.** Distinguish an initial queue from a failed scan on the card, waveform, Tap Tempo panel and Guide. Updated [controls](CONTROLS.md#tap-tempo-and-readable-bpm-field), README and [manual](docs/manual/MANUAL.md#match-tempo-and-correct-the-bpm-reading). [Validation](VALIDATION.md#show-failed-bpm-scans-as-retrying). No controls or retry timing changed. Physical status appearance and manual walkthrough remain open. Installed 611a6f4 predates this change.
+
 ## Reduce residual spin after a steady approach — 2026-12-26
 
 **Implemented and validated in software.** Use the three intervals before braking to check the starting speed. On a consistent ramp, correct excess spin using the final window and its rounding error. [Results](VALIDATION.md#reduce-residual-spin-after-a-steady-approach). Some near-stops still release above zero and some easing strokes slow too much. Check signed rounded releases with the next grouped physical build. 611a6f4 remains installed.

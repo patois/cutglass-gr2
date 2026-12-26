@@ -1062,7 +1062,7 @@ class Tests(unittest.TestCase):
         for tick in range(60):
             now=tick*.5
             self.assertEqual(counter.sample(),((None,0),(None,0)))
-            self.assertEqual(counter.display()[1],('WAITING','WAITING'))
+            self.assertEqual(counter.display()[1],('RETRYING','RETRYING'))
         self.assertEqual(calls,[0,.5,1.5,3.5,7.5,15.5,23.5])
         self.assertFalse(counter.cache or counter.jobs or counter.active or counter.decoders)
         counter.decoder_factory=factory
@@ -1071,6 +1071,24 @@ class Tests(unittest.TestCase):
         now=31.5
         self.assertEqual(counter.sample(),((120,.9),(135,.9)))
         self.assertFalse(counter.retries)
+
+    def test_failed_scan_replaces_provisional_bpm_without_scheduling_a_retry(self):
+        c=self.counter;track=self.track()
+        self.files[0].mode=True;self.files[0].track=track
+        self.audio[1].source='other'
+        key=c.file_key(track,False)
+        c.publish_partial(key,(123.,.8));c.refresh_files()
+        self.assertEqual(c.values,((123.,.8),)*2)
+        c.file_update.clear()
+        with patch.object(self.audio[0],'tempo_analyzer',side_effect=OSError):
+            c.analyze_file(0,key,track,False)
+        self.assertTrue(c.file_update.is_set())
+        c.refresh_files()
+        self.assertEqual(c.display(),(((None,0),)*2,('RETRYING',)*2))
+        self.assertFalse(c.jobs or self.reads)
+        c.retire_scans(set())
+        self.assertEqual(c.sample(),((120,.9),)*2)
+        self.assertEqual(c.display()[1],('',''))
 
     def test_file_worker_survives_allocation_failure_and_scans_replacement(self):
         import threading,time
@@ -1086,6 +1104,9 @@ class Tests(unittest.TestCase):
                         if c.retries and not c.jobs:break
                     time.sleep(.005)
                 else:self.fail('Failed scan did not retire')
+                self.assertTrue(c.file_update.is_set())
+                c.refresh_files()
+                self.assertEqual(c.display()[1][0],'RETRYING')
             self.assertTrue(worker.is_alive())
             f.track=self.track('replacement',127)
             c.file_changed(0);c.file_update.clear();c.refresh_files()

@@ -251,15 +251,14 @@ Record selection and guide preview retain their existing actions.
 
 ## Shared encoder zero/default holds
 
-All continuous encoder editing paths use the same rule, including performance,
-DJ EQ, utility, Operator value editing in Settings, explicit camera editors and
-SETTINGS + Operator. Crossing a listed interior point lands exactly on it and
-absorbs two additional detents in that direction; the following detent moves
-away. Reversing immediately leaves the point. A pause longer than 0.6 seconds
-also releases the hold. Normal and Shift/fine edits use the same hold rule;
-existing travel, fine adjustment and acceleration remain parameter-appropriate.
-Grouped events count their actual detents. Starting an edit already at an
-anchor moves immediately: a hold is armed by crossing it, not by opening a page.
+Turn the pitch knob through zero. The pitch lands on 0% and stays there
+for two more clicks in the same direction. **The third click moves on.**
+To move away sooner, reverse direction or pause for more than 0.6 seconds.
+If you start at zero, the first click moves immediately.
+
+The same hold applies at the values below. It works in both encoder banks,
+on the top row, in Settings and camera editors, and with SETTINGS + Operator.
+Shift fine adjustment follows the same rule. Fast turns count every click.
 
 | Parameter | Sticky point |
 | --- | --- |
@@ -276,15 +275,12 @@ anchor moves immediately: a hold is armed by crossing it, not by opening a page.
 | Crossfader cut lag | 1 mm |
 | Track-end warning lead | 15 seconds |
 
-Slipmat friction has no sticky point during this trial. Other scope-window
-landmarks are not enabled. Zoom and opacity already stop at their 100% upper
-limits; all range endpoints clamp normally and move away on the next turn.
-Discrete choices, tracks and sources keep their existing behavior. Touch edits
-retain their own direct behavior and clear any encoder hold on the edited
-parameter. Target/deck changes and input loss clear stale holds; unrelated
-encoders retain independent holds. Shared Master/Phones and the physical
-crossfader keep their existing operation. Physical owner acceptance of the
-trial's hold strength is pending.
+Touching a value to edit it releases its hold. Other knobs keep their
+own holds. Changing the target or deck, or losing input, clears stale holds.
+At a range limit such as 100% zoom, turn back one click to move away.
+
+These holds are on trial. They skip slipmat friction, other waveform window
+sizes, tracks, sources, menu choices, Master, Phones and the physical fader.
 
 ## Tap Tempo and readable BPM field
 
@@ -295,29 +291,33 @@ hidden bars. Each waveform shows its own deck’s tempo or status. Touch
 passes through to the record. NO BPM means NO ESTIMATE and NO FEED
 means CHECK INPUT.
 
-When AUTO has no number, check the card or Guide. FILE shows WAITING
-before a scan or retry, SCANNING during analysis (including pauses for
-playback) and NO ESTIMATE if no tempo was found. The motor can stay off.
-TOO SHORT means the current track lasts less than four seconds. Tap
-the beat yourself. AUTO can also analyze it as a loop with SINGLE
-repeat or ALL repeat on a one-track playlist.
-LIVE shows LISTENING while gathering evidence and CHECK INPUT if capture
-stops advancing. A deck fed by its peer follows that source's status and
-both decks' speed settings. Pitch and RPM update BPM immediately. Bends
-and scratches leave it alone.
+**FILE** can scan with the motor off. Check the BPM card or Guide.
 
-Tap and release inside the card for that deck. Opening cancels input and
-track previews and pending non-performance touches. The panel compares
-the active tempo, automatic estimate and draft. Start tapping after opening.
-The second tap shows an estimate. The pad counts down to four taps.
-If it says KEEP A STEADY BEAT, keep tapping until you see READY TO USE.
-Choose USE TAPPED BPM to change the reading without changing playback speed.
-Cutglass uses up to 12 intervals. For a steady run it fits the beat to all
-your taps, reducing the effect of an early first tap or a late last one.
-It rejects isolated bad taps and can correct a missed beat. Taps less than
-160 ms apart count once. A gap longer than three seconds starts a new run.
-The range is 30–300 BPM. If all the intervals are outside the same limit
-after four taps, the pad suggests tapping faster or slower.
+- **WAITING** means the scan is queued. **SCANNING** includes brief pauses to protect playback.
+- **RETRYING** means a scan failed. Cutglass tries again automatically.
+- **NO ESTIMATE** means the scan finished without finding a clear beat. Tap the beat yourself.
+- **TOO SHORT** means the track is under four seconds. Tap the beat or loop it with SINGLE repeat. ALL repeat also works with a one-track playlist.
+
+**LIVE** shows LISTENING while checking the beat and CHECK INPUT if audio
+stops arriving. A deck fed by the other deck follows its status and both
+decks’ speeds. Pitch and RPM update BPM immediately. Bends and scratches
+leave it alone.
+
+### Set the BPM by ear
+
+Tap and release the BPM card. This cancels source and track previews and
+pending touches outside performance controls. Compare the active tempo,
+the automatic estimate and your draft on the panel.
+
+1. Tap the pad or push Operator on each beat. Two taps give a first estimate.
+2. Keep tapping for at least four beats. If you see KEEP A STEADY BEAT, continue until READY TO USE appears.
+3. Choose USE TAPPED BPM. Playback speed stays the same.
+
+Cutglass uses up to 12 intervals to reduce the effect of early or late
+taps. It can ignore an isolated mistake or correct a missed beat. Taps
+less than 160 ms apart count once. A gap over three seconds starts a new
+run. The range is 30–300 BPM. After four taps, if all intervals are too
+short or all are too long, the pad suggests tapping slower or faster.
 
 | Popup action | Behavior and ownership |
 | --- | --- |

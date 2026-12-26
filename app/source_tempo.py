@@ -142,7 +142,9 @@ class SourceBeatCounters:
         if not preview_candidate(track,looped):return Reading(None,0,index,True,'TOO SHORT')
         if schedule:result=self.file_tempo(index,track,looped)
         else:
-            with self.lock:result=self.cache.get(key,self.partial.get(key))
+            with self.lock:
+                result=self.cache.get(key,self.partial.get(key))
+                if result is None and key in self.retries:result=(None,0)
             if result is None:return None
         hint=''
         if not result[0]:
@@ -152,6 +154,7 @@ class SourceBeatCounters:
                     result=self.cache[key]
                     if not result[0]:hint='NO ESTIMATE'
                 elif key in self.active.values():hint='SCANNING'
+                elif key in self.retries:hint='RETRYING'
                 else:hint='WAITING'
         return Reading(*result,index,True,hint)
     def load_cache(self):
@@ -259,6 +262,9 @@ class SourceBeatCounters:
                     self.retries[key]=(self.clock()+delay,delay)
                     self.retries.move_to_end(key)
                     while len(self.retries)>2:self.retries.popitem(last=False)
+                # Retire a provisional BPM promptly on both decks. The
+                # sampler owns the display and the existing retry schedule.
+                self.file_update.set()
             return None,0
 
     def _scan_file(self,index,key,track,looped):

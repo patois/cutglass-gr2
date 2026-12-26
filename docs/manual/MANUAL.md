@@ -270,7 +270,7 @@ is unavailable.
 
 ## Match tempo and correct the BPM reading
 
-**BPM** means beats per minute. If you see **TOO SHORT**, follow the steps below.
+**BPM** means beats per minute. For **TOO SHORT** or **RETRYING**, tap the beat below.
 
 | Top knob, from the left | When to use it |
 | --- | --- |
@@ -476,19 +476,17 @@ you reopen Cutglass. A slow frame alone says nothing about the sound.
 | The waveforms vanished | Check MONITORS and OVERLAY OPACITY. In the utility bank, the lower-left knob changes opacity. |
 | BPM card missing | Enable GLOBAL / MONITORS / BEAT COUNTERS. |
 | FILE shows WAITING or SCANNING | Leave the file loaded. Scratching can pause the scan. For NO ESTIMATE (NO BPM), tap the beat. |
+| FILE shows RETRYING | The scan failed. Cutglass retries automatically. Check the drive or tap the beat. |
 | FILE shows TOO SHORT | The track is under four seconds. Tap the beat or loop the track with SINGLE repeat. |
 | LIVE shows LISTENING or CHECK INPUT | Play a steady beat. CHECK INPUT (NO FEED) means audio stopped arriving. Check the source and cable. |
 | Sound breaks up | For main output, try a larger AUDIO BUFFER and reopen Cutglass. For USB headphones alone, try ROBUST. |
 
 ![The fader is at 20% and PICKUP shows 50%. Slide right to the center mark to take control without a jump in the mix.](assets/pickup.png)
 
-![LIVE LIMIT replaces BEND when the record catches up to the input. Here you asked for 6% faster playback. ACT shows normal speed until there is enough recorded sound ahead.](assets/live-limit.png)
+![LIVE LIMIT replaces BEND at the live edge. You asked for +6%. ACT stays at normal speed until more audio arrives.](assets/live-limit.png)
 
-**If you need help**, find the version and build in GLOBAL / ABOUT. Note
-the deck, source, settings and steps that reproduce the problem. Keep private
-recordings out of the report.
+**Need help?** Include the version and build from GLOBAL / ABOUT, deck, source,
+settings and steps to repeat the problem. Leave out private recordings.
 
-**More detail.** The PDF continues with the full [control reference](../../CONTROLS.md).
-The illustrations use the application with example settings and synthetic
-data. They show where to look. Sound, touch response and timing depend on
-your setup and still need a physical walkthrough.
+The [control reference](../../CONTROLS.md) follows in the PDF. Illustrations use
+example settings and synthetic data. Check sound, touch and timing on your instrument.

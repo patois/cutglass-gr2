@@ -10,6 +10,7 @@ from performance_batch import labeled_line
 # Nine glyphs fit beside the waveform in a 60-pixel vertical lane.
 TEMPO_LABELS={
     'WAITING':'WAITING','SCANNING':'SCANNING','TOO SHORT':'TOO SHORT',
+    'RETRYING':'RETRYING',
     'LISTENING':'LISTENING','NO ESTIMATE':'NO BPM','CHECK INPUT':'NO FEED',
 }
 

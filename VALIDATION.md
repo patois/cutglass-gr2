@@ -30,6 +30,12 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Show failed BPM scans as RETRYING
+
+2026-12-26, ARM64 macOS host. 1,201 tests passed. 138 focused tests passed on host and Debian 12 ARM64. Simulated failures retire a provisional tempo on the affected deck and its LIVE follower. The sampler publishes RETRYING without scheduling extra attempts. Verified existing bounded retry times, recovery, cancellation, guide detail, popup and badge width, and status text inside each monitor layout. No physical file failure induced.
+
+Rebuilt PDF with 35 illustrated figures, 61 outline entries and 41 pages. Checked figure pixels and captions, text margins, contents destinations and bookmarks. Inspected draft pages 11, 17 and 23–25 including the revised encoder and tap steps. Draft hash 464ab1799259fbaff0670b19a327cf1e7a8d68206330b3b9c153f1491f6836b0 before the revision footer update. No owner walkthrough.
+
 ## Reduce residual spin after a steady approach
 
 2026-12-26, ARM64 macOS host. 1,200 tests passed. Debian 12 ARM64 passed the tuned monitor checks, eight native-backed audio studies including 156 controller releases, and 84 motion tests. Against ac39d0f, the two braking patterns in the 32,400 rounded radius-lock cases (7,200 brake lifts) improved from 0.821 to 0.426× mean absolute error. Other patterns unchanged. Replaying the combined-size rounded arcs in software reduced forward/reverse residual spin from 1.198/1.400 to 0.379/0.737× on a brake to zero. A 0.5× target yielded 0.864/0.620× versus 1.801/1.245×.

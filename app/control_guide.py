@@ -81,6 +81,7 @@ AUTO_TIPS={
     'NO ESTIMATE':'NO BPM on the waveform means no clear beat was found. Tap the BPM card, tap at least four steady beats and choose USE TAPPED BPM.',
     'SCANNING':'Cutglass is checking the file. The motor can stay off. Scratching can pause the scan. To set the tempo now, tap the BPM card and tap four steady beats.',
     'WAITING':'The file is waiting for a scan. Leave it loaded or tap the BPM card to set the tempo yourself.',
+    'RETRYING':'The BPM scan failed. Cutglass will try again automatically. If this keeps happening, check the drive or tap the BPM card to set the tempo yourself.',
     'LISTENING':'Play a steady beat into the input or tap the BPM card to set the tempo yourself.',
 }
 

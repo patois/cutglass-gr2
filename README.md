@@ -23,8 +23,9 @@ that track. The larger clock shows elapsed time in the playlist or loop.
 Turn Operator to preview a track and push to confirm. A new confirmation
 replaces a pending track change on that deck.
 Each waveform shows its own BPM or scan status when beat counters are on.
-If the BPM card says **TOO SHORT**, tap it, tap four steady beats and
-choose **USE TAPPED BPM**.
+**RETRYING** means a BPM scan failed and Cutglass will try again.
+If you see **TOO SHORT** or need a tempo now, tap the BPM card, tap four
+steady beats and choose **USE TAPPED BPM**.
 
 **Shift+Menu** saves up to 30 seconds of live input in the background.
 Each deck has its own WAV. Move a take you want to keep before exporting
