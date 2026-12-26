@@ -169,6 +169,12 @@ class Motion:
                     interval=elapsed-rounding if elapsed>rounding else elapsed
                     rates.append(max(0,direction*movement/interval/NOMINAL_OMEGA))
             support=median(rates) if len(rates)>=2 else 0
+            if len(rates)==2:
+                # The median of just two speeds is their mean. A single
+                # unsupported jump can otherwise validate a second one.
+                previous=direction*(points[end-2][1]-points[end-3][1])
+                duration=points[end-2][0]-points[end-3][0]+rounding
+                if previous>max(2,3*rates[1])*duration*NOMINAL_OMEGA:support=0
             if speed<=3*support:break
             end-=1
         return end

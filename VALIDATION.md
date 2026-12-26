@@ -30,6 +30,12 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Reject paired lift jumps after a slow start
+
+2026-12-26, ARM64 macOS host. 1,171 host tests passed. Compared 3,456 synthetic three-step gestures with a small first interval then two equal 4–10× jumps over four clock origins, six cadences, both signs and three coordinate bounds. Accepted final jumps fell from 3,264 to zero. Decisions and fitted release speeds matched on 1,584 accelerating ramps, 1,152 steady strokes and 1,728 additional abrupt launches. One fixture previously produced 7.91× momentum from steps at 0.1×, 6× and 6×. The updated guard leaves that release stopped. No change with compensation on.
+
+Debian 12 ARM64 passed 73 focused tests, 704 source-grid cases, waveform and 60 monitor pixel cases plus tuned controller, slow, observer, short stroke, multi-contact, delivery, rate and release suites. Thirty-two multi-contact comparisons had zero PCM difference. All 136 release handoffs matched native momentum with worst PCM RMS 0.000008607. These fixtures cannot establish fingertip realism.
+
 ## Physical playback and scrolling on 22cf511
 
 2026-12-26, ARM64 macOS host. Debian 12 ARM64 build passed 1,170 tests and native validation including the simulated main output stall. Package SHA-256 687a2a816d24cd627c4f19dd7efd2deaef297d9f98c416817ef7e8d0c366a4ea. On the physical GR-2 all 513 installed files verified against db9cc725d1f4426c9aa0f850b73d6cb7992be00a28dac3327b2a7c6abc190127. Sixteen protected files and launcher metadata unchanged across installation.

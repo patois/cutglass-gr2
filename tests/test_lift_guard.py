@@ -33,6 +33,29 @@ class Tests(unittest.TestCase):
             m=self.stroke(sign);m.move(m.angle-sign*.3,10.068)
             self.assertGreater(m.release(10.068,guard_lift=True)*sign,0)
 
+    def test_initial_slow_interval_does_not_validate_two_fast_spikes(self):
+        for epoch in (0.,10.,86400.,1e8):
+            for sign in (-1,1):
+                for slow in (-.001,.25,1.):
+                    m=Motion(0,epoch,.002)
+                    step=sign*.008*NOMINAL_OMEGA
+                    for i,rate in enumerate((slow,6,6),1):
+                        dt=epoch+i*.008
+                        if i==3:self.assertFalse(m.accepts_lift(rate*step,dt))
+                        m.move(m.angle+rate*step,dt,rate*step,.002)
+                    held=list(m.samples)
+                    self.assertGreater(sign*m.release(dt),5)
+                    self.assertEqual(m.release(dt,guard_lift=True),0)
+                    self.assertEqual(list(m.samples),held)
+                    self.assertTrue(m.accepts_lift(6*step,epoch+.032))
+                for rates in ((.8,2,3),(1,3,6),(2,6,9)):
+                    m=Motion(0,epoch)
+                    for i,rate in enumerate(rates,1):
+                        dt=epoch+i*.008
+                        if i==3:self.assertTrue(m.accepts_lift(rate*step,dt))
+                        m.move(m.angle+rate*step,dt,rate*step)
+                    self.assertAlmostEqual(m.release(dt,guard_lift=True),m.release(dt))
+
     def test_deliberate_fast_spins_and_accelerating_pushes_remain_signed(self):
         for sign in (-1,1):
             for speed in (1,3,6,12):

@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Reject paired lift jumps after a slow start — 2026-12-26
+
+**Implemented and validated in software.** With zoom compensation off, a lone unsupported jump after a short slow start cannot justify a second fast lift. Three coherent fast steps remain eligible. The release guard keeps held travel unchanged. [Evidence](VALIDATION.md#reject-paired-lift-jumps-after-a-slow-start). Abrupt two-step flicks can still resemble noise. Physical 22cf511 predates the change. Verify signed releases in a later grouped update. Hands-on feel remains open.
+
 ## Physical playback and scrolling on 22cf511 — 2026-12-26
 
 **Installed and partially validated on the physical GR-2.** Both motors averaged 59.943 FPS over 240.23 s with three intervals above 20 ms. Four dual scratch runs had one over 20 ms in 5,763. Scripted Files scrolling moved a row in each direction without selecting. No output xruns, recoveries or clips. Playback restored and diagnostics off. [Results](VALIDATION.md#physical-playback-and-scrolling-on-22cf511). The worst early frame reached 31.70 ms. Repeat startup observations before attributing changes. Physical listening, touch feel, USB receiver and uncached BPM latency remain open.
