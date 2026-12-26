@@ -8,23 +8,27 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Physical playback and scratching on 4d216d5 — 2026-12-26
+
+**Installed and partially validated on the physical GR-2.** The grouped build includes pitch drawing, silent EQ and BPM buffers. Both FILE decks averaged 59.939 FPS over 240.31 seconds. Eight intervals exceeded 20 ms, peaking at 28.34 ms. Four scripted dual scratches totaled five such intervals. No output xruns, recoveries or clips. Diagnostics off, playback advancing and protected files preserved at install. [Measurements](VALIDATION.md#physical-playback-and-scratching-on-4d216d5). Next investigate early cache work and frame tails. Concurrent uncached analysis, human touch and listening still need validation.
+
 ## Group pitch scale drawing on both decks — 2026-12-26
 
-**Implemented and validated in software.** Cached pitch layouts now submit the scale labels and eligible rectangular caps together. At low zoom, the original SDL path handles collapsed marks. The textured caps keep their separate draw. [Pixel comparisons and timings](VALIDATION.md#group-pitch-scale-drawing-on-both-decks) cover the normal and fallback paths. Include this with the silent EQ and BPM decoder changes in the next physical build.
+**Implemented and validated in software.** Cached pitch layouts now submit the scale labels and eligible rectangular caps together. At low zoom, the original SDL path handles collapsed marks. The textured caps keep their separate draw. [Pixel comparisons and timings](VALIDATION.md#group-pitch-scale-drawing-on-both-decks) cover the normal and fallback paths. Included in the grouped 4d216d5 run.
 
 ## Skip fully settled stereo EQ blocks — 2026-12-26
 
-**Implemented and validated in software.** A silent deck skips both EQ designs only for a block of exact zeros with empty filter histories and no control ramp. Tails, very small samples and edits still run. [Comparison](VALIDATION.md#skip-fully-settled-stereo-eq-blocks) found the same samples and state through 1,024 varying blocks per implementation. Verify whole-session cost on the next grouped instrument build. No change to the installed revision.
+**Implemented and validated in software.** A silent deck skips both EQ designs only for a block of exact zeros with empty filter histories and no control ramp. Tails, very small samples and edits still run. [Comparison](VALIDATION.md#skip-fully-settled-stereo-eq-blocks) found the same samples and state through 1,024 varying blocks per implementation. The 4d216d5 run covered playback with one and both motors. No isolated whole-session gain established.
 
 ## Control reference organized by task — 2026-12-26
 
-**Implemented and validated in software.** The [reference](CONTROLS.md) now puts cue placement with performance, automatic estimates with Tap Tempo, and motor behavior with file loading. Display feedback, scratch settings and advanced audio have separate contents entries. Corrected popup opacity, duration and pickup descriptions, added the panel lights and shortened USB cue setup. The manual has 42 pages with 35 illustrations. No mapping or runtime changes. The physical installation remains 1e64842 pending a grouped update.
+**Implemented and validated in software.** The [reference](CONTROLS.md) now puts cue placement with performance, automatic estimates with Tap Tempo, and motor behavior with file loading. Display feedback, scratch settings and advanced audio have separate contents entries. Corrected popup opacity, duration and pickup descriptions, added the panel lights and shortened USB cue setup. The manual has 42 pages with 35 illustrations. No mapping or runtime changes.
 
 ## Physical checks on 1e64842 and reuse of BPM scan buffers — 2026-12-26
 
-**Installed and partially validated on the physical GR-2.** 1e64842 includes delayed scratch restarts, platter dots and direct stream fields. All six scripted restarts matched the requested signed release speed. Both motors averaged 59.935 FPS over four minutes with nine intervals over 20 ms. No output xruns, recoveries or clips. Diagnostics off and playback advancing. [Results](VALIDATION.md#physical-checks-on-1e64842-and-reuse-of-bpm-scan-buffers). Early playback still reached 31.04 ms. Real touch, listening and sustained acceptance remain open.
+**Earlier physical check.** 1e64842 includes delayed scratch restarts, platter dots and direct stream fields. All six scripted restarts matched the requested signed release speed. Both motors averaged 59.935 FPS over four minutes with nine intervals over 20 ms. No output xruns, recoveries or clips. Diagnostics off and playback advancing. [Results](VALIDATION.md#physical-checks-on-1e64842-and-reuse-of-bpm-scan-buffers). Early playback still reached 31.04 ms. Real touch, listening and sustained acceptance remain open.
 
-**Local follow-up, validated in isolation.** Long FILE scans reuse one private eight-second buffer per decoder. Short loops retain their opening for the wrap. The direct WAV path sped up in an isolated test. The external decoder took slightly longer. Verify with concurrent analysis in a later grouped build.
+**Local follow-up, validated in isolation.** Long FILE scans reuse one private eight-second buffer per decoder. Short loops retain their opening for the wrap. The direct WAV path sped up in an isolated test. The external decoder took slightly longer. Installed with 4d216d5. Concurrent uncached analysis remains to be isolated.
 
 ## Keep a scratch restart independent of the preceding stroke — 2026-12-26
 
