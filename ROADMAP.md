@@ -8,21 +8,25 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Physical reversal checks and playback on e8aa4bb — 2026-12-26
+
+**Installed and partially validated on the physical GR-2.** Short-loop encoding, tempo input and the scratch release fix are installed. All eight scripted reversals passed in both directions. Both motors averaged 59.943 FPS over 240.29 seconds, two intervals above 20 ms, peak 20.77 ms. Four dual scratch runs had five above 20 ms. No output xruns, recoveries or clips. Zoom compensation restored, diagnostics off, playback advancing. [Results](VALIDATION.md#physical-reversal-checks-and-playback-on-e8aa4bb). Early cache work still coincides with slower frames. Investigate without delaying urgent refills. Uncached BPM latency, hands-on feel and listening remain open.
+
 ## Keep lift spikes separate from an earlier spin — 2026-12-26
 
-**Implemented and validated in software.** With zoom compensation off, a short reversal now ends support for a fast jump back to the original direction at lift. Coordinate wobble within the combined cell bounds keeps support. The held path and compensation-on behavior are unchanged. [Regression and native checks](VALIDATION.md#keep-lift-spikes-separate-from-an-earlier-spin). Test short reversals and deliberate return spins on the physical GR-2 with the BPM and short-loop changes. Listening and feel remain open.
+**Implemented and validated in software.** With zoom compensation off, a short reversal now ends support for a fast jump back to the original direction at lift. Coordinate wobble within the combined cell bounds keeps support. The held path and compensation-on behavior are unchanged. [Regression and native checks](VALIDATION.md#keep-lift-spikes-separate-from-an-earlier-spin). Eight scripted reversals passed on the physical GR-2 with e8aa4bb. Listening and feel remain open.
 
 ## Block transfers for stereo tempo analysis — 2026-12-26
 
-**Implemented and validated in software.** The tempo worker copies samples up to the next analysis hop or ring boundary, with the same per-sample energy calculation. File and tempo checks share the ARM64 finite-sample validator. [Benchmarks](VALIDATION.md#block-transfers-for-stereo-tempo-analysis) cover decoder and capture block sizes. The time to a usable BPM on hardware is still unmeasured for this revision. Include this with short-loop encoding in the next grouped run. Installed 4d216d5 remains unchanged.
+**Implemented and validated in software.** The tempo worker copies samples up to the next analysis hop or ring boundary, with the same per-sample energy calculation. File and tempo checks share the ARM64 finite-sample validator. [Benchmarks](VALIDATION.md#block-transfers-for-stereo-tempo-analysis) cover decoder and capture block sizes. The time to a usable BPM on hardware is still unmeasured for this revision. Installed with e8aa4bb.
 
 ## Reuse verified cycles inside short loop refills — 2026-12-26
 
-**Implemented and validated in software.** A short repeating FILE window can copy a completed section of the groove after both stereo input and encoder history repeat exactly and all 127 preceding velocity samples belong to the cycle. Preserves ordinary rendering, publication, source validation and buffer ownership. [Tests and timing](VALIDATION.md#reuse-verified-cycles-inside-short-loop-refills) show lower preparation time for short loops. No claim about the duration of the installed tracks or the cause of earlier frame spikes. Pending a later grouped update. The instrument remains on 4d216d5 with diagnostics off.
+**Implemented and validated in software.** A short repeating FILE window can copy a completed section of the groove after both stereo input and encoder history repeat exactly and all 127 preceding velocity samples belong to the cycle. Preserves ordinary rendering, publication, source validation and buffer ownership. [Tests and timing](VALIDATION.md#reuse-verified-cycles-inside-short-loop-refills) show lower preparation time for short loops. No claim about the duration of the installed tracks or the cause of earlier frame spikes. Included in e8aa4bb.
 
 ## Physical playback and scratching on 4d216d5 — 2026-12-26
 
-**Installed and partially validated on the physical GR-2.** The grouped build includes pitch drawing, silent EQ and BPM buffers. Both FILE decks averaged 59.939 FPS over 240.31 seconds. Eight intervals exceeded 20 ms, peaking at 28.34 ms. Four scripted dual scratches totaled five such intervals. No output xruns, recoveries or clips. Diagnostics off, playback advancing and protected files preserved at install. [Measurements](VALIDATION.md#physical-playback-and-scratching-on-4d216d5). Next investigate early cache work and frame tails. Concurrent uncached analysis, human touch and listening still need validation.
+**Earlier physical check.** The grouped build includes pitch drawing, silent EQ and BPM buffers. Both FILE decks averaged 59.939 FPS over 240.31 seconds. Eight intervals exceeded 20 ms, peaking at 28.34 ms. Four scripted dual scratches totaled five such intervals. No output xruns, recoveries or clips. Diagnostics off, playback advancing and protected files preserved at install. [Measurements](VALIDATION.md#physical-playback-and-scratching-on-4d216d5). Next investigate early cache work and frame tails. Concurrent uncached analysis, human touch and listening still need validation.
 
 ## Group pitch scale drawing on both decks — 2026-12-26
 
