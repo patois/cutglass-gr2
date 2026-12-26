@@ -121,7 +121,7 @@ class MenuPresentation:
     BYTES=len(MENUS)*1024*600*4
     def __init__(self,display,motion):
         self.d=display;self.motion=motion;self.textures={}
-        self.ready=set();self.saved={};self.guide_key=None
+        self.ready=set();self.saved={};self.guide_key=None;self.files_key=None
         self.state_lock=getattr(getattr(display,'menu_cache',None),'state_lock',threading.RLock())
         self.capture=guide_window_copy(display)
         self.spare_key=None;self.spare_slot=FILES;self.rgba=set()
@@ -169,6 +169,7 @@ class MenuPresentation:
 
     def _paint(self,key,paint):
         d=self.d;d.flush();previous=d.s.SDL_GetRenderTarget(d.renderer)
+        if key==FILES:self.files_key=None
         old_clip=Rect();clipped=d.s.SDL_RenderIsClipEnabled(d.renderer)
         d.s.SDL_RenderGetClipRect(d.renderer,C.byref(old_clip))
         if key==self.spare_slot:self.spare_key=None
@@ -296,10 +297,15 @@ class MenuPresentation:
         if view in MENUS:
             if moving:self._backdrop(c,performance,shade)
             key=guide_key(c) if view==GUIDE and guide_key is not None else None
+            files=files_signature(c) if view==FILES else None
             if view==GUIDE and self.window_guide and key!=self.guide_key:self._swap_guide()
-            if view!=GUIDE or view not in self.ready or key is None or key!=self.guide_key:
+            reuse=view in self.ready and (
+                (view==GUIDE and key is not None and key==self.guide_key) or
+                (view==FILES and files is not None and files==self.files_key))
+            if not reuse:
                 update=self._guide_update(c,key,paint,False) if view==GUIDE else lambda:paint(c)
                 if not self._paint(view,update):return self._fail()
+                if view==FILES:self.files_key=files
                 if view==GUIDE:
                     self.guide_key=key
                     if getattr(self.d,'profile',{}) is not None:self.d.renderer_info['guide_transition_cache_misses']+=1
@@ -349,6 +355,22 @@ def menu_snapshot(c):
         result.browser=copy(c.browser)
         result.browser.snapshot=lambda:state
     return result
+
+
+def files_signature(c):
+    # Only the frozen browser has the same rows at lookup and paint time.
+    # The deck label is drawn over the cached menu. Other overlays can
+    # change independently, including expiry partway through a slide.
+    if not getattr(c,'menu_frozen',False) or c.browser is None:return None
+    if (c.contacts or c.help or c.calibrating or c.load_question is not None or
+            c.encoder_popup or c.button_popup or c.quick_setting_popup or
+            getattr(c,'settings_migration',None) is not None):return None
+    from menu_cache import browser_key
+    from palette import deck_palette
+    from settings_ui import value
+    index=getattr(c,'deck_index',None)
+    return index,browser_key(c.browser.snapshot(),deck_palette(c.theme,index or 0),
+                             c.shift,value(c,'playback_policy'))
 
 
 GuideFrame=namedtuple('GuideFrame','theme deck selected live shifted mix context items')

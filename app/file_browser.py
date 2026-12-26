@@ -113,7 +113,14 @@ class FileBrowser:
             value=Path(path).resolve() if path is not None else self.root
             return value if value.is_relative_to(self.root) else None
         except (OSError,ValueError,RuntimeError):return None
-    def parent_entry(self,path=None):return Entry(self.safe_path((path or self.path).parent) or self.root,True,True)
+    def parent_entry(self,path=None):
+        # The loading row only needs the stored canonical path. Resolving
+        # each ancestor here would block input on storage every time Files
+        # reopens. Activation and the worker's final row both revalidate it.
+        if path is None:
+            parent=self.path.parent if self.path!=self.root else self.root
+        else:parent=self.safe_path(path.parent) or self.root
+        return Entry(parent,True,True)
     def press(self,token,target=None):
         with self.lock:
             if target is None:self.held.pop(token,None)

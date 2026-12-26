@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Reuse unchanged Files slides and defer parent lookup — 2026-12-26
+
+**Implemented and validated in software.** During entry, reuse the existing Files target until the frozen list, palette, deck, modifiers or policy change. Bypass reuse for overlays and contacts. Opening the saved folder defers parent resolution to the worker. Activation still rechecks the media boundary. [Checks](VALIDATION.md#reuse-unchanged-files-slides-and-defer-parent-lookup). Repeat the six browser visits on the next physical build. The two longer frames on 6e646a2 remain unattributed.
+
 ## Physical playback and tagged WAV checks on 6e646a2 — 2026-12-26
 
 **Installed and partially validated on the physical GR-2.** Both motors averaged 59.943 FPS over 240 seconds. One interval exceeded 20 ms, peaking at 24.71 ms. No output xruns, recoveries or clips across the grouped run. Tagged stereo WAV reads fell from 53.95 to 3.17 ms for a four-second synthetic window. Restored playback and verified diagnostics off. [Results](VALIDATION.md#physical-playback-and-tagged-wav-checks-on-6e646a2). Check the next update for asset sharing. Investigate remaining frame spikes, BPM readiness, physical touch feel and listening separately.

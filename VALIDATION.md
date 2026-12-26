@@ -30,6 +30,10 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Reuse unchanged Files slides and defer parent lookup
+
+2026-12-26, ARM64 macOS host. 1,190 tests passed. Debian 12 ARM64 passed 122 browser, menu and control tests. The moving Files comparison also passed with offscreen GLES. Matched forced redraw pixels during loading, publication, navigation, selection, held feedback, Shift, deck and policy changes, a popup and its removal. Live background drawn on all 30 frames. Checked worker-only resolution on reopening and changed ancestor protection. Across eight alternating 96-frame groups per path with synthetic rows, a solid test background and software SDL, median thread CPU cost per entry frame fell from 1.890 to 1.503 ms. No physical timing inference.
+
 ## Physical playback and tagged WAV checks on 6e646a2
 
 2026-12-26, ARM64 macOS host. Pinned Debian 12 ARM64 build passed 1,188 tests and the native suite. Verified source and reproducible package checks. Physical installation of 1f9dff73540832cc1accbbd2e77af8cf7e8ea20f1ca01e70a18239fb1382615a verified 513 payload hashes, 16 protected files and unchanged launcher metadata. First install from 7df6749 created 400 independent read-only files totaling 77,260,341 bytes.

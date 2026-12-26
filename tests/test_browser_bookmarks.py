@@ -183,6 +183,22 @@ class Tests(unittest.TestCase):
         finally:resume.set()
         self.assertEqual([e.name for e in self.browser.snapshot()['entries']],['..','next.wav'])
 
+    def test_reopening_files_leaves_path_checks_to_the_worker(self):
+        child=self.a/'disc';child.mkdir()
+        self.browser.open(child);self.loaded()
+        caller=threading.get_ident()
+        checks=[]
+        resolve=self.browser.safe_path
+        def checked(path):
+            checks.append((threading.get_ident(),path))
+            return resolve(path)
+        with patch.object(self.browser,'safe_path',checked):
+            self.browser.open()
+            self.assertEqual(self.browser.current().path,self.a)
+            self.loaded()
+        self.assertEqual([path for _,path in checks],[child,self.a])
+        self.assertTrue(all(thread!=caller for thread,_ in checks))
+
     def test_changed_ancestor_link_cannot_redirect_reopen(self):
         child=self.a/'disc';child.mkdir()
         self.browser.open(child);self.loaded()

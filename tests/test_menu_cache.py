@@ -116,6 +116,50 @@ class Tests(unittest.TestCase):
             self.assertEqual(c.browser.snapshot()['selection'][files[1]],1)
             self.assertEqual(frozen['selected'],tuple(files))
 
+    def test_moving_files_reuses_only_unchanged_pixels_and_keeps_backdrop_live(self):
+        from menu_transition import MenuMotion,MenuPresentation,FILES
+        from cutglass import draw_scene
+        c=self.c;c.view=FILES;c.deck_index=0
+        with tempfile.TemporaryDirectory() as name:
+            folder=Path(name).resolve()
+            c.browser=FileBrowser(folder,root=folder)
+            self.addCleanup(c.browser.close)
+            browser=c.browser
+            from file_browser import Entry
+            row=Entry(folder/'mix.wav',False)
+            browser.loading=True
+            motion=MenuMotion();self.d.menu_cache=self.cache
+            p=self.d.menu_presentation=MenuPresentation(self.d,motion)
+            motion.sync(FILES,10)
+            backgrounds=[]
+            def paint(d,frame,*args):
+                if frame.view==0:
+                    backgrounds.append(True)
+                    d.rect(0,0,1024,600,(3,4,5))
+                else:draw_scene(d,frame,*args)
+            def compare(cacheable=True):
+                with patch('menu_transition.time.monotonic',return_value=10.14),patch('cutglass.draw_scene',side_effect=paint):
+                    with patch.object(p,'_paint',wraps=p._paint) as targets:
+                        changed=self.frame()
+                        self.assertEqual(targets.call_count,1)
+                        again=self.frame()
+                        self.assertEqual(targets.call_count,1 if cacheable else 2)
+                    p.ready.discard(FILES)
+                    reference=self.frame()
+                self.assertTrue(changed==again==reference)
+            compare()
+            browser.entries+=row,;browser.loading=False
+            compare()
+            browser.navigate(1);compare()
+            browser.toggle(row.path);compare()
+            browser.press('finger',row.path);compare()
+            browser.press('finger');c.shift=True;compare()
+            c.deck_index=1;compare()
+            c.repeat='ALL';compare()
+            c.button_popup=('TITLE','VALUE',11);compare(False)
+            c.button_popup=None;compare()
+            self.assertEqual(len(backgrounds),30)
+
     def test_presented_settings_snapshot_is_taken_once_per_frame(self):
         from menu_transition import MenuMotion,MenuPresentation
         self.d.menu_cache=self.cache
