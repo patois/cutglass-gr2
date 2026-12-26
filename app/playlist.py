@@ -373,11 +373,12 @@ class Playlist:
         self.starts=tuple(self.starts);self.frames=length
         self.paths=tuple(str(t.path) for t in self.tracks);self.names=tuple(t.name for t in self.tracks)
     def track_at(self,frame):return max(0,min(len(self.tracks)-1,bisect_right(self.starts,frame)-1))
-    def read(self,decoder,start,count):
+    def read(self,decoder,start,count,*,current=None):
         if type(start) is not int or type(count) is not int or start<0 or count<0 or count>MAX_READ or start+count>self.frames:
             raise DecodeError('Invalid playlist window')
         output=array('f');end=start+count
         while start<end:
+            if current and not current():raise DecodeCancelled('File loading cancelled')
             index=self.track_at(start);track=self.tracks[index];offset=start-self.starts[index]
             n=min(end-start,track.frames-offset)
             chunk=decoder.read(track,offset,n)

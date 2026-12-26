@@ -549,6 +549,47 @@ class Tests(unittest.TestCase):
         for length in (1,10):
             with self.assertRaises(DecodeCancelled):p.check_retained(d,p.origin,p.origin+length)
 
+    def test_cancel_during_stat_stops_before_next_file_or_reuse(self):
+        from unittest.mock import patch
+        from file_deck import RefillBuffers
+        timeline=FileTimeline(self.tracks,repeat='ALL')
+        start=timeline.origin
+        for length in (1,timeline.logical_frames-1,timeline.logical_frames,None):
+            for superseded in (False,True):
+                reader=Decoder()
+                checked=[]
+                def current():return not (superseded and checked)
+                def inspect(path):
+                    checked.append(path)
+                    if not superseded:reader.cancelled.set()
+                    return identity(path)
+                with patch('file_timeline.identity',inspect),self.assertRaises(DecodeCancelled):
+                    if length is None:
+                        buffers=RefillBuffers(stage_current=current)
+                        buffers.read(timeline,reader,start,start+buffers.frames)
+                    else:timeline.check_retained(reader,start,start+length,current)
+                self.assertEqual(checked,[self.tracks[0].path])
+                self.assertEqual(reader.calls,0)
+
+    def test_short_loop_memo_rejects_replaced_request_or_changed_prefix(self):
+        from file_deck import RefillBuffers
+        timeline=FileTimeline(self.tracks,repeat='ALL')
+        start=timeline.origin
+        reader=Decoder()
+        buffers=RefillBuffers(stage_current=lambda:reader.calls==0)
+        with self.assertRaises(DecodeCancelled):
+            buffers.read(timeline,reader,start,start+buffers.frames)
+        self.assertEqual(reader.calls,1)
+        self.assertFalse(hasattr(reader,'_cutglass_repeat_unit'))
+        class Changing(Decoder):
+            def read(inner,track,offset,count):
+                data=super().read(track,offset,count)
+                if track is self.tracks[-1]:self.tracks[0].path.write_bytes(b'changed earlier track')
+                return data
+        reader=Changing()
+        with self.assertRaisesRegex(DecodeError,'changed'):timeline.read(reader,start,1)
+        self.assertFalse(hasattr(reader,'_cutglass_repeat_unit'))
+
     def test_memo_still_detects_mutation_and_cancellation(self):
         p=FileTimeline(self.tracks,repeat='ALL');d=Decoder();p.read(d,p.origin,10)
         d.cancelled.set()

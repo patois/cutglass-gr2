@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Stop superseded playlist checks between files — 2026-12-26
+
+**Implemented and validated in software.** File workers now check cancellation and request ownership after each retained file lookup and between short loop decodes. They recheck source identities before saving a newly decoded loop. A filesystem call already in progress can still delay cancellation. [Tests](VALIDATION.md#stop-superseded-playlist-checks-between-files). Pending grouped hardware playback after 22cf511.
+
 ## Reuse adjacent PCM16 WAV overlap — 2026-12-26
 
 **Implemented and validated in software.** At 44.1 and 48 kHz consecutive four-second refills reuse the shared second of raw samples plus lookahead, in either direction. Filter history still runs in full. [Comparison](VALIDATION.md#reuse-adjacent-pcm16-wav-overlap). Physical 22cf511 predates this change. Test playback in the next grouped run.

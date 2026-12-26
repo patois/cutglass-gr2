@@ -30,6 +30,10 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Stop superseded playlist checks between files
+
+2026-12-26, ARM64 macOS host. 1,174 host tests passed. Cancelling during the first identity lookup on a synthetic 512-track repeat stopped after one lookup, down from 512 at 5d7be7a. Partial ranges, full loops and superseded staging are covered. Debian 12 ARM64 passed the native file pipeline and related file checks. One new mutation fixture initially missed a same-length write within one filesystem timestamp tick. Changing its size made that case deterministic and the corrected case passed 100 repetitions, the 183 focused builder tests and a focused host rerun. Identity still uses device, inode, size and mtime, so writes preserving all four are undetectable.
+
 ## Reuse adjacent PCM16 WAV overlap
 
 2026-12-26, ARM64 macOS host. 1,172 host tests passed. Debian 12 ARM64 passed the native file pipeline, decoder, routing, cache, seek, queue, prefetch and replacement checks plus 181 focused tests. For each WAV rate the pinned pipeline matched every stereo and groove byte across two forward steps, two reverse steps and a nonadjacent seek. In 24 timed adjacent reads per variant with synthetic audio, median read time with and without reuse was 12.090 vs 13.499 ms at 44.1 kHz and 0.336 vs 0.399 ms at 48 kHz. These measure builder reads only.

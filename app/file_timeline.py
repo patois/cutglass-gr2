@@ -126,26 +126,40 @@ class FileTimeline:
         target=self.positions[identity_index]
         offset=max(0,min(self.tracks[target].frames-1,position-start))
         return target,self.initial_position(target,offset)
-    def _check_repeat(self,decoder):
+    @staticmethod
+    def _check_files(decoder,tracks,current):
+        # A stat on removable media can outlive the request that started it.
+        # Stop before touching the next path or reusing the completed range.
         cancelled=getattr(decoder,'cancelled',None)
-        if cancelled is not None and cancelled.is_set():raise DecodeCancelled('File loading cancelled')
-        for track in self.unit.tracks:
-            if identity(track.path)!=track.fingerprint:raise DecodeError('Audio file changed; reload the playlist')
-    def check_retained(self,decoder,first,end):
+        def check():
+            if (cancelled is not None and cancelled.is_set()) or (current and not current()):
+                raise DecodeCancelled('File loading cancelled')
+        check()
+        for track in tracks:
+            fingerprint=identity(track.path)
+            check()
+            if fingerprint!=track.fingerprint:raise DecodeError('Audio file changed; reload the playlist')
+    def _check_repeat(self,decoder,current=None):
+        self._check_files(decoder,self.unit.tracks,current)
+    def check_retained(self,decoder,first,end,current=None):
         """Validate just the files a normal decode of this window would read."""
         if end-first>=self.logical_frames:
-            self._check_repeat(decoder)
+            self._check_repeat(decoder,current)
             return
-        while first<end:
-            if decoder.cancelled.is_set():raise DecodeCancelled('File loading cancelled')
-            index,_,first,_=self.instance(first)
-            track=self.tracks[index]
-            if identity(track.path)!=track.fingerprint:raise DecodeError('Audio file changed; reload the playlist')
-    def _memo(self,decoder):
-        self._check_repeat(decoder)
+        def covered(position):
+            while position<end:
+                index,_,position,_=self.instance(position)
+                yield self.tracks[index]
+        self._check_files(decoder,covered(first),current)
+    def _memo(self,decoder,current=None):
+        self._check_repeat(decoder,current)
         memo=getattr(decoder,'_cutglass_repeat_unit',None)
         if memo is None or memo[0] is not self:
-            memo=(self,self.unit.read(decoder,0,self.unit.frames));decoder._cutglass_repeat_unit=memo
+            samples=self.unit.read(decoder,0,self.unit.frames,current=current)
+            # Later tracks may have taken long enough for an earlier file to change.
+            self._check_repeat(decoder,current)
+            memo=(self,samples)
+            decoder._cutglass_repeat_unit=memo
         return memo[1]
     def fill_repeat(self,decoder,start,program,workspace,current):
         """Fill a worker stereo buffer spanning at least one full period."""
@@ -157,7 +171,7 @@ class FileTimeline:
         # Only samples decoded into program itself may rotate in place.
         # The memo must retain phase zero even for tiny final refills.
         in_place=length>MEMO_FRAMES and filled>len(workspace)
-        if length<=MEMO_FRAMES:source=memoryview(self._memo(decoder))
+        if length<=MEMO_FRAMES:source=memoryview(self._memo(decoder,current))
         else:
             # Groove encoding starts only after the raw window is complete.
             # Decode each track once. Longer periods fit only in the program.
@@ -165,7 +179,7 @@ class FileTimeline:
             for offset,track in zip(self.unit.starts,self.unit.tracks):
                 if current and not current():raise DecodeCancelled('File loading cancelled')
                 decoder.read(track,0,track.frames,into=source[2*offset:2*(offset+track.frames)])
-            self._check_repeat(decoder)
+            self._check_repeat(decoder,current)
         if in_place:
             # Rotate in place. Save the smaller side before the overlapping
             # move. Half a full refill always fits in the groove workspace.

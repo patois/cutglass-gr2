@@ -269,7 +269,7 @@ class RefillBuffers:
             self.workspace=memoryview(self.groove).cast('B').cast('f')
             self.program=memoryview(storage)[:self.frames*8].cast('f')
         if self.repeated:
-            playlist.check_retained(decoder,first,end)
+            playlist.check_retained(decoder,first,end,current)
             source.repeat_read(status.epoch,unit,origin,self.program,current)
             return self.program
         if playlist.repeat!='OFF' and frames>=playlist.logical_frames:
@@ -290,7 +290,7 @@ class RefillBuffers:
                 cursor=following
                 index,start,stop,_=playlist.instance(cursor)
             # Earlier files can change while a later decoder is running.
-            playlist.check_retained(decoder,first,end)
+            playlist.check_retained(decoder,first,end,current)
             return self.program
         track=playlist.tracks[index]
         offset=first-start
