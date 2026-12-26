@@ -2,13 +2,14 @@
 # Adapted from dragonfly-reverb-gr2 integration; see tools/provenance.json.
 """Checksummed standalone app bundles; preserve user data across installation."""
 import argparse
+from contextlib import contextmanager, nullcontext
 import hashlib
 import gzip
 import io
 import json
 import os
 from pathlib import Path, PurePosixPath
-import shutil
+import stat
 import tarfile
 import tempfile
 
@@ -64,7 +65,7 @@ def pack(source,output):
     return identity
 
 
-def inspect(archive):
+def inspect(archive,stage_member=None):
     # Sequential reads also work with streaming gzip: never seek backwards for
     # each manifest entry, which repeatedly decompresses large sample packs.
     seen=set();total=0;hashes={};metadata={};executables=set();requires_studio=False
@@ -79,11 +80,13 @@ def inspect(archive):
         small=member.name in ('bundle.json','entry/gr2-app.json','licensing.json','shared_vinyl.py')
         if small and member.size>16*1024**2:raise ValueError('Oversized bundle metadata')
         sha=hashlib.sha256();parts=[]
-        with archive.extractfile(member) as stream:
+        target=stage_member(member) if stage_member else nullcontext()
+        with archive.extractfile(member) as stream, target as output:
             while True:
                 block=stream.read(1024*1024)
                 if not block:break
                 sha.update(block)
+                if output is not None:output.write(block)
                 if small:parts.append(block)
         hashes[member.name]=sha.hexdigest()
         if member.name=='shared_vinyl.py':requires_studio=b'saver_studio' in b''.join(parts)
@@ -155,6 +158,59 @@ def verify(path):
     with tarfile.open(path,'r:*') as archive:return inspect(archive)
 
 
+def current_assets(prefix):
+    try:
+        target=os.readlink(prefix/'current')
+    except OSError:
+        return None
+    identity=target.removeprefix('releases/')
+    if (target!='releases/'+identity or len(identity)!=64 or
+            any(c not in '0123456789abcdef' for c in identity)):
+        return None
+    return prefix/target
+
+
+def reuse_asset(source,destination,size,expected):
+    # Never open a shared file for writing or change its permissions. Check
+    # the actual staged inode before accepting a link from an older release.
+    try:
+        if source.resolve(strict=True)!=source:return False
+        info=source.lstat()
+        if (not stat.S_ISREG(info.st_mode) or stat.S_IMODE(info.st_mode)!=0o444
+                or info.st_uid!=os.geteuid() or info.st_size!=size):
+            return False
+        os.link(source,destination,follow_symlinks=False)
+    except (OSError,RuntimeError,NotImplementedError):
+        return False
+    try:
+        if (os.path.samestat(info,destination.lstat()) and
+                digest(destination.read_bytes())==expected):
+            return True
+    except OSError:
+        pass
+    destination.unlink()
+    return False
+
+
+@contextmanager
+def stage_file(stage,previous,files,member):
+    path=stage/member.name
+    path.parent.mkdir(parents=True,exist_ok=True)
+    mode=member.mode&0o755
+    parts=PurePosixPath(member.name).parts
+    asset=(member.name=='tempo-model.onnx' or
+           (len(parts)==2 and parts[0] in ('theme-art','saver-art','startup-cache')
+            and parts[1].endswith(('.argb.z','.bin.z'))))
+    if asset and mode==0o644:
+        mode=0o444
+        if previous and reuse_asset(previous/member.name,path,member.size,files.get(member.name)):
+            yield None
+            return
+    with path.open('xb') as output:
+        yield output
+    path.chmod(mode)
+
+
 def install(bundle,prefix):
     manifest=verify(bundle)
     if prefix.is_symlink():raise ValueError('Symlink installation root')
@@ -185,11 +241,12 @@ def install(bundle,prefix):
     if not release.exists():
         with tempfile.TemporaryDirectory(prefix='.install-',dir=prefix/'releases') as name:
             stage=Path(name)
+            assets=current_assets(prefix)
             with tarfile.open(bundle,'r:*') as archive:
-                inspect(archive)
-                for member in archive.getmembers():
-                    path=stage/member.name;path.parent.mkdir(parents=True,exist_ok=True)
-                    path.write_bytes(archive.extractfile(member).read());path.chmod(member.mode&0o755)
+                # Stage while rechecking every archive byte, including linked
+                # assets. Only publish the bundle selected by the first pass.
+                if inspect(archive,lambda m:stage_file(stage,assets,manifest['files'],m))!=manifest:
+                    raise ValueError('Bundle changed during installation')
             stage.chmod(0o755)
             stage.rename(release)
     for path in ('userdata','userdata/home','userdata/logs'):(prefix/path).mkdir(exist_ok=True)

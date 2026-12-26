@@ -122,6 +122,65 @@ class Tests(unittest.TestCase):
             (src/'tap_tempo.py').write_text('fixture')
             with self.assertRaisesRegex(ValueError,'tap-tempo'):bundle.pack(src,root/'app.tar.gz')
             (src/'tempo_ui.py').write_text('fixture');bundle.pack(src,root/'app.tar.gz');bundle.verify(root/'app.tar.gz')
+    def test_updates_share_only_matching_read_only_assets(self):
+        with tempfile.TemporaryDirectory() as name:
+            root=Path(name);src=root/'src';self.source(src)
+            archive=root/'app.tar.gz';prefix=root/'install'
+            assets=['theme-art/a.argb.z','saver-art/a.argb.z','startup-cache/b.bin.z','tempo-model.onnx']
+            for item in assets+['theme-art/other.py','theme-art/c.argb.z']:
+                path=src/item;path.parent.mkdir(exist_ok=True);path.write_bytes(b'old')
+            bundle.pack(src,archive);old=bundle.install(archive,prefix)
+            (src/'theme-art/c.argb.z').write_bytes(b'new')
+            bundle.pack(src,archive);new=bundle.install(archive,prefix)
+            for item in assets:
+                self.assertEqual((new/item).stat().st_mode&0o777,0o444)
+                self.assertTrue((old/item).samefile(new/item))
+                (old/item).unlink()
+                self.assertEqual((new/item).read_bytes(),b'old')
+            for item in ('theme-art/other.py','theme-art/c.argb.z','cutglass.py','entry/launch.sh'):
+                self.assertFalse((old/item).samefile(new/item))
+            self.assertEqual((old/'theme-art/c.argb.z').read_bytes(),b'old')
+            self.assertEqual((new/'theme-art/c.argb.z').read_bytes(),b'new')
+
+    def test_asset_link_fallbacks_never_repair_previous_release_in_place(self):
+        for case in ('writable','damaged','symlink','parent','external','unsupported'):
+            with self.subTest(case=case),tempfile.TemporaryDirectory() as name:
+                root=Path(name);src=root/'src';self.source(src)
+                archive=root/'app.tar.gz';prefix=root/'install'
+                item='theme-art/a.argb.z'
+                (src/item).parent.mkdir();(src/item).write_bytes(b'art')
+                bundle.pack(src,archive);old=bundle.install(archive,prefix)
+                path=old/item
+                if case=='writable':path.chmod(0o644)
+                if case=='damaged':
+                    path.chmod(0o644);path.write_bytes(b'bad');path.chmod(0o444)
+                if case in ('symlink','parent'):
+                    target=path if case=='symlink' else path.parent
+                    target.rename(root/'outside');target.symlink_to(root/'outside')
+                if case=='external':
+                    (prefix/'current').unlink();(prefix/'current').symlink_to(old)
+                (src/'cutglass.py').write_text('v2');bundle.pack(src,archive)
+                with patch('bundle.os.link',side_effect=OSError('unsupported') if case=='unsupported' else bundle.os.link) as link:
+                    new=bundle.install(archive,prefix)
+                    self.assertEqual(link.call_count,int(case in ('damaged','unsupported')))
+                self.assertFalse(path.samefile(new/item))
+                self.assertEqual((new/item).read_bytes(),b'art')
+                self.assertEqual(path.read_bytes(),b'bad' if case=='damaged' else b'art')
+                self.assertEqual(path.stat().st_mode&0o777,0o644 if case=='writable' else 0o444)
+
+    def test_archive_replaced_after_verification_cannot_publish(self):
+        with tempfile.TemporaryDirectory() as name:
+            root=Path(name);src=root/'src';self.source(src)
+            archive=root/'app.tar.gz';prefix=root/'install'
+            bundle.pack(src,archive);old=bundle.install(archive,prefix)
+            (src/'cutglass.py').write_text('v2');bundle.pack(src,archive)
+            verified=bundle.verify(archive)
+            (src/'cutglass.py').write_text('v3');bundle.pack(src,archive)
+            with patch('bundle.verify',return_value=verified),self.assertRaisesRegex(ValueError,'changed'):
+                bundle.install(archive,prefix)
+            self.assertEqual((prefix/'current').resolve(),old)
+            self.assertEqual(list((prefix/'releases').resolve().iterdir()),[old])
+
     def test_update_preserves_loop_and_custom_settings(self):
         with tempfile.TemporaryDirectory() as name:
             t=Path(name);src=t/'src';self.source(src);archive=t/'app.tar.gz';prefix=t/'install'

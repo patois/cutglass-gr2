@@ -130,6 +130,16 @@ sudo python3 install.py install cutglass-gr2.tar.gz /media/internal/apps/cutglas
 
 The installer verifies every member, rejects unsafe archives and unmarked existing installations, installs an immutable versioned runtime, and switches `current` atomically. It preserves `data`, `userdata` and customized launcher settings. The canonical app ID is `cutglass-gr2`. No system package installation is needed on the GR-2. Keep the staging `tools/bundle.py` in a `tools` subdirectory next to install.py.
 
+New installs mark compressed artwork, graphics caches and the tempo model
+read-only. An update can hard-link these files from the active release when
+the path, owner, permissions, size and SHA-256 match. Older writable files,
+changed content and filesystems without hard links get independent copies.
+The first update from a writable release therefore needs space for a full
+installation. Allow room for the archive and a complete runtime when staging.
+Keep installed releases intact. A privileged in-place edit to a shared file
+would affect every release using it. Build a new bundle to change assets.
+The installer leaves previous release directories in place.
+
 Input names default to `hw:audioinjectorpi` for analog and `plughw:UAC2Gadget` for USB. Supported custom ALSA routes can be supplied with `GR2_ANALOG_CAPTURE_DEVICE` and `GR2_USB_CAPTURE_DEVICE`; output always uses `default` to retain the launcher volume path. Cutglass uses the compatible encoder API selected by `GR2_ENCODER_RESPONSE_PATH` and includes its complete MIT fallback.
 
 ## Launcher compatibility

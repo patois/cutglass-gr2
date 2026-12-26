@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Reuse verified read-only assets across installations — 2026-12-26
+
+**Implemented and validated in software.** Stage during the second verification pass and reuse unchanged read-only graphics and model files from the active release. Writable installations require a full copy on their first update. [Storage checks](VALIDATION.md#reuse-verified-read-only-assets-across-installations). Check the first install and a subsequent update on the physical GR-2. No installed versions removed.
+
 ## Physical playback and BPM worker checks on 7df6749 — 2026-12-26
 
 **Installed and partially validated on the physical GR-2.** No intervals above 20 ms in the first 3,840 frames, compared with eight early outliers on d8ab65b. Cache workers settled about five seconds later. Both motors averaged 59.943 FPS with one interval above 20 ms in 14,461. No output xruns, recoveries or clips. Playback restored and diagnostics off. [Results](VALIDATION.md#physical-playback-and-bpm-worker-checks-on-7df6749). A small physical inference timing difference needs more samples. Repeat startup observations. Physical listening, touch feel, fader wake, USB cue and end-to-end BPM time remain open.

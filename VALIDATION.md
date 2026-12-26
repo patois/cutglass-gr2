@@ -30,6 +30,10 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Reuse verified read-only assets across installations
+
+2026-12-26, ARM64 macOS host. All 1,185 tests passed. The 21 bundle tests also passed on Debian 12 ARM64. In fresh temporary installations of d8ab65b followed by 7df6749, verified all manifest payload hashes for both versions. The second release shared 400 of 514 files (77,260,341 bytes) and additional allocated file blocks fell from 104,861,696 to 26,783,744 bytes, excluding directory overhead. Covered writable, altered, redirected and unsupported link fallback, release independence after unlink and rejection of an archive replaced between passes. Privileged in-place changes to a shared inode would affect all linked copies. Keep releases immutable. Physical storage savings unmeasured.
+
 ## Physical playback and BPM worker checks on 7df6749
 
 2026-12-26, ARM64 macOS host. Debian 12 ARM64 passed 1,182 tests and the required native checks. Rebuilt the C++ tempo worker from the committed source using verified pinned headers and unchanged source-built runtime and model. Worker matched the separately tested executable. Package identity e6752d6c95b75db75b898b47133569f163b1c3beeae5a11e2f9c09c470752d72. Verified 513 installed files and unchanged hashes of 16 protected files and launcher metadata at installation.
