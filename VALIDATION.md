@@ -30,6 +30,14 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Physical playback and Files on 71b1b38
+
+2026-12-26, ARM64 macOS host. Debian 12 ARM64 source build passed 1,165 tests and the native build checks. Package SHA-256 30b0cf1f5868bc3bbe02ac7d43dcd81cdbceebdd5767f639fdfc37c45cc9547b. Physical GR-2 verified all 513 files against c4eead149893fea4ef508077cdce7ca0d85f450637f603a23ccf15d172ca772e. Sixteen protected files and launcher metadata unchanged across installation.
+
+Saved EMBER FULL combined view with VERTICAL LEFT. First 238 intervals had four over 20 ms, followed by 13 in 3,597 over 60.06 s, peak 27.23 ms. Same combined count as e8aa4bb. Nine occurred in the first second after the initial sample. Three trace events included one long presentation and two with work on both file and display threads. No causal attribution. Cache workers reached 87 and 88 jobs by 30 s. Next 90.14 s averaged 59.943 FPS with two over 20 ms, peak 21.24 ms.
+
+Launcher protocol on the instrument. Both motors for 240.26 s gave 14,402 intervals, five over 20 ms, none over 33 ms. Mean audio CPU about 857 µs per block. Six Files cycles gave 719 intervals, two over 20 ms. Four simultaneous scratch runs of about 24 s each averaged 59.943 FPS with 3, 5, 2 and 1 over 20 ms, worst 22.08 ms. Focus changes gave 961 intervals with none over 20 ms. Signed restart and eight reversal checks passed. Screen samples matched three hold labels, tap feedback, all 280 first-row stripe pixels and the parent hint. No output xruns, recoveries or clips. Restored automatic tempo, zoom compensation and left motor only. Removed diagnostic request, confirmed reports stopped and screenshot signal ignored while the playback pointer advanced. No listening or hands-on judgment.
+
 ## Give tight frames room between optional file reads
 
 2026-12-26, ARM64 macOS host. 1,165 host tests passed. Debian 12 ARM64 passed 180 focused tests, format and decoder checks, native file engine, cache, scratch boundary, routing, publication, pipeline, prefetch, queue and replacement fixtures. The new regression checks each pressure source, threshold equality, repeated deferral, expiry and independence from the tempo file cooldown. Stationary and moving fixtures filled both directions in three and four jobs respectively. No instrument gain inferred.

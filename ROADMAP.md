@@ -8,25 +8,29 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Physical playback and Files on 71b1b38 — 2026-12-26
+
+**Installed and partially validated on the physical GR-2.** Both motors averaged 59.943 FPS over 240.26 s. Five intervals exceeded 20 ms, peak 21.91 ms. Four dual scratch runs had eleven over 20 ms. No output xruns, recoveries or clips through testing. Six Files cycles passed, with the focus stripe and hint verified separately. Playback restored and diagnostics off. [Results](VALIDATION.md#physical-playback-and-files-on-71b1b38). No demonstrated startup improvement. Investigate stalls during the first five seconds. Hands-on control, listening and scratch feel remain open.
+
 ## Give tight frames room between optional file reads — 2026-12-26
 
-**Implemented and validated in software.** Optional file reads now pause for 50 ms when a frame interval exceeds 20 ms, work before presentation exceeds 15 ms, or the xrun count changes. The existing 250 ms contact pause and immediate directional refills inside eight seconds remain. [Checks](VALIDATION.md#give-tight-frames-room-between-optional-file-reads). Compare early frame tails and refill progress against e8aa4bb on the GR-2. Sustained pressure can slow speculative fills.
+**Implemented and validated in software.** Optional file reads now pause for 50 ms when a frame interval exceeds 20 ms, work before presentation exceeds 15 ms, or the xrun count changes. The existing 250 ms contact pause and immediate directional refills inside eight seconds remain. [Checks](VALIDATION.md#give-tight-frames-room-between-optional-file-reads). Installed in 71b1b38. Startup still had 17 intervals over 20 ms. Sustained pressure can slow speculative fills.
 
 ## Clearer Operator focus and hints in Files — 2026-12-26
 
-**Implemented and validated in software.** A stripe marks the focused row. Larger hints explain the next Operator push, including selection number, playlist replacement or append, and bookmark removal. The illustrated manual and control reference cover these actions. Mappings are unchanged. Physical checks remain pending on the next grouped build. Installed e8aa4bb is unchanged.
+**Implemented and validated in software.** A stripe marks the focused row. Larger hints explain the next Operator push, including selection number, playlist replacement or append, and bookmark removal. The illustrated manual and control reference cover these actions. Mappings are unchanged. Physical pixels and transitions checked on 71b1b38. Owner legibility review remains open.
 
 ## Keep repeat buffer writes outside the audio lock — 2026-12-26
 
-**Implemented and validated in software.** Repeat reads now use the same 512-frame temporary buffer as tempo reads. A new destination can fault in its own pages after unlocking. Each cell still checks source identity and retained bounds. [Tests and timing](VALIDATION.md#keep-repeat-buffer-writes-outside-the-audio-lock) show shorter lock holds at the cost of a small increase in total copy time. Pending grouped deployment after e8aa4bb.
+**Implemented and validated in software.** Repeat reads now use the same 512-frame temporary buffer as tempo reads. A new destination can fault in its own pages after unlocking. Each cell still checks source identity and retained bounds. [Tests and timing](VALIDATION.md#keep-repeat-buffer-writes-outside-the-audio-lock) show shorter lock holds at the cost of a small increase in total copy time. Installed and exercised on 71b1b38.
 
 ## Reduce repeated work on fader input — 2026-12-26
 
-**Implemented and validated in software.** Fader packets check guide inspection once. Volume-only packets skip fader processing. The saver and upgrade review still see every packet. No assignment, pickup or menu change. [Tests and measurements](VALIDATION.md#reduce-repeated-work-on-fader-input). Include this in a later grouped update. Physical timing and slow-fader feel remain open on the installed e8aa4bb.
+**Implemented and validated in software.** Fader packets check guide inspection once. Volume-only packets skip fader processing. The saver and upgrade review still see every packet. No assignment, pickup or menu change. [Tests and measurements](VALIDATION.md#reduce-repeated-work-on-fader-input). Installed on 71b1b38. Physical slow-fader feel remains open.
 
 ## Physical reversal checks and playback on e8aa4bb — 2026-12-26
 
-**Installed and partially validated on the physical GR-2.** Short-loop encoding, tempo input and the scratch release fix are installed. All eight scripted reversals passed in both directions. Both motors averaged 59.943 FPS over 240.29 seconds, two intervals above 20 ms, peak 20.77 ms. Four dual scratch runs had five above 20 ms. No output xruns, recoveries or clips. Zoom compensation restored, diagnostics off, playback advancing. [Results](VALIDATION.md#physical-reversal-checks-and-playback-on-e8aa4bb). Early cache work still coincides with slower frames. Investigate without delaying urgent refills. Uncached BPM latency, hands-on feel and listening remain open.
+**Superseded by 71b1b38.** Short-loop encoding, tempo input and the scratch release fix are installed. All eight scripted reversals passed in both directions. Both motors averaged 59.943 FPS over 240.29 seconds, two intervals above 20 ms, peak 20.77 ms. Four dual scratch runs had five above 20 ms. No output xruns, recoveries or clips. Zoom compensation restored, diagnostics off, playback advancing. [Results](VALIDATION.md#physical-reversal-checks-and-playback-on-e8aa4bb). Early cache work still coincides with slower frames. Investigate without delaying urgent refills. Uncached BPM latency, hands-on feel and listening remain open.
 
 ## Keep lift spikes separate from an earlier spin — 2026-12-26
 
