@@ -5,6 +5,7 @@
  * FFT or period search is added to capture, reconstruction or output callbacks.
  * 2048 source samples, Hann window, 480-sample hop, stereo power before flux.
  * Whitening is an explicit analysis option for benchmarks, off by default. */
+#include "pcm_finite.h"
 #define TEMPO_FFT 2048
 typedef struct {
  /* One private FFT plan per worker. Consecutive stages use 1, 2, ...
@@ -146,13 +147,32 @@ static void spectral_hop(SpectralTempo *s){
 static int spectral_push(SpectralTempo *s,const float *pcm,int frames){
  if(!pcm || frames<0 || frames>48000*16)return 0;
  /* Reject a corrupt chunk atomically, without poisoning future history. */
- for(int i=0;i<frames*2;i++)if(!isfinite(pcm[i]))return 0;
- for(int i=0;i<frames;i++){
-  int slot=s->frames%TEMPO_FFT;
-  if(s->model_pcm){int at=(int)(s->frames%(48000*16));s->model_pcm[2*at]=pcm[2*i];s->model_pcm[2*at+1]=pcm[2*i+1];}
-  s->pcm[0][slot]=pcm[2*i];s->pcm[1][slot]=pcm[2*i+1];s->frames++;
-  beat_sample(&s->energy,pcm[2*i],pcm[2*i+1]);
-  if(++s->hop==BEAT_HOP){s->hop=0;spectral_hop(s);}
+ if(!pcm_samples_finite(pcm,frames*2))return 0;
+ /* Keep each transfer within one FFT hop and both circular buffers.
+  * Only the final sample of a hop needs the complete stereo history. */
+ while(frames){
+  int slot=s->frames%TEMPO_FFT,n=BEAT_HOP-s->hop;
+  if(n>frames)n=frames;
+  if(n>TEMPO_FFT-slot)n=TEMPO_FFT-slot;
+  if(s->model_pcm){
+   int at=(int)(s->frames%(48000*16));
+   if(n>48000*16-at)n=48000*16-at;
+   memcpy(s->model_pcm+2*at,pcm,2*n*sizeof(float));
+  }
+  int i=0;
+#if defined(__aarch64__)
+  for(;i<=n-4;i+=4){
+   float32x4x2_t pair=vld2q_f32(pcm+2*i);
+   vst1q_f32(s->pcm[0]+slot+i,pair.val[0]);
+   vst1q_f32(s->pcm[1]+slot+i,pair.val[1]);
+  }
+#endif
+  for(;i<n;i++){
+   s->pcm[0][slot+i]=pcm[2*i];s->pcm[1][slot+i]=pcm[2*i+1];
+  }
+  for(int j=0;j<n;j++)beat_sample(&s->energy,pcm[2*j],pcm[2*j+1]);
+  pcm+=2*n;frames-=n;s->frames+=n;s->hop+=n;
+  if(s->hop==BEAT_HOP){s->hop=0;spectral_hop(s);}
  }
  return 1;
 }

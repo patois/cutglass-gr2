@@ -10,9 +10,7 @@
 #include <string.h>
 #include <math.h>
 #include <limits.h>
-#if defined(__aarch64__)
-#include <arm_neon.h>
-#endif
+#include "pcm_finite.h"
 typedef struct {
  float *raw,*groove;
  int capacity;
@@ -52,32 +50,9 @@ static inline int file_cache_track(const FileCache *c,double position,double *lo
 static inline int file_cache_contains(const FileCache *c,uint64_t first,uint64_t count){
  return c->epoch && first>=c->first && first<=c->end && count<=c->end-first;
 }
-/* Inspect only worker-owned data. Remove the sign bit before reducing
- * the largest binary32 magnitude, so NaNs cannot disappear in a float max. */
-static inline int file_samples_finite(const float *data,int samples){
- if(samples<0 || (!data && samples))return 0;
- int i=0;
-#if defined(__aarch64__)
- uint32x4_t largest=vdupq_n_u32(0),second=largest;
- for(;i<=samples-8;i+=8){
-  uint32x4_t a=vreinterpretq_u32_f32(vld1q_f32(data+i));
-  uint32x4_t b=vreinterpretq_u32_f32(vld1q_f32(data+i+4));
-  largest=vmaxq_u32(largest,vshlq_n_u32(a,1));
-  second=vmaxq_u32(second,vshlq_n_u32(b,1));
- }
- largest=vmaxq_u32(largest,second);
- if(i<=samples-4){
-  uint32x4_t bits=vreinterpretq_u32_f32(vld1q_f32(data+i));
-  largest=vmaxq_u32(largest,vshlq_n_u32(bits,1));i+=4;
- }
- if(vmaxvq_u32(largest)>=UINT32_C(0xff000000))return 0;
-#endif
- for(;i<samples;i++)if(!isfinite(data[i]))return 0;
- return 1;
-}
 static inline int file_block_finite(int frames,const float *raw,const float *groove){
  return frames>0 && frames<=INT_MAX/2 && raw && groove &&
-        file_samples_finite(raw,frames*2) && file_samples_finite(groove,frames*2);
+        pcm_samples_finite(raw,frames*2) && pcm_samples_finite(groove,frames*2);
 }
 /* Buffers remain immutable from validation until this copy returns.
  * All checks of the active ring itself stay under the engine lock. */

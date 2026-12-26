@@ -36,3 +36,16 @@ int test_lags(const double *signal,int count,int limit){
  }
  return -1;
 }
+
+/* Original frame-by-frame ingestion for exact hop and wrap comparisons. */
+int test_push_scalar(SpectralTempo *s,const float *pcm,int frames){
+ if(!pcm || frames<0 || frames>48000*16)return 0;
+ for(int i=0;i<frames*2;i++)if(!isfinite(pcm[i]))return 0;
+ for(int i=0;i<frames;i++){
+  int slot=s->frames%TEMPO_FFT;
+  s->pcm[0][slot]=pcm[2*i];s->pcm[1][slot]=pcm[2*i+1];s->frames++;
+  beat_sample(&s->energy,pcm[2*i],pcm[2*i+1]);
+  if(++s->hop==BEAT_HOP){s->hop=0;spectral_hop(s);}
+ }
+ return 1;
+}

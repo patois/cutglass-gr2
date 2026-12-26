@@ -30,6 +30,12 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Block transfers for stereo tempo analysis
+
+2026-12-26, ARM64 macOS host. 1,158 tests passed. Debian 12 ARM64 passed 184 focused tests, file engine and file cache. The new scalar comparison checks complete native history after fourteen chunk sizes, with and without whitening. A separate regression rejects NaN and both infinities in every lane of six sizes without advancing a pending feature tick. Existing model snapshot, wrap, reset and tempo fixture checks passed.
+
+Debian ARM64 isolated comparison against 014619c with the model ring enabled. Twenty-four alternating pairs after two warmup pairs per case. For eight seconds of antiphase stereo, median thread CPU ms fell from 27.869 to 25.606 in one push, 27.174 to 25.947 in 24,000-frame pushes and 32.744 to 31.222 in 128-frame pushes. Mono medians fell from 20.091 to 18.600, 19.966 to 18.715 and 23.133 to 21.278. Silence also improved. Final candidates, summaries and chronological 16-second PCM snapshots matched byte for byte. Isolated validation changes had mixed timing. The committed combination includes block transfers. No decoder, inference, capture locks or instrument timing in these benchmarks.
+
 ## Reuse verified cycles inside short loop refills
 
 2026-12-26, ARM64 macOS host. 1,156 host tests and manual generation passed. Debian 12 ARM64 passed 178 focused tests, file engine with and without address and undefined behavior sanitizers, cache, scratch boundary, routing, publication, pipeline, prefetch, queue and replacement checks. Reuse occurred in 18 of 20 synthetic periodic windows. The scalar single-sample tails stayed on the full path. Exact bytes matched, including changed final samples, mismatched initial filter history after an impulse and twelve decode phases spanning both sides of the short-clip memo limit. Nonfinite input failed.

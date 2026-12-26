@@ -64,6 +64,7 @@
     "app/motion.py",
     "app/multi_grip.py",
     "app/palette.py",
+    "app/pcm_finite.h",
     "app/peak_guard.h",
     "app/performance_batch.py",
     "app/phono.h",

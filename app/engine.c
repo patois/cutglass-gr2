@@ -1156,7 +1156,7 @@ int deck_file_read_pcm16(int fd,float *out,int frames){
  return 1;
 }
 int deck_file_samples_finite(const float *raw,int samples){
- return samples<=RATE*20 && file_samples_finite(raw,samples);
+ return samples<=RATE*20 && pcm_samples_finite(raw,samples);
 }
 static int file_encode_program(const float *raw,int frames,float *groove,int skip,int unit,int *copied){
  if(!raw || !groove || frames<=PHONO_CAPTURE_LAG || frames>RATE*10 || skip<0 || skip>=frames-PHONO_CAPTURE_LAG || !deck_file_samples_finite(raw,frames*2))return 0;

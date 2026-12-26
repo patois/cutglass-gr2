@@ -275,6 +275,39 @@ class Tests(unittest.TestCase):
             with self.assertRaises(MemoryError):Analyzer(lib)
         lib.deck_tempo_close.assert_called_once_with(lib.deck_tempo_open.return_value)
 
+    def test_block_transfers_match_scalar_history_at_unaligned_hops_and_wraps(self):
+        same=self.lib.test_same_spectral_state
+        same.argtypes=[C.c_void_p,C.c_void_p]
+        push=self.lib.test_push_scalar
+        push.argtypes=[C.c_void_p,C.c_void_p,C.c_int]
+        for whiten in (False,True):
+            with Analyzer(self.lib,whiten=whiten) as block,Analyzer(self.lib,whiten=whiten) as scalar:
+                for n in (1,2,3,7,466,1,479,480,481,2047,2048,2049,7919,23999):
+                    samples=array('f',((i%193-96)/101 for i in range(2*n)))
+                    block.push(samples)
+                    self.assertTrue(push(scalar.handle,(C.c_float*len(samples)).from_buffer(samples),n))
+                    self.assertTrue(same(block.handle,scalar.handle),(whiten,n))
+
+    def test_nonfinite_samples_cannot_partially_advance_a_tempo_window(self):
+        same=self.lib.test_same_spectral_state
+        same.argtypes=[C.c_void_p,C.c_void_p]
+        with Analyzer(self.lib) as actual,Analyzer(self.lib) as expected:
+            # One valid frame would complete the next feature tick.
+            before=array('f',[.375,-.125])*479
+            for analyzer in (actual,expected):analyzer.push(before)
+            for frames in (1,3,7,8,11,17):
+                samples=array('f',[.375,-.125])*frames
+                for index in range(len(samples)):
+                    value=samples[index]
+                    for bad in (math.inf,-math.inf,math.nan):
+                        samples[index]=bad
+                        with self.assertRaises(ValueError):actual.push(samples)
+                    samples[index]=value
+            self.assertEqual(actual.frames,479)
+            self.assertTrue(same(actual.handle,expected.handle))
+            for analyzer in (actual,expected):analyzer.push(samples)
+            self.assertTrue(same(actual.handle,expected.handle))
+
     def test_optional_model_snapshot_is_source_ordered_bounded_and_reset_safe(self):
         frames=48000*16;lib=self.lib
         lib.test_capture_open.restype=C.c_void_p

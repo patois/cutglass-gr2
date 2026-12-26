@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Block transfers for stereo tempo analysis — 2026-12-26
+
+**Implemented and validated in software.** The tempo worker copies samples up to the next analysis hop or ring boundary, with the same per-sample energy calculation. File and tempo checks share the ARM64 finite-sample validator. [Benchmarks](VALIDATION.md#block-transfers-for-stereo-tempo-analysis) cover decoder and capture block sizes. The time to a usable BPM on hardware is still unmeasured for this revision. Include this with short-loop encoding in the next grouped run. Installed 4d216d5 remains unchanged.
+
 ## Reuse verified cycles inside short loop refills — 2026-12-26
 
 **Implemented and validated in software.** A short repeating FILE window can copy a completed section of the groove after both stereo input and encoder history repeat exactly and all 127 preceding velocity samples belong to the cycle. Preserves ordinary rendering, publication, source validation and buffer ownership. [Tests and timing](VALIDATION.md#reuse-verified-cycles-inside-short-loop-refills) show lower preparation time for short loops. No claim about the duration of the installed tracks or the cause of earlier frame spikes. Pending a later grouped update. The instrument remains on 4d216d5 with diagnostics off.
