@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Stop idle Phones polling without delaying route changes — 2026-12-26
+
+**Implemented and validated in software.** With USB cue off or no usable output, the worker sleeps until the next discovery scan, route edit or shutdown. An attached output reads the current Phones volume before activation and keeps the existing 25 ms polling interval. [Tests and read counts](VALIDATION.md#stop-idle-phones-polling-without-delaying-route-changes). Installed 71b1b38 is unchanged. Check volume and attachment behavior with a physical receiver when available.
+
 ## Pair the last FFT bins and skip a silent channel — 2026-12-26
 
 **Implemented and validated in software.** The tempo worker skips a silent channel only after every sample in the overlapping window is zero. It still averages both channels. ARM64 processes adjacent positive frequencies together in double precision. [Timing and evidence](VALIDATION.md#pair-the-last-fft-bins-and-skip-a-silent-channel). Shorter processing on test samples does not establish faster estimates on the instrument. Physical build 71b1b38 remains installed with diagnostics off.

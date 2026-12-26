@@ -112,12 +112,24 @@ def repair_tonverk(connection,sys_root=Path('/sys')):
 
 class CueControl:
     def __init__(self,audio):
-        self.audio=audio;self.request=('', 'MAIN','FAST');self.snapshot=dict(devices=[],status='OFF',selected='',source='MAIN');self.stopping=threading.Event()
+        self.changed=threading.Event()
+        self.audio=audio;self._request=('', 'MAIN','FAST');self.snapshot=dict(devices=[],status='OFF',selected='',source='MAIN');self.stopping=threading.Event()
         config=os.environ.get('ALSA_CONFIG_PATH');self.volume=Path(config).parent/'state.json' if config else None
         self.thread=threading.Thread(target=self.run,name='cutglass-usb-discovery',daemon=True);self.thread.start()
+    @property
+    def request(self):return self._request
+    @request.setter
+    def request(self,value):
+        if value!=self._request:
+            self._request=value
+            self.changed.set()
     def run(self):
         devices=[];next_scan=0;last=None;attempted=set();repair_error=False
-        while not self.stopping.is_set():
+        while True:
+            # Clear before reading the stop flag and route. A later change
+            # then interrupts either wait, even during USB discovery.
+            self.changed.clear()
+            if self.stopping.is_set():break
             now=time.monotonic()
             if now>=next_scan:devices=discover();next_scan=now+1
             selected,source,profile=self.request;device=next((d for d in devices if d['id']==selected),None)
@@ -130,21 +142,24 @@ class CueControl:
                     except (OSError,ValueError):pass
                     devices=discover();device=next((d for d in devices if d['id']==selected),None)
                 repair_error=bool(device and device.get('repair'))
-            gain=phones_gain(self.volume) if self.volume else 0.
-            config=(PROFILES.index(profile),device['pcm'] if device else '',SOURCES.index(source),gain)
+            pcm=device['pcm'] if device else ''
+            gain=phones_gain(self.volume) if pcm and self.volume else 0.
+            config=(PROFILES.index(profile),pcm,SOURCES.index(source),gain)
             try:
                 if config!=last:
                     self.audio.set_cue_profile(config[0]);self.audio.set_cue(*config[1:]);last=config
                 status=self.audio.cue_status()
                 label='OFF' if not selected else 'DISCONNECTED' if not device else 'DRIVER REPAIR NEEDED' if repair_error else 'OUTPUT ERROR' if status['error'] else 'ACTIVE' if status['active'] else 'CONNECTING'
-                if device and gain==0:label+=' / PHONES MUTED'
+                if pcm and gain==0:label+=' / PHONES MUTED'
                 self.snapshot=dict(devices=devices,status=label,selected=selected,source=source,**status)
             except (OSError,ValueError):self.snapshot=dict(devices=devices,status='OUTPUT ERROR',selected=selected,source=source)
-            self.stopping.wait(.025)
+            # With no output, only discovery or a route edit can bring
+            # Phones back. Read the current volume before enabling a PCM.
+            self.changed.wait(.025 if pcm else max(.025,next_scan-time.monotonic()))
     def sync(self,c,controllers):
         self.request=(c.cue_device,c.cue_source,c.cue_profile)
         snapshot=self.snapshot
         for controller in controllers:controller.cue_devices=snapshot['devices'];controller.cue_status=snapshot['status']
         return snapshot
     def close(self):
-        self.stopping.set();self.thread.join();self.audio.set_cue('',0,0.)
+        self.stopping.set();self.changed.set();self.thread.join();self.audio.set_cue('',0,0.)

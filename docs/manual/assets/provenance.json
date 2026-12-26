@@ -570,7 +570,7 @@
     "app/track_warning.py": "efe1aeff2a00f53c9ecadad083e0936fab508e5d57592ff352fc198cd681abf4",
     "app/trajectory.h": "1306ba6dc9429dae8467be5e80fabdf11aa825b37366569286268a7809c1a595",
     "app/ui_batch.py": "b1020c5ead9b346249bbbe8415e426d7fd956d32fe39834acddf6356a8ed0c9c",
-    "app/usb_cue.py": "700240198ff1ddf5d8eb8f4901ff4c078102db45f1218dd55ce1d2941ddf3d6a",
+    "app/usb_cue.py": "e1d6a93e89569792e4a8471cf3cc1587f76f2eaf3d018837f25d0b3347c30a42",
     "app/view_transition.py": "0e9ba74ee2e4dde14f30255f7e4867b9294e49753a064fc46111228cee40001a",
     "app/vinyl_colors.py": "d1e64913c15133a2a5530887efdfb8d7aa4baad3725cf96728509377224903bd",
     "app/vinyl_config.py": "a129c1045ca633c1bc0dbf2ea39cd52343a59007ce2b05990918933c385111dd",

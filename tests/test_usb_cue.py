@@ -5,6 +5,7 @@ import os
 import sys
 import tempfile
 import time
+import threading
 import unittest
 from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
@@ -58,6 +59,45 @@ class Tests(unittest.TestCase):
         self.assertEqual((c.values['level'],c.source),(trim,source));self.assertEqual(c.encoder_popup[1],'cue_source')
         c.shift=True;actions.clear();c.turn('RIGHT1',1,11);self.assertEqual(actions,[]);self.assertEqual(c.cue_source,'DECK 1')
         c.shift=False;c.turn('TOP5',1,12);self.assertGreater(c.values['level'],trim)
+    def test_idle_cue_waits_for_discovery_and_wakes_on_route_edits(self):
+        class Backend:
+            def __init__(self):self.calls=[];self.polled=threading.Event()
+            def set_cue_profile(self,profile):pass
+            def set_cue(self,*args):self.calls.append(args)
+            def cue_status(self):
+                self.polled.set()
+                return dict(active=bool(self.calls[-1][0]),error=0)
+        audio=Backend()
+        with patch.dict(os.environ,ALSA_CONFIG_PATH='/fixture/alsa.conf'),patch(
+                'usb_cue.discover',return_value=[dict(id='usb',pcm='test')]),patch(
+                'usb_cue.phones_gain',return_value=.25) as gain:
+            cue=CueControl(audio)
+            try:
+                self.assertTrue(audio.polled.wait(.5))
+                audio.polled.clear()
+                for _ in range(10):cue.request=('', 'MAIN','FAST')
+                self.assertFalse(audio.polled.wait(.09))
+                cue.request=('absent','MAIN','FAST')
+                self.assertTrue(audio.polled.wait(.5))
+                gain.assert_not_called()
+                audio.polled.clear()
+                cue.request=('usb','MAIN','FAST')
+                self.assertTrue(audio.polled.wait(.5))
+                self.assertEqual(audio.calls[-1],('test',0,.25))
+                gain.return_value=.5
+                deadline=time.monotonic()+.5
+                while audio.calls[-1][-1]!=.5 and time.monotonic()<deadline:time.sleep(.005)
+                self.assertEqual(audio.calls[-1],('test',0,.5))
+                cue.request=('', 'MAIN','FAST')
+                deadline=time.monotonic()+.5
+                while audio.calls[-1][0] and time.monotonic()<deadline:time.sleep(.005)
+                self.assertEqual(audio.calls[-1],('',0,0.))
+                count=gain.call_count
+                time.sleep(.09)
+                self.assertEqual(gain.call_count,count)
+            finally:cue.close()
+            self.assertFalse(cue.thread.is_alive())
+
     def test_controller_only_opens_discovered_device_and_stops_before_audio_owner(self):
         class Backend:
             def __init__(self):self.calls=[]

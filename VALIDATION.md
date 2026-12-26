@@ -30,6 +30,10 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Stop idle Phones polling without delaying route changes
+
+2026-12-26, ARM64 macOS host. 1,166 host tests passed. Debian 12 ARM64 passed 241 focused tests plus session I/O, core, recovery, USB cue, diagnostics, I/O timing and session pipeline fixtures. Exercised identical settings, route changes during sleep, gain adjustment and shutdown. A simulated gain reader and device list counted calls for 2.5 seconds per route after 120 ms warmup. With cue off or disconnected, gain calls fell from 73 or 77 to zero, native status polls from 73 or 77 to two. Connected gain calls were 75 before and 74 after. Discovery ran twice in every window. These counts establish reduced idle work only. No physical Phones test.
+
 ## Pair the last FFT bins and skip a silent channel
 
 2026-12-26, ARM64 macOS host. 1,165 host tests and 456 focused Debian 12 ARM64 tests passed. The direct spectrum regression now spans 38 overlapping windows covering isolated left and right input, channel transitions, polarity and silence. All 168 synthetic 4–15 second one-shot readings were within 2.5% and all 144 shorter clips withheld a reading. No change to confidence rules or model.
