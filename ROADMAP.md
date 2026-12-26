@@ -8,25 +8,29 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Physical playback and steady scratch releases on d8ab65b — 2026-12-26
+
+**Installed and partially validated on the physical GR-2.** Scripted lifts after three steady 6× steps now release at 6× in both directions. Both motors averaged 59.943 FPS with one interval above 20 ms in 14,402. Two intervals above 20 ms in 5,763 dual scratch frames. No output xruns, recoveries or clips. Playback restored and diagnostics off. [Results](VALIDATION.md#physical-playback-and-steady-scratch-releases-on-d8ab65b). Eight early intervals exceeded 20 ms. Continue investigating startup. Physical fader wake, touch feel, listening, USB cue and uncached BPM latency remain open.
+
 ## Skip platter dots hidden by the split view — 2026-12-26
 
-**Implemented and validated in software.** The active SDL clip now limits moving strobe generation. Both lamp styles retain dot margins at the divider, with a full-width fallback and a cache keyed by clip. [Checks and timing](VALIDATION.md#skip-platter-dots-hidden-by-the-split-view). The saving depends on framing. No full-frame speedup established. Physical 93c7926 predates the change. Compare split view on the next bundled build.
+**Implemented and validated in software.** The active SDL clip now limits moving strobe generation. Both lamp styles retain dot margins at the divider, with a full-width fallback and a cache keyed by clip. [Checks and timing](VALIDATION.md#skip-platter-dots-hidden-by-the-split-view). The saving depends on framing. No full-frame speedup established. Installed in d8ab65b. No measurable difference with saved framing.
 
 ## Hold the mix while the screen rests — 2026-12-26
 
-**Implemented and validated in software.** Small fader movements during sleep cannot change the mix. Waking with the fader re-arms pickup on both decks at the waking position. A repeated report cannot apply the wake jump. Volume-only wake leaves pickup unchanged. Updated [controls](CONTROLS.md#screen-saver-and-brightness), in-app guide, README and illustrated manual. [Checks](VALIDATION.md#hold-the-mix-while-the-screen-rests). Physical 93c7926 predates this fix. Recheck wake, pickup and guide inspection on the instrument.
+**Implemented and validated in software.** Small fader movements during sleep cannot change the mix. Waking with the fader re-arms pickup on both decks at the waking position. A repeated report cannot apply the wake jump. Volume-only wake leaves pickup unchanged. Updated [controls](CONTROLS.md#screen-saver-and-brightness), in-app guide, README and illustrated manual. [Checks](VALIDATION.md#hold-the-mix-while-the-screen-rests). Installed in d8ab65b. Recheck wake, pickup and guide inspection on the instrument.
 
 ## Shorten decoder lead-in on 44.1 kHz PCM16 WAV — 2026-12-26
 
-**Implemented and validated in software.** Mono and stereo WAV seeks at this rate use 100 ms clock-aligned steps, retaining at least 100 ms of resampler history when available. Groove history remains one second. [Tests and timing](VALIDATION.md#shorten-decoder-lead-in-on-441-khz-pcm16-wav). Hardware 93c7926 predates the change. Builder timing does not establish hardware BPM latency.
+**Implemented and validated in software.** Mono and stereo WAV seeks at this rate use 100 ms clock-aligned steps, retaining at least 100 ms of resampler history when available. Groove history remains one second. [Tests and timing](VALIDATION.md#shorten-decoder-lead-in-on-441-khz-pcm16-wav). Installed in d8ab65b. Builder timing does not establish hardware BPM latency.
 
 ## Limit excess release speed after acceleration ends — 2026-12-26
 
-**Implemented and validated in software.** The 0.25× to 6× scripted stroke previously released at 7.628× after three steady intervals. It now releases at 6× in software. Held travel is unchanged. [Method](SCRATCH_ENGINEERING.md#levelling-out-before-lift--2026-12-26) and [checks](VALIDATION.md#limit-excess-release-speed-after-acceleration-ends). Physical 93c7926 still has the old fit. Repeat scripted lifts on the next grouped build and assess feel separately.
+**Implemented and validated in software.** The 0.25× to 6× scripted stroke previously released at 7.628× after three steady intervals. It now releases at 6× in software. Held travel is unchanged. [Method](SCRATCH_ENGINEERING.md#levelling-out-before-lift--2026-12-26) and [checks](VALIDATION.md#limit-excess-release-speed-after-acceleration-ends). Scripted lifts passed on d8ab65b. Assess hands-on feel separately.
 
 ## Physical playback and lift checks on 93c7926 — 2026-12-26
 
-**Installed and partially validated on the physical GR-2.** With both motors running, one of 14,404 frames exceeded 20 ms. Four dual scratch runs had one over 20 ms in 5,766. No output xruns, recoveries or clips. Playback restored and diagnostics off. [Results](VALIDATION.md#physical-playback-and-lift-checks-on-93c7926). Investigate nine early frames over 20 ms and excess fitted release speed after an abrupt acceleration to a plateau. Listening, hands-on feel, USB receiver and uncached BPM latency remain open.
+**Historical physical test, superseded by d8ab65b.** With both motors running, one of 14,404 frames exceeded 20 ms. Four dual scratch runs had one over 20 ms in 5,766. No output xruns, recoveries or clips. Playback restored and diagnostics off. [Results](VALIDATION.md#physical-playback-and-lift-checks-on-93c7926). Investigate nine early frames over 20 ms and excess fitted release speed after an abrupt acceleration to a plateau. Listening, hands-on feel, USB receiver and uncached BPM latency remain open.
 
 ## Stop superseded playlist checks between files — 2026-12-26
 
