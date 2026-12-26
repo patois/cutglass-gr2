@@ -70,7 +70,37 @@ static void stereo_check(void){
  }
  puts("PASS: scalar stereo reference, every filter state, rapid retargets and quiet tails");
 }
+static void rest_check(double mid){
+ DJEQ e,ref;dj_eq_init(&e);
+ float x[258]={0},y[258];
+ assert(dj_eq_at_rest(&e,x,128));
+ assert(!dj_eq_at_rest(&e,x,129));
+ for(int i=0;i<256;i++){
+  x[i]=1e-32f;assert(!dj_eq_at_rest(&e,x,128));x[i]=0;
+ }
+ e.cs[0][2].z2+=1e-28;assert(!dj_eq_at_rest(&e,x,128));
+ dj_eq_init(&e);e.is[0][8].z1+=1e-28;assert(!dj_eq_at_rest(&e,x,128));
+ dj_eq_init(&e);memcpy(&ref,&e,sizeof e);
+ int skipped=0;
+ for(int k=0;k<512;k++){
+  if(k==0 || k==128 || k==256){
+   dj_eq_set(&e,4,k==128);dj_eq_set(&ref,4,k==128);
+   dj_eq_set(&e,1,mid);dj_eq_set(&ref,1,mid);
+   assert(!dj_eq_at_rest(&e,x,128));
+  }
+  int n=k%2?128:93;
+  memset(x,0,sizeof x);
+  if(k==12 || k==158 || k==500)x[2*n-1]=.5f;
+  memcpy(y,x,sizeof x);
+  skipped+=dj_eq_at_rest(&e,x,n);
+  dj_eq_process(&e,x,n);dj_eq_filter_block(&ref,y,n);
+  assert(!memcmp(x,y,sizeof x) && !memcmp(&e,&ref,sizeof e));
+ }
+ if(mid==0)assert(skipped>100);
+ printf("PASS: %d settled blocks skipped with identical stereo samples, tails and ramp states\n",skipped);
+}
 int main(void){
+ rest_check(0);rest_check(-.72);
  stereo_check();
  for(int kind=0;kind<2;kind++)for(int hz=40;hz<=20000;hz*=2){
   DJEQ e;dj_eq_init(&e);dj_eq_set(&e,4,kind);assert(fabs(tone(&e,hz,1)-1)<2e-6);

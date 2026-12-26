@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Skip fully settled stereo EQ blocks — 2026-12-26
+
+**Implemented and validated in software.** A silent deck skips both EQ designs only for a block of exact zeros with empty filter histories and no control ramp. Tails, very small samples and edits still run. [Comparison](VALIDATION.md#skip-fully-settled-stereo-eq-blocks) found the same samples and state through 1,024 varying blocks per implementation. Verify whole-session cost on the next grouped instrument build. No change to the installed revision.
+
 ## Control reference organized by task — 2026-12-26
 
 **Implemented and validated in software.** The [reference](CONTROLS.md) now puts cue placement with performance, automatic estimates with Tap Tempo, and motor behavior with file loading. Display feedback, scratch settings and advanced audio have separate contents entries. Corrected popup opacity, duration and pickup descriptions, added the panel lights and shortened USB cue setup. The manual has 42 pages with 35 illustrations. No mapping or runtime changes. The physical installation remains 1e64842 pending a grouped update.

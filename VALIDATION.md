@@ -30,6 +30,10 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Skip fully settled stereo EQ blocks
+
+2026-12-26, ARM64 macOS host. 1,155 host tests and manual build passed. Both host and native Debian 12 ARM64 passed scalar and paired EQ tests. Each compared 512 blocks per setting against the full recurrence, including late right-channel impulses, changes of type, nonzero histories and ramps. With neutral mids 367 blocks skipped, with a deep cut just three because residual state remained. All output and state bytes matched. An isolated ten-pair host timing of 20,000 calls per run measured median CPU time per 128-frame stereo block of 2.726 to 0.068 µs at rest and 2.727 to 2.727 µs with a tone. These are host EQ costs only. Debian also passed 239 focused tests and native DJ EQ session, stem, session I/O, core, recovery and pipeline checks. Physical audio and timing still need a grouped run.
+
 ## Control reference organized by task
 
 2026-12-26, ARM64 macOS host. 210 focused tests passed for controls, session routing, feedback, opacity, popup timing, source tempo, grip, cue markers and USB cue. Checked the panel lights against session_controls, popup behavior against button_feedback, settings_ui and popup_time, and DIGITAL fade against engine.c. The manual build passed text bounds and illustration checks with 60 outline entries. Inspected the rendered contents, feedback table and USB cue page. No physical test was required for the text changes.

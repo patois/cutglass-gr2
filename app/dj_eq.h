@@ -80,7 +80,7 @@ static inline DJSignal dj_filter(DJCoefficients c,DJState *s,DJSignal x){
  return y;
 }
 static inline DJSignal dj_pair(DJCoefficients c,DJState *s,DJSignal x){return dj_filter(c,s+1,dj_filter(c,s,x));}
-static void dj_eq_process(DJEQ *e,float *stereo,int frames){
+static void dj_eq_filter_block(DJEQ *e,float *stereo,int frames){
  for(int n=0;n<frames;n++){
   if(e->remaining){
    if(!--e->remaining){for(int i=0;i<3;i++){e->classic[i]=e->wanted[i];e->band[i]=e->band_wanted[i];}e->trim=e->trim_wanted;e->wet=e->wet_wanted;}
@@ -103,5 +103,18 @@ static void dj_eq_process(DJEQ *e,float *stereo,int frames){
    dj_write(frame,(classic+(iso-classic)*e->wet)*e->trim);
   }
  }
+}
+/* A stopped deck can still ring, and the unselected design must stay
+ * ready for an EQ switch. Skip only a fully settled block of exact zeros.
+ * Larger offline buffers use the same full recurrence as before. */
+static inline int dj_eq_at_rest(const DJEQ *e,const float *stereo,int frames){
+ static const float silence[128*2];
+ static const DJState empty[2/DJ_LANES][9];
+ return frames>0 && frames<=128 && !e->remaining && stereo[0]==0 &&
+        !memcmp(stereo,silence,2*frames*sizeof(float)) &&
+        !memcmp(e->cs,empty,sizeof(e->cs)) && !memcmp(e->is,empty,sizeof(e->is));
+}
+static void dj_eq_process(DJEQ *e,float *stereo,int frames){
+ if(!dj_eq_at_rest(e,stereo,frames))dj_eq_filter_block(e,stereo,frames);
 }
 #endif
