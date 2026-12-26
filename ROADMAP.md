@@ -8,25 +8,29 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Physical playback and tagged WAV checks on 6e646a2 — 2026-12-26
+
+**Installed and partially validated on the physical GR-2.** Both motors averaged 59.943 FPS over 240 seconds. One interval exceeded 20 ms, peaking at 24.71 ms. No output xruns, recoveries or clips across the grouped run. Tagged stereo WAV reads fell from 53.95 to 3.17 ms for a four-second synthetic window. Restored playback and verified diagnostics off. [Results](VALIDATION.md#physical-playback-and-tagged-wav-checks-on-6e646a2). Check the next update for asset sharing. Investigate remaining frame spikes, BPM readiness, physical touch feel and listening separately.
+
 ## Skip the unused neighboring filter on exact phases — 2026-12-26
 
-**Implemented and validated in software.** ARM64 contiguous 64-tap reads on an exact phase retain every weighted tap and omit the zero-weight neighbor. Fractional, wrapped and clamped reads keep their original arithmetic. [Results](VALIDATION.md#skip-the-unused-neighboring-filter-on-exact-phases). Measure combined physical performance. No estimate of how often real gestures hit this case.
+**Implemented and validated in software.** ARM64 contiguous 64-tap reads on an exact phase retain every weighted tap and omit the zero-weight neighbor. Fractional, wrapped and clamped reads keep their original arithmetic. [Results](VALIDATION.md#skip-the-unused-neighboring-filter-on-exact-phases). Combined playback checked in 6e646a2. No estimate of how often real gestures hit this case.
 
 ## Wake beat counters when their setting changes — 2026-12-26
 
-**Implemented and validated in software.** Display changes signal the sampler to restore cached values or retire analysis without waiting for its usual half-second tick. After outstanding jobs retire, disabled counters sleep until signaled. [Thread checks](VALIDATION.md#wake-beat-counters-when-their-setting-changes). Verify physical response separately.
+**Implemented and validated in software.** Display changes signal the sampler to restore cached values or retire analysis without waiting for its usual half-second tick. After outstanding jobs retire, disabled counters sleep until signaled. [Thread checks](VALIDATION.md#wake-beat-counters-when-their-setting-changes). Installed in 6e646a2. Physical toggle timing pending.
 
 ## Read tagged PCM WAV files without a decoder process — 2026-12-26
 
-**Implemented and validated in software.** Allow bounded LIST INFO and JUNK chunks before terminal mono or stereo 48 kHz PCM16 audio. Verify the layout on each direct read and retain the standard decoder for other layouts. [Checks and timings](VALIDATION.md#read-tagged-pcm-wav-files-without-a-decoder-process). Physical playback and file adoption timing pending.
+**Implemented and validated in software.** Allow bounded LIST INFO and JUNK chunks before terminal mono or stereo 48 kHz PCM16 audio. Verify the layout on each direct read and retain the standard decoder for other layouts. [Checks and timings](VALIDATION.md#read-tagged-pcm-wav-files-without-a-decoder-process). Physical synthetic reader comparison passed in 6e646a2. End-to-end adoption timing pending.
 
 ## Reuse verified read-only assets across installations — 2026-12-26
 
-**Implemented and validated in software.** Stage during the second verification pass and reuse unchanged read-only graphics and model files from the active release. Writable installations require a full copy on their first update. [Storage checks](VALIDATION.md#reuse-verified-read-only-assets-across-installations). Check the first install and a subsequent update on the physical GR-2. No installed versions removed.
+**Implemented and validated in software.** Stage during the second verification pass and reuse unchanged read-only graphics and model files from the active release. Writable installations require a full copy on their first update. [Storage checks](VALIDATION.md#reuse-verified-read-only-assets-across-installations). First physical install passed in 6e646a2. Check shared inodes on the next update. No installed versions removed.
 
 ## Physical playback and BPM worker checks on 7df6749 — 2026-12-26
 
-**Installed and partially validated on the physical GR-2.** No intervals above 20 ms in the first 3,840 frames, compared with eight early outliers on d8ab65b. Cache workers settled about five seconds later. Both motors averaged 59.943 FPS with one interval above 20 ms in 14,461. No output xruns, recoveries or clips. Playback restored and diagnostics off. [Results](VALIDATION.md#physical-playback-and-bpm-worker-checks-on-7df6749). A small physical inference timing difference needs more samples. Repeat startup observations. Physical listening, touch feel, fader wake, USB cue and end-to-end BPM time remain open.
+**Previously installed and partially validated on the physical GR-2.** No intervals above 20 ms in the first 3,840 frames, compared with eight early outliers on d8ab65b. Cache workers settled about five seconds later. Both motors averaged 59.943 FPS with one interval above 20 ms in 14,461. No output xruns, recoveries or clips. Playback restored and diagnostics off. [Results](VALIDATION.md#physical-playback-and-bpm-worker-checks-on-7df6749). A small physical inference timing difference needs more samples. Repeat startup observations. Physical listening, touch feel, fader wake, USB cue and end-to-end BPM time remain open.
 
 ## Prepare BPM model input with fewer repeated calculations — 2026-12-26
 
