@@ -25,14 +25,38 @@ def file_error(error,*,retry=False):
     return str(error)
 
 
+def file_reserve_ready(info):
+    """Can this deck leave a gap between optional jobs for display or tempo?"""
+    if not info or info['loading'] or info['phase']=='LOADING':return False
+    if not info['mode']:return True
+    first,head,end=info['first'],info['position'],info['end']
+    if not first<=head<end or (first>0 and head-first<RATE*8):return False
+    # Only a finite, fully buffered ending can waive the forward reserve.
+    return end-head>=RATE*12 or (info['phase']=='READY' and info.get('repeat')=='OFF'
+                                 and end==info.get('frames'))
+
+
 class PrefetchBudget:
     """One speculative decode across the session. Playback never waits here."""
     def __init__(self):
         self.slot=threading.Lock()
         self.resume_at=0.
         self.preview_requested_until=self.preview_until=self.next_preview=0.
+    def start_playback(self,now,controllers):
+        # Let restored files use artwork preparation time to build reserves.
+        # Once the decks are ready, leave the first few seconds to initial
+        # input, output and drawing. Don't delay the first BPM preview for
+        # a short reserve. Urgent refills still bypass acquire on every pass.
+        buffered=False
+        for controller in controllers:
+            info=controller.file_info
+            if not file_reserve_ready(info):return
+            if not info['mode']:continue
+            if info['phase']!='READY':return
+            buffered=True
+        if buffered:self.resume_at=max(self.resume_at,now+5.)
     def frame(self,now,contacts,late):
-        if contacts:self.resume_at=now+.25
+        if contacts:self.resume_at=max(self.resume_at,now+.25)
         elif late:self.resume_at=max(self.resume_at,now+.05)
     def acquire(self,now):
         return now>=self.resume_at and now>=self.preview_until and self.slot.acquire(blocking=False)

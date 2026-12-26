@@ -639,6 +639,7 @@ def main(display=None):
         budget=AnalysisBudget(placement.display,diagnostics=reporting)
         beats=DeckBeatCounters(session,analysis_cpu=placement.analysis,budget=budget,autostart=False)
         states=session.frame_states()
+        session.prefetch.start_playback(time.monotonic(),session.controllers)
         # Cache-only. No arrivals or worker threads exist before first draw.
         beats.refresh_files()
         values,hints=beats.display()

@@ -15,6 +15,7 @@ from tempo_model import native_pulse_supported
 from tempo_analysis import ANALYZER_VERSION,TrackEvidence
 from playlist import Decoder,DecodeCancelled,RATE,MAX_READ
 from state_writer import atomic_json
+from file_deck import file_reserve_ready
 
 FILE_WINDOW=RATE*16
 MIN_PULSE_FRAMES=RATE*4  # 400 feature ticks at 100 Hz
@@ -228,18 +229,7 @@ class SourceBeatCounters:
         prefetch=getattr(self.session,'prefetch',None)
         if not ready and (prefetch is None or getattr(self.budget,'reason',None)!='file'):return False
         for controller in self.session.controllers:
-            info=getattr(controller,"file_info",None)
-            if not info:return False
-            if info['loading'] or info['phase']=='LOADING':return False
-            if not info['mode']:continue
-            first,head,end=info['first'],info['position'],info['end']
-            if not first<=head<end:return False
-            if first>0 and head-first<RATE*8:return False
-            # A fully buffered ending has no forward refill to protect.
-            # Repeated playlists can still need audio beyond a logical end.
-            if end-head<RATE*12 and not (info['phase']=='READY' and
-                    info.get('repeat')=='OFF' and end==info.get('frames')):
-                return False
+            if not file_reserve_ready(getattr(controller,'file_info',None)):return False
         # Request a break between speculative jobs only. The analysis
         # budget still decides when work may start after the break.
         if not ready:prefetch.request_preview(time.monotonic())

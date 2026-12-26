@@ -30,6 +30,10 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Give the first performance frames a break from optional cache fills
+
+2026-12-26, ARM64 macOS host. The physical 22cf511, 93c7926 and d8ab65b runs had 6, 6 and 8 intervals above 20 ms by the second sampled snapshot, with cache fills active. This association does not establish cause. 1,180 host tests passed. Debian 12 ARM64 passed the native file prefetch, session I/O, dual rendering, PCM recovery and session pipeline checks plus 365 unit executions including repeated tempo and timeline cases. A synthetic 48-second cache held at ten seconds of forward reserve and refilled at five seconds before the pause expired, with no epoch change. Tests also cover finite ends, short reverse history, both LIVE, a peer loading, gesture pressure and expiration. No timing improvement claimed pending hardware measurement.
+
 ## Physical playback and steady scratch releases on d8ab65b
 
 2026-12-26, ARM64 macOS host. Debian 12 ARM64 completed 1,179 tests, native and pixel validation. Verified package identity 6b2d88d7e8fafe93a01586d3fab773d80ecbbab489d6caa9e3fd28d17309ac2b. Verified all 513 installed files and unchanged hashes for 16 protected files and launcher metadata at the installer boundary.

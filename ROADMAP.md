@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Give the first performance frames a break from optional cache fills — 2026-12-26
+
+**Implemented and validated in software.** Restored FILE decks with safe playback reserves defer optional new refills for five seconds around the start of playback. Initial loading, explicit seeks and low reserves still bypass the slot. The reserve check is shared with BPM preview. [Tests and baseline](VALIDATION.md#give-the-first-performance-frames-a-break-from-optional-cache-fills). Full cache completion may take longer. Physical d8ab65b lacks this trial. Compare early and later frame tails, audio counters, BPM availability and cache completion in a later grouped run.
+
 ## Physical playback and steady scratch releases on d8ab65b — 2026-12-26
 
 **Installed and partially validated on the physical GR-2.** Scripted lifts after three steady 6× steps now release at 6× in both directions. Both motors averaged 59.943 FPS with one interval above 20 ms in 14,402. Two intervals above 20 ms in 5,763 dual scratch frames. No output xruns, recoveries or clips. Playback restored and diagnostics off. [Results](VALIDATION.md#physical-playback-and-steady-scratch-releases-on-d8ab65b). Eight early intervals exceeded 20 ms. Continue investigating startup. Physical fader wake, touch feel, listening, USB cue and uncached BPM latency remain open.

@@ -75,6 +75,32 @@ class Tests(unittest.TestCase):
             self.assertTrue(cache.acquire(2.091))
             cache.release(2.091)
 
+    def test_startup_gap_requires_ready_decks_and_keeps_urgent_refills(self):
+        from file_deck import PrefetchBudget
+        from types import SimpleNamespace
+        def deck(**changes):
+            info=dict(mode=True,phase='READY',loading=False,repeat='ALL',
+                      first=RATE,position=9*RATE,end=21*RATE,frames=21*RATE)
+            return SimpleNamespace(file_info=dict(info,**changes))
+        for peer in (deck(),deck(mode=False),deck(repeat='OFF',end=10*RATE,frames=10*RATE)):
+            budget=PrefetchBudget()
+            budget.start_playback(1.,[deck(),peer])
+            budget.frame(1.1,True,False)
+            budget.frame(2.,False,True)
+            self.assertFalse(budget.acquire(5.99))
+            self.assertTrue(budget.urgent(8*RATE,RATE,21*RATE,0))
+            self.assertTrue(budget.urgent(14*RATE,RATE,21*RATE,21*RATE))
+            self.assertTrue(budget.acquire(6.))
+            budget.release(6.)
+        for peer in (deck(loading=True),deck(phase='LOADING'),deck(phase='ERROR'),
+                     deck(end=21*RATE-1),deck(first=RATE+1),deck(position=21*RATE)):
+            budget=PrefetchBudget()
+            budget.start_playback(1.,[deck(),peer])
+            self.assertTrue(budget.acquire(1.))
+        budget=PrefetchBudget()
+        budget.start_playback(1.,[deck(mode=False),deck(mode=False)])
+        self.assertTrue(budget.acquire(1.))
+
     def test_prefetch_yields_to_gestures_late_frames_and_other_deck(self):
         from file_deck import PrefetchBudget
         budget=PrefetchBudget()

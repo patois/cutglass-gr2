@@ -83,7 +83,7 @@ def main(library):
             # A contact holds speculative prefetch, while initial playback
             # and both short reserves fill even with the shared slot occupied.
             large_handle=lib.pipeline_open();assert large_handle
-            large=NativeFileSource(SimpleNamespace(lib=lib,handle=large_handle,policy={'total_bytes':2*1024**3}),cache_frames=RATE*28)
+            large=NativeFileSource(SimpleNamespace(lib=lib,handle=large_handle,policy={'total_bytes':2*1024**3}),cache_frames=RATE*48)
             extra=FileDeck(large,ConstantDecoder)
             budget=extra.prefetch=PrefetchBudget()
             budget.slot.acquire()
@@ -99,6 +99,21 @@ def main(library):
                 s=large.status();assert s.end-s.first<large.capacity
                 wait(lambda:large.status().end-large.status().first==large.capacity)
                 assert not extra.snapshot()['error']
+                # With a warm record, defer margin filling at ten seconds
+                # of runway. A new head with five seconds must bypass it.
+                state=large.status()
+                budget.start_playback(time.monotonic(),[SimpleNamespace(file_info=extra.snapshot())])
+                assert budget.resume_at>time.monotonic()+4
+                assert large.seek(state.end-RATE*10)
+                extra.cache_event.set()
+                time.sleep(.15)
+                assert large.status().end==state.end
+                assert large.seek(state.end-RATE*5)
+                extra.cache_event.set()
+                wait(lambda:large.status().end>=state.end+RATE*4)
+                assert time.monotonic()<budget.resume_at
+                assert large.status().epoch==state.epoch
+                print('PASS: startup defers speculative fill but a low reserve still refills')
             finally:extra.close();lib.pipeline_close(large_handle)
             # With less than one CHUNK of forward demand, an out-of-cache
             # seek must fill through the head before backfilling history. The
