@@ -30,6 +30,12 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Reduce excess scratch momentum during sustained braking
+
+2026-12-26, ARM64 macOS host. 1,196 tests passed. Debian 12 ARM64 passed 80 focused tests, the tuned controller, delivery and monitor checks including 60 pixel cases and 156 native release cases with exact momentum handoff and 0.000008607 worst PCM RMS error. Signed 8 ms steps of 3, 3, 3, 3, 2.5, 1.5, 0.5× previously gave 1.32149× at immediate lift. Without coordinate uncertainty they now stop within 0.00001×. A single speed drop and steps inside the uncertainty margin retain their prior prediction.
+
+Synthetic comparisons with 16eae77 at a 1e-8 change threshold. Across 21,600 sinusoidal lifts, 3,538 improved and none worsened. At 3× peak and 1–10 Hz with exact positions, RMS speed error fell from 1.18013 to 0.98316×. With 0.006 rad cells it fell from 1.19206 to 1.12884×. For 48,000 more sinusoidal trials (seed 378, 0.8–11 Hz, peak 0.25–5×, 6–16 ms cadence with ±25% jitter, alternating lift guard, four cell widths), 4,997 improved and none worsened. The initial slope-only change could erase an easing glide. Final limits improved 2,456 of 10,800 exponential slowdowns without worsening the rest, preserving all 6,144 steady step-down results. These are development fixtures. Some simulated reversals still have the previous sign at lift, especially between sparse reports. No new direction is synthesized from braking.
+
 ## Preserve a slower steady stroke after braking
 
 2026-12-26, ARM64 macOS host. 1,193 tests passed. Debian 12 ARM64 passed the tuned controller, delivery, recovery of motion after stops, monitor, 60 pixel and 77 focused checks. All 148 controller release cases matched native momentum exactly with worst PCM RMS error 0.000008607. Four 6× steps followed by three 1× steps at 8 ms spacing previously released at zero after a 6 ms gap. Both signs now keep 1× without cell uncertainty.

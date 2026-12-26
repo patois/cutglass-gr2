@@ -256,32 +256,56 @@ class Motion:
         velocity=max(-12,min(12,velocity));acceleration=max(-150,min(150,acceleration))
         horizon=max(0,min(.01,now-points[-1][0]))
         predicted=velocity+acceleration*horizon
-        if len(recent)>=5:
-            # Earlier acceleration or braking can bend the full fit even
-            # after three steady intervals. At constant acceleration each
-            # secant measures its midpoint speed. Allow the observed spread
-            # to continue from the last midpoint until lift.
+        if len(recent)>=4:
+            # At constant acceleration each secant measures its midpoint
+            # speed. Use twice the time from the last midpoint to lift.
             (ta,a),(tb,b),(tc,c),(td,d)=recent[-4:]
             first=direction*(b-a)/(tb-ta)
             middle=direction*(c-b)/(tc-tb)
             last=direction*(d-c)/(td-tc)
-            peak=max(first,middle,last)
-            slow=min(first,middle,last)
             lead=(td-tc)+2*horizon
-            span=(td-tb)+(tc-ta)
-            allowance=(peak-slow)*lead/span
-            limit=peak+allowance
-            if 0<limit<predicted*direction*NOMINAL_OMEGA:
-                predicted=direction*limit/NOMINAL_OMEGA
-            elif (slow>allowance and predicted*direction*NOMINAL_OMEGA<slow-allowance
-                  and td-recent[0][0]>=.006-2*math.ulp(td)):
-                # Equal cell steps can hide genuine braking. Allow for
-                # endpoint uncertainty in both speed and extrapolation.
+            estimate=predicted*direction*NOMINAL_OMEGA
+            if len(recent)>=5:
+                # Earlier acceleration or braking can bend the full fit
+                # even after three steady intervals.
+                peak=max(first,middle,last)
+                slow=min(first,middle,last)
+                span=(td-tb)+(tc-ta)
+                allowance=(peak-slow)*lead/span
+                limit=peak+allowance
+                if 0<limit<estimate:
+                    predicted=direction*limit/NOMINAL_OMEGA
+                elif (slow>allowance and estimate<slow-allowance
+                      and td-recent[0][0]>=.006-2*math.ulp(td)):
+                    # Equal cell steps can hide genuine braking. Allow for
+                    # endpoint uncertainty in both speed and extrapolation.
+                    u,v,w,x=bounds[-4:]
+                    error=max((u+v)/(tb-ta),(v+w)/(tc-tb),(w+x)/(td-tc))
+                    floor=slow-allowance-error*(1+2*lead/span)
+                    if floor>0 and estimate<floor:
+                        predicted=direction*floor/NOMINAL_OMEGA
+            if first>middle>last>0:
+                # Only continue braking when both speed drops exceed the
+                # uncertainty of their two intervals. Use the gentler slope
+                # and the fastest possible final interval as an upper bound.
                 u,v,w,x=bounds[-4:]
-                error=max((u+v)/(tb-ta),(v+w)/(tc-tb),(w+x)/(td-tc))
-                floor=slow-allowance-error*(1+2*lead/span)
-                if 0<floor and predicted*direction*NOMINAL_OMEGA<floor:
-                    predicted=direction*floor/NOMINAL_OMEGA
+                rounding=2*math.ulp(td)
+                e0=(u+v+first*rounding+1e-10)/(tb-ta)
+                e1=(v+w+middle*rounding+1e-10)/(tc-tb)
+                e2=(w+x+last*rounding+1e-10)/(td-tc)
+                trend=min((first-middle-e0-e1)/(tc-ta),(middle-last-e1-e2)/(td-tb))
+                if trend>0:
+                    # Near the noise threshold let the correction shrink
+                    # with the supported speed loss across this window.
+                    current=predicted*direction*NOMINAL_OMEGA
+                    # Limit extrapolation to the excess speed already
+                    # present at the last report. If the brake is easing,
+                    # reserve half the change in slope over this window.
+                    ceiling=last+e2
+                    easing=max(0,(first-middle)/(tc-ta)-(middle-last)/(td-tb))
+                    excess=direction*velocity*NOMINAL_OMEGA-ceiling-easing*(td-ta)
+                    cap=max(0,ceiling-min(trend*lead,excess),current-trend*2*(td-ta))
+                    if current>cap:predicted=direction*cap/NOMINAL_OMEGA
         # Never invent a reversal between the last measured point and lift.
         if predicted*direction<0:return 0
         return freshness*max(-12,min(12,predicted))

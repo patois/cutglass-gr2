@@ -65,6 +65,55 @@ class Tests(unittest.TestCase):
                     m.move(m.angle+dx,i*dt,dx,half)
                 self.assertEqual(m.release(i*dt),0)
 
+    def test_two_confirmed_speed_drops_continue_braking_until_lift(self):
+        for sign in (-1,1):
+            for epoch in (0.,86400.,1.e7):
+                for intervals in ((.008,)*3,(.006,.010,.008)):
+                    for final in (0.,.5):
+                        m=Motion(0,epoch);t=0.
+                        for dt in (.008,)*4+intervals:
+                            rate=3 if t<.032 else final+125*(.032+sum(intervals)-t-dt/2)
+                            t+=dt
+                            dx=sign*rate*dt*NOMINAL_OMEGA
+                            m.move(m.angle+dx,epoch+t,dx)
+                        before=tuple(m.samples),m.travel,m.path_velocity
+                        previous=math.inf
+                        for gap in (0.,.002,.004,.006):
+                            for guard in (True,False):
+                                actual=m.release(epoch+t+gap,guard_lift=guard)
+                                self.assertGreaterEqual(sign*actual,0)
+                                self.assertLessEqual(sign*actual,previous+1e-8)
+                                if gap<=.002 or not final:
+                                    self.assertAlmostEqual(actual,sign*max(0,final-125*gap),delta=.00001)
+                                previous=sign*actual
+                        self.assertEqual((tuple(m.samples),m.travel,m.path_velocity),before)
+
+    def test_easing_brake_keeps_the_glide_after_a_fast_drop(self):
+        for sign in (-1,1):
+            for cell in (0.,.003,.009):
+                m=Motion(0.,10,cell/2)
+                for j in range(1,7):
+                    t=.012*j
+                    # Four steady intervals, then ease exponentially toward 1x.
+                    tail=max(0.,t-.048)
+                    travel=4*min(t,.048)+tail+.018*(1-math.exp(-tail/.006))
+                    angle=sign*travel*NOMINAL_OMEGA
+                    if cell:angle=round(angle/cell)*cell
+                    m.move(angle,10+t,half_width=cell/2)
+                expected=1+3*math.exp(-.030/.006)
+                speed=sign*m.release(10.078)
+                self.assertGreaterEqual(speed,expected)
+                self.assertAlmostEqual(speed,sign*(m.velocity+m.acceleration*.006))
+
+    def test_single_drop_or_uncertain_deceleration_does_not_force_braking(self):
+        for sign in (-1,1):
+            for half,tail in ((.01,(3,2,1)),(0,(3,3,1)),(0,(2,1,1.5))):
+                m=Motion(0,10,half)
+                for i,rate in enumerate((3,3,3,3,*tail),1):
+                    dx=sign*rate*.008*NOMINAL_OMEGA
+                    m.move(m.angle+dx,10+i*.008,dx,half)
+                self.assertAlmostEqual(m.release(10+i*.008),m.velocity)
+
     def test_uneven_acceleration_keeps_fitted_lift_prediction(self):
         for sign in (-1,1):
             for accel in (5,30,120):

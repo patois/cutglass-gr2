@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Reduce excess scratch momentum during sustained braking — 2026-12-26
+
+**Implemented and validated in software.** Limit extrapolated spin when the last three intervals show two drops beyond coordinate and clock uncertainty. Taper the correction near the uncertainty threshold and on easing glides. No held motion, DSP or control change. [Evidence and limitations](VALIDATION.md#reduce-excess-scratch-momentum-during-sustained-braking). Check the new release cases on the physical instrument, followed by listening and fingertip assessment.
+
 ## Preserve a slower steady stroke after braking — 2026-12-26
 
 **Implemented and validated in software.** Limit undershoot on lift after the record slows to a new steady speed. Include endpoint uncertainty and retain stop and freshness guards. [Synthetic comparisons](VALIDATION.md#preserve-a-slower-steady-stroke-after-braking). Check signed slowdowns in the next physical batch. Actual scratch feel and listening remain open.

@@ -24,7 +24,7 @@ class Audio:
         self.commands.append(f'{self.arrival} D {delta:.17g} {seconds:.17g} {velocity:.17g} {sigma:.17g} {half:.17g} {max(0,self.arrival/RATE-(source_time-10)) if source_time is not None else 0:.17g}')
     def status(self):return SimpleNamespace(playing=True,recording=True,cue_valid=True)
 
-def gesture(executable,sign=1,speed=1,period=.01,reverse_reports=1,quantized=False,final_on_up=False,orientation='VERTICAL',size=12,hold=0,restart=None,delayed=False,settle=None):
+def gesture(executable,sign=1,speed=1,period=.01,reverse_reports=1,quantized=False,final_on_up=False,orientation='VERTICAL',size=12,hold=0,restart=None,delayed=False,settle=None,brake=False):
     g=Geometry(size=size,focus='INNER',orientation=orientation);audio=Audio();c=Controls(audio,lambda _:None,g);c.view=0;c.apply_record_model()
     # Position the sole Overview camera at life size on the same world region
     # as the independent calibrated projection, retaining comparable fixtures.
@@ -51,13 +51,16 @@ def gesture(executable,sign=1,speed=1,period=.01,reverse_reports=1,quantized=Fal
     if settle is not None:next_speed=sign*settle
     for i in range(reverse_reports):
         elapsed=.024 if delayed and i==1 else period
-        angle+=next_speed*elapsed*math.tau/1.8;stamp+=elapsed
+        # A linear brake of 125×/s, measured at interval midpoints.
+        step=sign*(settle+2.5-i) if brake else next_speed
+        angle+=step*elapsed*math.tau/1.8;stamp+=elapsed
         if final_on_up and i==reverse_reports-1:contact('up')
         else:contact('move')
     if not final_on_up:stamp+=hold if hold else .002;contact('up')
     assert not c.contacts
     result=subprocess.run([executable],input=('\n'.join(audio.commands)+'\n').encode(),capture_output=True,check=True)
     report=json.loads(result.stderr);expected=0 if hold else next_speed
+    if brake and not final_on_up:expected=sign*max(0,settle-.25)
     # Two endpoint-cell bounds provide a finite synthetic secant-error budget.
     # The existing curvature prior and quantized sampling add a small margin.
     bound=2*max(halves)/(RATE*period)+.025 if quantized else .00001
@@ -144,6 +147,12 @@ if __name__=='__main__':
             for settle in (.5,1,1.5):
                 report=gesture(sys.argv[1],sign=sign,speed=6,period=.008,reverse_reports=3,
                                final_on_up=final_on_up,settle=settle)
+                worst=max(worst,report['pcm_rms']);total+=1
+    for sign in (-1,1):
+        for final_on_up in (False,True):
+            for settle in (0.,.5):
+                report=gesture(sys.argv[1],sign=sign,speed=3,period=.008,reverse_reports=3,
+                               final_on_up=final_on_up,settle=settle,brake=True)
                 worst=max(worst,report['pcm_rms']);total+=1
     for sign in (-1,1):
         for wobble in (0,-.0005,.0005):

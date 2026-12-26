@@ -1,5 +1,21 @@
 # Scratch synthesis: engineering references and current gaps
 
+## Braking into a turn — 2026-12-26
+
+If the last three intervals slow down in the same direction, check that
+both speed drops exceed the combined uncertainty of the two measurements.
+That uncertainty includes both endpoint cells and rounding of the clocks.
+Use the gentler of the two supported decelerations to limit release speed.
+Stop the prediction at zero. Only measured travel can reverse the stroke.
+
+Two limits protect a hand easing into a glide. The correction cannot exceed
+the speed loss supported over the last three intervals. Extrapolation below
+the final interval’s upper speed is limited by how far the fitted velocity
+at the last report exceeded that speed. Reduce this allowance by half the
+change in deceleration times the window duration when braking eases.
+This is a release heuristic. The last few measurements cannot distinguish
+all glides, stops and reversals that happen between reports.
+
 ## Levelling out before lift — 2026-12-26
 
 With at least four intervals in the last directional stroke, the quadratic
