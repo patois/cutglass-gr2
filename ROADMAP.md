@@ -8,6 +8,16 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## 0.3.0 Beta 2 — 2026-12-26
+
+**Release candidate prepared, awaiting validation and owner acceptance.**
+Main includes playback and scratch work through b8717c8. See
+[release notes](RELEASE_NOTES.md) and [controls](CONTROLS.md).
+The 083439e installation and measurements below describe the previous
+checkpoint. Verify the upgrade and launch separately. Repeat grouped playback,
+scratch and Files tests before attributing any performance change to Beta 2.
+Listening, touch feel, sustained load and LIVE USB reliability remain open.
+
 ## Reduce peak guard work during sustained overload — 2026-12-26
 
 **Implemented and validated in isolation.** Reuse the nearest pending ceiling to bound how far gain can recover. Drop a redundant preceding recovery deadline when the next ceiling is tighter. Guard delay and output are unchanged in exact comparisons. [Checks and GR-2 timings](VALIDATION.md#reduce-peak-guard-work-during-sustained-overload). Installed 083439e predates this change. Check combined playback, scratch and Files behavior in the next grouped test.

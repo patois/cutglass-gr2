@@ -1,8 +1,20 @@
-## Cutglass 0.3.0 Beta 1 for GR-2
+## Cutglass 0.3.0 Beta 2 for GR-2
 
 Scratch two independent decks, capture live input into rolling buffers, play
 files as a continuous record and mix with the hardware crossfader. Check
 **Settings → Global → About** for your version and build ID.
+
+### Changes since Beta 1
+
+- Scratch releases use the last part of the stroke to distinguish a slow glide
+  from a deliberate stop. Some rounded stops can still drift.
+- FILE can show a provisional BPM while SCANNING remains visible. The final
+  reading can change as more of the track is analyzed.
+- Files scans listed folders in the background and offers recovery hints when
+  a folder changes or becomes unavailable.
+- The Operator display shows the next action and track preview timeout.
+  The illustrated manual now walks through playing, mixing and troubleshooting.
+- Playback, waveform drawing and the stereo peak guard do less repeated work.
 
 ### Build and install
 
