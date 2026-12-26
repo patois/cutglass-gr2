@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Keep repeat buffer writes outside the audio lock — 2026-12-26
+
+**Implemented and validated in software.** Repeat reads now use the same 512-frame temporary buffer as tempo reads. A new destination can fault in its own pages after unlocking. Each cell still checks source identity and retained bounds. [Tests and timing](VALIDATION.md#keep-repeat-buffer-writes-outside-the-audio-lock) show shorter lock holds at the cost of a small increase in total copy time. Pending grouped deployment after e8aa4bb.
+
 ## Reduce repeated work on fader input — 2026-12-26
 
 **Implemented and validated in software.** Fader packets check guide inspection once. Volume-only packets skip fader processing. The saver and upgrade review still see every packet. No assignment, pickup or menu change. [Tests and measurements](VALIDATION.md#reduce-repeated-work-on-fader-input). Include this in a later grouped update. Physical timing and slow-fader feel remain open on the installed e8aa4bb.

@@ -18,9 +18,20 @@ static int observed_lock(pthread_mutex_t *lock){
  }
  return rc;
 }
+static float *read_target;
+static int observed_unlock(pthread_mutex_t *lock){
+ if(lock==watched && read_target){
+  int offset=(acquisitions-1)*1024;
+  assert(read_target[offset]==-1);
+  if(offset)assert(read_target[offset-1]==(float)(offset-1));
+ }
+ return pthread_mutex_unlock(lock);
+}
+#define pthread_mutex_unlock observed_unlock
 #define pthread_mutex_lock observed_lock
 #include "../app/engine.c"
 #undef pthread_mutex_lock
+#undef pthread_mutex_unlock
 static Engine *fixture(void){
  Engine *e=calloc(1,sizeof(*e));assert(e);pthread_mutex_init(&e->lock,NULL);
  e->capacity=65536;e->ring=calloc((size_t)e->capacity*2,sizeof(float));assert(e->ring);
@@ -96,6 +107,29 @@ static void compare_file_encoder(void){
  assert(!deck_file_encode_window(raw,N,out,512));
  raw[0]=3e38f;assert(!deck_file_encode(raw,N,out));
  assert(!deck_file_encode_window(raw,N,out,512));
+}
+static void retained_read_locks(void){
+ Engine *e=fixture();
+ assert(file_cache_init(&e->files,2048));
+ assert(file_cache_reset(&e->files,1,16000,0));
+ uint64_t first=0;
+ assert(file_cache_layout(&e->files,&first,1,2000));
+ float raw[2050],out[2052];
+ for(int i=0;i<2050;i++)raw[i]=(float)i;
+ assert(deck_file_publish(e,1,0,1025,raw,raw));
+ watched=&e->lock;read_target=out;
+ for(int repeat=0;repeat<2;repeat++){
+  for(int i=0;i<2052;i++)out[i]=-1;
+  acquisitions=0;
+  assert(repeat?deck_file_repeat_read(e,1,2000,0,1025,out):deck_file_tempo_read(e,1,0,1025,out));
+  assert(acquisitions==3 && !memcmp(raw,out,sizeof raw) && out[2050]==-1);
+ }
+ for(int i=0;i<2052;i++)out[i]=-1;
+ acquisitions=0;replaced=&e->files;
+ assert(!deck_file_repeat_read(e,1,2000,0,1025,out));
+ assert(acquisitions==2 && out[1023]==1023 && out[1024]==-1);
+ read_target=NULL;watched=NULL;replaced=NULL;acquisitions=0;destroy(e);
+ puts("PASS: tempo and repeat destinations written after unlock, replacement stops the next cell");
 }
 static void publication_locks(void){
  Engine *e=fixture();
@@ -187,7 +221,7 @@ static void loop_encoding(void){
 }
 int main(void){
  loop_encoding();
- finite_scan();publication_locks();compare_file_encoder();
+ finite_scan();retained_read_locks();publication_locks();compare_file_encoder();
  float finite[]={0,-0.0f,1,-1,1e30f,1e-30f};
  assert(deck_file_samples_finite(NULL,0) && deck_file_samples_finite(finite,6));
  assert(!deck_file_samples_finite(NULL,1) && !deck_file_samples_finite(finite,-1) && !deck_file_samples_finite(finite,RATE*20+1));
