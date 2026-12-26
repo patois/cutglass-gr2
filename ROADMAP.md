@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Wake beat counters when their setting changes — 2026-12-26
+
+**Implemented and validated in software.** Display changes signal the sampler to restore cached values or retire analysis without waiting for its usual half-second tick. After outstanding jobs retire, disabled counters sleep until signaled. [Thread checks](VALIDATION.md#wake-beat-counters-when-their-setting-changes). Verify physical response separately.
+
 ## Read tagged PCM WAV files without a decoder process — 2026-12-26
 
 **Implemented and validated in software.** Allow bounded LIST INFO and JUNK chunks before terminal mono or stereo 48 kHz PCM16 audio. Verify the layout on each direct read and retain the standard decoder for other layouts. [Checks and timings](VALIDATION.md#read-tagged-pcm-wav-files-without-a-decoder-process). Physical playback and file adoption timing pending.

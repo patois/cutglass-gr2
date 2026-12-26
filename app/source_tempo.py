@@ -101,6 +101,8 @@ class SourceBeatCounters:
         self.session=session;self.decoder_factory=decoder_factory;self.cache=OrderedDict();self.clock=clock;self.trackers=[TempoLock(),TempoLock()];self.capture_progress=[None,None];self.capture_stalled=[False,False];self.capture_routes=[None,None];self.tracking=()
         self._readings=UNSET;self.model_status=[];self.stop=threading.Event();self.lock=threading.Lock();self.decoders={}
         self.file_update=threading.Event();self.cache_writer=threading.Lock()
+        self.sample_enabled=session.router.current.beats
+        self.parked=False
         self.arrivals=(threading.Event(),threading.Event())
         self.retries=OrderedDict()
         self.jobs={};self.partial={};self.active={};self.wake=[threading.Event(),threading.Event()];self.file_workers=[]
@@ -125,6 +127,10 @@ class SourceBeatCounters:
         a,b=self.session.controllers
         return scaled_tempos(self._readings,speed(a),speed(b))
     def display(self):
+        # Wake the sampler on a Settings change. The display never runs
+        # analyzers, cancels decoders or takes the scan lock.
+        if self.sample_enabled!=self.session.router.current.beats and not self.file_update.is_set():
+            self.file_update.set()
         # A sampler update must not pair the new tempo with an old status.
         readings=self._readings
         a,b=self.session.controllers
@@ -454,15 +460,19 @@ class SourceBeatCounters:
         if evidence is not None:return self.trackers[index].observe(evidence,now,key)
         return self.trackers[index].update(value,confidence,now,key)
     def sample(self):
-        if not self.session.router.current.beats:
+        self.sample_enabled=self.session.router.current.beats
+        self.parked=False
+        if not self.sample_enabled:
             for tracker in self.trackers:tracker.reset()
-            self.retire_scans(set())
+            # A retiring scan can still create an inference pool. Repeat
+            # cleanup until all producers have left before waiting indefinitely.
+            self.parked=not self.retire_scans(set())
             from tempo_model import close_pools
             close_pools()
             for audio in self.session.audio.decks:
                 close=getattr(audio,'close_tempo',None)
                 if close:close()
-            self.capture_stalled=[False,False]
+            self.capture_stalled=[False,False];self.capture_progress=[None,None]
             self._readings=UNSET;self.tracking=();self.model_status=[];return self.values
         results={}
         self._readings=(self.base(0,results=results),self.base(1,results=results))
@@ -490,7 +500,9 @@ class SourceBeatCounters:
                 if job[0] not in wanted:self.jobs.pop(slot)
             obsolete=[decoder for slot,decoder in self.decoders.items()
                       if self.active.get(slot) not in wanted]
+            active=bool(self.active)
         for decoder in obsolete:decoder.cancel()
+        return active
     def refresh_files(self):
         # Only the sampler publishes values. A FILE update must never add
         # observations to an unrelated LIVE tracker. Only a new track may
@@ -528,11 +540,12 @@ class SourceBeatCounters:
         while not self.stop.is_set():
             self.sample()
             deadline=time.monotonic()+.5
-            while not self.stop.is_set():
-                remaining=deadline-time.monotonic()
-                if remaining<=0 or not self.file_update.wait(remaining):break
+            while not self.stop.is_set() and self.sample_enabled==self.session.router.current.beats:
+                remaining=None if self.parked else deadline-time.monotonic()
+                if remaining is not None and remaining<=0:break
+                if not self.file_update.wait(remaining):break
                 self.file_update.clear()
-                if not self.stop.is_set():self.refresh_files()
+                if self.sample_enabled and not self.stop.is_set():self.refresh_files()
     def close(self):
         self.stop.set()
         self.file_update.set()

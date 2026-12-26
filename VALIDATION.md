@@ -30,6 +30,10 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Wake beat counters when their setting changes
+
+2026-12-26, ARM64 macOS host. 1,188 tests passed. Debian 12 ARM64 passed 124 focused tests. With two simulated decks sharing a cached reading, a running sampler did one initial cleanup in 1.25 seconds disabled and handled 100 alternating display signals with correct readings and 101 total samples. Median signal-to-sample time on enabling was 0.058 ms, maximum 0.222 ms. Includes test instrumentation. Covers disabled file notifications, cleanup for retiring jobs, clearing stale capture age, and shutdown from sleep. Excludes real track analysis, display time and hardware input.
+
 ## Read tagged PCM WAV files without a decoder process
 
 2026-12-26, ARM64 macOS host. 1,186 tests passed and the 41-page manual rebuilt. Debian 12 ARM64 passed the native file, cache, routing, boundary, queue, prefetch and pipeline suites, 185 focused tests and a follow-up 23 playlist and confirmation tests. Synthetic tagged and plain WAVs matched FFmpeg byte for byte for first and last samples, seeks, tempo chunks and raw and groove windows. Checked cancellation, invalid sizes, extra data, unsupported chunks, padding and header changes. Across 31 warm runs with synthetic tagged audio, median mono/stereo probe times were 2.65/4.75 ms through ffprobe versus 0.028/0.028 ms directly. Four-second reads at six seconds plus 23 frames took 4.91/6.87 ms through FFmpeg versus 0.209/0.333 ms directly. Builder results only.

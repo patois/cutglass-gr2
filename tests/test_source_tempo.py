@@ -358,6 +358,52 @@ class Tests(unittest.TestCase):
         self.assertFalse(self.counter.partial);self.assertFalse(self.counter.cache)
         self.audio[0].estimate_tempo=original
         self.assertEqual(self.counter.sample()[0],(150,.9))
+    def test_disabled_sampler_parks_until_display_observes_a_toggle(self):
+        c=self.counter
+        for deck in self.files:deck.mode=True;deck.track=self.track()
+        c.cache[c.file_key(self.files[0].track,False)]=(126,.8)
+        waits=[]
+        def wait(timeout):
+            waits.append(timeout)
+            if len(waits)==1:
+                self.assertIsNotNone(timeout)
+                self.controllers[0].beats=False
+                c.display()
+            elif len(waits)==2:
+                self.assertIsNone(timeout)
+                self.assertEqual(c.values,((None,0),(None,0)))
+                c.file_changed(0)
+            elif len(waits)==3:
+                self.assertIsNone(timeout)
+                self.controllers[0].beats=True
+                c.display()
+            else:
+                self.assertIsNotNone(timeout)
+                self.assertEqual(c.values,((126,.8),(126,.8)))
+                c.stop.set()
+                return False
+            self.assertTrue(c.file_update.is_set())
+            return True
+        with patch.object(c.file_update,'wait',side_effect=wait),patch('tempo_model.close_pools') as close:
+            c.run()
+            close.assert_called_once_with()
+        self.assertEqual(len(waits),4)
+        self.assertEqual(self.reads,[])
+
+    def test_disabled_sampler_checks_for_late_pools_before_parking(self):
+        c=self.counter
+        self.controllers[0].beats=False
+        c.active[0]='retiring'
+        c.capture_progress[0]=(10,0)
+        with patch('tempo_model.close_pools') as close:
+            c.sample()
+            self.assertFalse(c.parked)
+            self.assertIsNone(c.capture_progress[0])
+            c.active.clear()
+            c.sample()
+            self.assertTrue(c.parked)
+            self.assertEqual(close.call_count,2)
+
     def test_file_mode_and_disabled_bpm_release_unused_live_analysis(self):
         closed=[]
         for i,audio in enumerate(self.audio):audio.close_tempo=lambda i=i:closed.append(i)
