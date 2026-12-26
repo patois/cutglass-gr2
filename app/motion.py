@@ -254,8 +254,23 @@ class Motion:
         if not direction:return 0
         velocity,acceleration=self.fit(recent)
         velocity=max(-12,min(12,velocity));acceleration=max(-150,min(150,acceleration))
-        predicted=velocity+acceleration*max(0,min(.01,now-points[-1][0]))
+        horizon=max(0,min(.01,now-points[-1][0]))
+        predicted=velocity+acceleration*horizon
         # Acceleration may slow the last confirmed stroke to rest, but must
         # not invent an unobserved reversal between the final report and lift.
         if predicted*direction<0:return 0
+        if len(recent)>=5:
+            # Earlier acceleration can still bend the full fit upward after
+            # three steady intervals. Bound only the excess. For constant
+            # acceleration each secant gives the speed at its midpoint, so
+            # allow the observed spread to continue from there to lift.
+            (ta,a),(tb,b),(tc,c),(td,d)=recent[-4:]
+            first=direction*(b-a)/(tb-ta)
+            middle=direction*(c-b)/(tc-tb)
+            last=direction*(d-c)/(td-tc)
+            peak=max(first,middle,last)
+            spread=peak-min(first,middle,last)
+            limit=peak+spread*((td-tc)+2*horizon)/((td-tb)+(tc-ta))
+            if 0<limit<predicted*direction*NOMINAL_OMEGA:
+                predicted=direction*limit/NOMINAL_OMEGA
         return freshness*max(-12,min(12,predicted))

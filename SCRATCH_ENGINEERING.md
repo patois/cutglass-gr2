@@ -1,5 +1,22 @@
 # Scratch synthesis: engineering references and current gaps
 
+## Levelling out before lift — 2026-12-26
+
+With at least four intervals in the last directional stroke, the quadratic
+fit can retain an earlier acceleration after the hand reaches steady speed.
+For example, scripted steps of 0.25×, 6×, 6× and 6× at 8 ms intervals gave
+a 7.63× release on the GR-2 with build 93c7926.
+
+Bound the predicted speed using the last three interval speeds in the
+stroke direction. For constant acceleration each interval measures the
+speed at its midpoint. Divide the speed range by the time between the
+first and last midpoints, then allow that much acceleration from the last
+midpoint to the lift prediction time. Add the allowance to the highest of
+the three speeds. Three equal speeds leave no allowance. This only reduces
+an excessive prediction and preserves the existing fade for delayed lifts.
+The held trajectory is unchanged. Check irregular touch reports and actual
+spin feel on the instrument.
+
 ## Shared grip at lift — 2026-12-25
 
 A radial lift can change the resistance to another finger’s turn in the

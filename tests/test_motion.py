@@ -20,6 +20,35 @@ class Tests(unittest.TestCase):
 
     def test_signed_momentum(self):
         for speed in (-2,-1,1,2):self.assertAlmostEqual(self.gesture(speed).release(10.06),speed,places=5)
+    def test_three_steady_intervals_end_the_initial_push(self):
+        for sign in (-1,1):
+            for epoch in (0.,86400.,1e8):
+                for intervals in ((.008,)*4,(.009,.006,.010,.008)):
+                    m=Motion(0,epoch,.002)
+                    t=epoch
+                    for rate,dt in zip((.25,6,6,6),intervals):
+                        t+=dt
+                        dx=sign*rate*dt*NOMINAL_OMEGA
+                        m.move(m.angle+dx,t,dx,.002)
+                    held=m.travel,m.path_velocity,tuple(m.samples)
+                    for guard in (True,False):
+                        for delay in (0.,.004,.008):
+                            self.assertAlmostEqual(m.release(t+delay,guard_lift=guard),6*sign,delta=.00002)
+                        self.assertEqual(m.release(t+.05,guard_lift=guard),0)
+                    self.assertEqual((m.travel,m.path_velocity,tuple(m.samples)),held)
+
+    def test_uneven_acceleration_keeps_fitted_lift_prediction(self):
+        for sign in (-1,1):
+            for accel in (5,30,120):
+                m=Motion(0,10)
+                t=0.
+                for dt in (.006,.009,.012,.008,.01):
+                    t+=dt
+                    m.move(sign*(t+.5*accel*t*t)*NOMINAL_OMEGA,10+t)
+                velocity,acceleration=m.fit(list(m.samples))
+                for gap in (0.,.004,.008):
+                    self.assertAlmostEqual(m.release(10+t+gap),velocity+gap*acceleration)
+
     def test_accelerating_push(self):
         m=self.gesture(.5,12)
         self.assertGreater(m.acceleration,5)

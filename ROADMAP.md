@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Limit excess release speed after acceleration ends — 2026-12-26
+
+**Implemented and validated in software.** The 0.25× to 6× scripted stroke previously released at 7.628× after three steady intervals. It now releases at 6× in software. Held travel is unchanged. [Method](SCRATCH_ENGINEERING.md#levelling-out-before-lift--2026-12-26) and [checks](VALIDATION.md#limit-excess-release-speed-after-acceleration-ends). Physical 93c7926 still has the old fit. Repeat scripted lifts on the next grouped build and assess feel separately.
+
 ## Physical playback and lift checks on 93c7926 — 2026-12-26
 
 **Installed and partially validated on the physical GR-2.** With both motors running, one of 14,404 frames exceeded 20 ms. Four dual scratch runs had one over 20 ms in 5,766. No output xruns, recoveries or clips. Playback restored and diagnostics off. [Results](VALIDATION.md#physical-playback-and-lift-checks-on-93c7926). Investigate nine early frames over 20 ms and excess fitted release speed after an abrupt acceleration to a plateau. Listening, hands-on feel, USB receiver and uncached BPM latency remain open.
