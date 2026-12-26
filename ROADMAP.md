@@ -8,25 +8,29 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Physical playback and BPM worker checks on 7df6749 — 2026-12-26
+
+**Installed and partially validated on the physical GR-2.** No intervals above 20 ms in the first 3,840 frames, compared with eight early outliers on d8ab65b. Cache workers settled about five seconds later. Both motors averaged 59.943 FPS with one interval above 20 ms in 14,461. No output xruns, recoveries or clips. Playback restored and diagnostics off. [Results](VALIDATION.md#physical-playback-and-bpm-worker-checks-on-7df6749). A small physical inference timing difference needs more samples. Repeat startup observations. Physical listening, touch feel, fader wake, USB cue and end-to-end BPM time remain open.
+
 ## Prepare BPM model input with fewer repeated calculations — 2026-12-26
 
-**Implemented and validated in software.** Precompute FFT phases, transform identical channels once and interleave four independent sample conversions away from the endpoints. Preserves the 16-second input, model, stereo power pooling and tap order. [Timings and comparisons](VALIDATION.md#prepare-bpm-model-input-with-fewer-repeated-calculations). Installed d8ab65b predates this change. Check physical inference separately. No accuracy or time-to-first-BPM claim.
+**Implemented and validated in software.** Precompute FFT phases, transform identical channels once and interleave four independent sample conversions away from the endpoints. Preserves the 16-second input, model, stereo power pooling and tap order. [Timings and comparisons](VALIDATION.md#prepare-bpm-model-input-with-fewer-repeated-calculations). Compared both workers on the physical GR-2 with synthetic audio in 7df6749. No accuracy or time-to-first-BPM claim.
 
 ## Reduce ring arithmetic at record boundaries — 2026-12-26
 
-**Implemented and validated in software.** Clamped reconstruction walks constant endpoints and contiguous spans in chronological tap order. Retains the interior vector path. [Checks and benchmarks](VALIDATION.md#reduce-ring-arithmetic-at-record-boundaries). Physical d8ab65b predates this change. Check physical edge timing separately. This does not address the previously recorded worst-case interior pickup transition budget.
+**Implemented and validated in software.** Clamped reconstruction walks constant endpoints and contiguous spans in chronological tap order. Retains the interior vector path. [Checks and benchmarks](VALIDATION.md#reduce-ring-arithmetic-at-record-boundaries). Installed in 7df6749. Check physical edge timing separately. This does not address the previously recorded worst-case interior pickup transition budget.
 
 ## Read simple mono WAV files without a decoder process — 2026-12-26
 
-**Implemented and validated in software.** Fixed 44-byte header 48 kHz mono PCM16 files can be probed and read directly. The worker duplicates each sample to stereo like the existing decoder. Other layouts keep the general decoder. [Checks and timing](VALIDATION.md#read-simple-mono-wav-files-without-a-decoder-process). Installed d8ab65b predates this change. Physical storage, end-to-end tempo and load times remain unmeasured.
+**Implemented and validated in software.** Fixed 44-byte header 48 kHz mono PCM16 files can be probed and read directly. The worker duplicates each sample to stereo like the existing decoder. Other layouts keep the general decoder. [Checks and timing](VALIDATION.md#read-simple-mono-wav-files-without-a-decoder-process). Installed in 7df6749. Physical storage, end-to-end tempo and load times remain unmeasured.
 
 ## Give the first performance frames a break from optional cache fills — 2026-12-26
 
-**Implemented and validated in software.** Restored FILE decks with safe playback reserves defer optional new refills for five seconds around the start of playback. Initial loading, explicit seeks and low reserves still bypass the slot. The reserve check is shared with BPM preview. [Tests and baseline](VALIDATION.md#give-the-first-performance-frames-a-break-from-optional-cache-fills). Full cache completion may take longer. Physical d8ab65b lacks this trial. Compare early and later frame tails, audio counters, BPM availability and cache completion in a later grouped run.
+**Implemented and validated in software.** Restored FILE decks with safe playback reserves defer optional new refills for five seconds around the start of playback. Initial loading, explicit seeks and low reserves still bypass the slot. The reserve check is shared with BPM preview. [Tests and baseline](VALIDATION.md#give-the-first-performance-frames-a-break-from-optional-cache-fills). Full cache completion may take longer. Installed in 7df6749. The first run had fewer early outliers and cache activity settled about five seconds later. Repeat during the next grouped run.
 
 ## Physical playback and steady scratch releases on d8ab65b — 2026-12-26
 
-**Installed and partially validated on the physical GR-2.** Scripted lifts after three steady 6× steps now release at 6× in both directions. Both motors averaged 59.943 FPS with one interval above 20 ms in 14,402. Two intervals above 20 ms in 5,763 dual scratch frames. No output xruns, recoveries or clips. Playback restored and diagnostics off. [Results](VALIDATION.md#physical-playback-and-steady-scratch-releases-on-d8ab65b). Eight early intervals exceeded 20 ms. Continue investigating startup. Physical fader wake, touch feel, listening, USB cue and uncached BPM latency remain open.
+**Historical physical test, superseded by 7df6749.** Scripted lifts after three steady 6× steps now release at 6× in both directions. Both motors averaged 59.943 FPS with one interval above 20 ms in 14,402. Two intervals above 20 ms in 5,763 dual scratch frames. No output xruns, recoveries or clips. Playback restored and diagnostics off. [Results](VALIDATION.md#physical-playback-and-steady-scratch-releases-on-d8ab65b). Eight early intervals exceeded 20 ms. Continue investigating startup. Physical fader wake, touch feel, listening, USB cue and uncached BPM latency remain open.
 
 ## Skip platter dots hidden by the split view — 2026-12-26
 
