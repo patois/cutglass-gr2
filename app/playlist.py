@@ -11,6 +11,7 @@ from fractions import Fraction
 import ctypes as C
 import json
 import math
+import mmap
 import os
 from pathlib import Path
 import select
@@ -112,8 +113,18 @@ class Decoder:
         self.cancelled=threading.Event();self.lock=threading.Lock();self.processes=set()
         self.spawn=spawn
         self.tempo_samples=None
+        self.reuse_tempo=False;self._tempo_space=None
         self.sample_validator=sample_validator
         self.pipe_reader=pipe_reader;self.pcm_reader=pcm_reader
+    def tempo_buffer(self,frames):
+        # The reader fills anonymous pages outside the interpreter lock.
+        # Tiny loops need array multiplication and big-endian reads byteswap.
+        if frames<RATE//4 or sys.byteorder!='little':return array('f',[0.])*(frames*2)
+        if not self.reuse_tempo:
+            return memoryview(mmap.mmap(-1,frames*8,flags=mmap.MAP_PRIVATE)).cast('f')
+        if self._tempo_space is None:
+            self._tempo_space=memoryview(mmap.mmap(-1,MAX_READ*8,flags=mmap.MAP_PRIVATE)).cast('f')
+        return self._tempo_space[:frames*2]
     def cancel(self):
         self.cancelled.set()
         with self.lock:
@@ -244,7 +255,7 @@ class Decoder:
             if sys.byteorder!='little':raise DecodeError('Native decode buffer requires little endian')
         if not count:return array('f') if into is None else into
         return next(self._chunks(track,start,count,into))
-    def _pcm16(self,track,start,count,into):
+    def _pcm16(self,track,start,count,into,tempo):
         # Accept only the complete fixed header written by Cutglass. All
         # alternate layouts and sample rates still use the probed decoder.
         if not track.export_layout:return None
@@ -255,7 +266,8 @@ class Decoder:
                 raise DecodeError('Audio file changed; reload the playlist')
             if stream.read(44)!=header:return None
             stream.seek(44+start*4)
-            result=into if into is not None else array('f',[0.])*(count*2)
+            result=into
+            if result is None:result=self.tempo_buffer(count) if tempo else array('f',[0.])*(count*2)
             with memoryview(result) as samples:
                 for i in range(0,count*2,RATE*2):
                     if not self.pcm_reader(stream,samples[i:i+RATE*2]):
@@ -264,6 +276,7 @@ class Decoder:
         if identity(track.path)!=track.fingerprint:raise DecodeError('Audio file changed; reload the playlist')
         return result
     def tempo_chunks(self,track):
+        # With reuse_tempo, consume each view before advancing the iterator.
         # At most one process per analysis window. The caller advances
         # only after the next eight-second block has been admitted.
         for start in range(0,track.frames,2*MAX_READ):
@@ -275,20 +288,22 @@ class Decoder:
                 samples=self.tempo_samples(self,track,start,frames) if self.tempo_samples else None
                 if samples is None:
                     # Decode the entire remaining window on the first miss.
-                    yield from self._chunks(track,start,end-start)
+                    yield from self._chunks(track,start,end-start,tempo=True)
                     break
                 if self.cancelled.is_set():raise DecodeCancelled('File loading cancelled')
                 if identity(track.path)!=track.fingerprint:raise DecodeError('Audio file changed; reload the playlist')
                 yield samples
                 del samples
                 start+=frames
-    def _chunks(self,track,start,count,into=None):
+    def _chunks(self,track,start,count,into=None,*,tempo=False):
         if self.pcm_reader and sys.byteorder=='little' and track.pcm16_wave:
-            first=self._pcm16(track,start,min(MAX_READ,count),into)
+            first=self._pcm16(track,start,min(MAX_READ,count),into,tempo)
             if first is not None:
                 yield first
                 del first
-                if count>MAX_READ:yield self.read(track,start+MAX_READ,count-MAX_READ)
+                if count>MAX_READ:
+                    tail=count-MAX_READ
+                    yield self.read(track,start+MAX_READ,tail,into=self.tempo_buffer(tail))
                 return
         # FLAC frames decode independently. Leave at least 100 ms for the
         # resampler and seek only on whole samples of both clocks. Other
@@ -317,7 +332,8 @@ class Decoder:
                 # The pipe backpressures FFmpeg while the analyzer is paused.
                 # Never allocate an entire 16-second region in Python.
                 frames=min(count,MAX_READ)
-                result=array('f',[0.])*(frames*2) if into is None else into
+                result=into
+                if result is None:result=self.tempo_buffer(frames) if tempo else array('f',[0.])*(frames*2)
                 complete=(self.pipe_reader(p.stdout,result) if self.pipe_reader else
                           p.stdout.readinto(result)==frames*8)
                 if not complete:

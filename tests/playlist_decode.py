@@ -109,6 +109,7 @@ def main(directory,lame):
         for candidate in (long,lossless,compressed):
             track=decoder.probe(candidate)
             with_stream=Decoder(directory,sample_validator=lambda samples:True)
+            with_stream.reuse_tempo=True
             starts=[];launch=with_stream._start
             def record(args):
                 starts.append(args);return launch(args)

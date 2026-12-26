@@ -32,6 +32,7 @@ def check_tempo_cache(worker,decoder_dir,other=None):
             assert samples is not None,(track,start,frames,source.status())
         hits.append(start)
         return samples
+    reader.reuse_tempo=True
     reader.tempo_samples=retained
     assert list(map(bytes,reader.tempo_chunks(track)))==expected,track
     assert hits==list(range(0,track.frames,MAX_READ))
@@ -157,6 +158,7 @@ def check_pcm(source,path,decoder_dir):
         into=memoryview(array('f',[0])*(count*2))
         assert reader.read(track,start,count,into=into) is into
         assert bytes(into)==bytes(expected)
+    reader.reuse_tempo=True
     for expected,actual in zip(base.tempo_chunks(track),reader.tempo_chunks(track),strict=True):
         assert bytes(actual)==bytes(expected)
     worker=FileDeck.__new__(FileDeck)

@@ -135,6 +135,46 @@ class Tests(unittest.TestCase):
         probe.cancel()
         with self.assertRaises(DecodeCancelled):scan(regular)
         self.assertTrue(child.stdout.closed)
+    @unittest.skipUnless(sys.byteorder=='little','native float buffer')
+    def test_tempo_chunks_own_their_pages_and_tiny_loops_still_repeat(self):
+        import mmap,tempfile
+        from io import BytesIO
+        from unittest.mock import Mock
+        from playlist import Decoder as Reader,identity,RATE
+        tiny=Reader().tempo_buffer(RATE//4-1)
+        self.assertIsInstance(tiny,array)
+        self.assertEqual(len(tiny*2),4*(RATE//4-1))
+        with tempfile.TemporaryDirectory() as td:
+            path=Path(td)/'source.flac';path.write_bytes(b'fixture')
+            frames=MAX_READ+RATE//4
+            track=Track(path,RATE,frames,2,frames,identity(path),flac=True)
+            child=Mock();child.stdout=BytesIO();child.wait.return_value=0
+            def receive(stream,samples):
+                samples[0]=len(samples);samples[-1]=-len(samples)
+                return True
+            reader=Reader(pipe_reader=receive,sample_validator=lambda samples:True)
+            reader._start=Mock(return_value=child)
+            a,b=reader.tempo_chunks(track)
+            self.assertTrue(child.stdout.closed)
+            self.assertIsNot(a.obj,b.obj)
+            for block,count in ((a,MAX_READ),(b,RATE//4)):
+                self.assertIsInstance(block.obj,mmap.mmap)
+                self.assertEqual((len(block),block[0],block[-1]),(count*2,count*2,-count*2))
+            b[0]=1.
+            self.assertEqual(a[0],2*MAX_READ)
+
+    @unittest.skipUnless(sys.byteorder=='little','native float buffer')
+    def test_reusable_tempo_pages_are_scoped_to_one_decoder(self):
+        from playlist import Decoder as Reader,RATE
+        a,b=Reader(),Reader()
+        a.reuse_tempo=b.reuse_tempo=True
+        first=a.tempo_buffer(MAX_READ)
+        self.assertIsNot(first.obj,b.tempo_buffer(MAX_READ).obj)
+        tail=a.tempo_buffer(RATE)
+        self.assertIs(tail.obj,first.obj)
+        self.assertEqual(len(tail),2*RATE)
+        self.assertEqual(len(tail.obj),MAX_READ*8)
+
     def test_retained_tempo_checks_identity_before_and_after_each_copy(self):
         import tempfile
         from playlist import Decoder as Reader,identity

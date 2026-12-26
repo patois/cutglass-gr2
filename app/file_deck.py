@@ -206,9 +206,7 @@ class NativeFileSource:
                 raise DecodeCancelled('File source changed')
     def tempo_read(self,decoder,epoch,start,frames):
         if not 0<frames<=MAX_READ:return None
-        # Tiny loops use array multiplication to fill the model window.
-        program=(array('f',[0.])*(frames*2) if frames<RATE//4 else
-                 memoryview(mmap.mmap(-1,frames*8,flags=mmap.MAP_PRIVATE)).cast('f'))
+        program=decoder.tempo_buffer(frames)
         samples=(C.c_float*len(program)).from_buffer(program)
         for offset in range(0,frames,8192):
             if decoder.cancelled.is_set():raise DecodeCancelled('File loading cancelled')

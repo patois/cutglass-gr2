@@ -269,6 +269,9 @@ class SourceBeatCounters:
         source=self.session.files[index].source
         decoder=self.decoder_factory(sample_validator=source.samples_finite)
         if self.decoder_factory is Decoder:
+            # The analyzer consumes each block synchronously. A short loop
+            # keeps the opening samples for a later wrap and needs ownership.
+            decoder.reuse_tempo=track.frames>=FILE_WINDOW
             decoder.spawn=getattr(source,'spawn',None)
             if hasattr(source,'tempo_read'):
                 decoder.tempo_samples=retained_reader(self.session.files[index],self.session.files[1-index])

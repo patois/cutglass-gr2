@@ -756,6 +756,31 @@ class Tests(unittest.TestCase):
         with self.assertRaises(DecodeCancelled):reader(decoder,track,12,32)
         self.assertEqual(calls[-1],(0,12))
 
+    def test_long_scans_reuse_pages_but_a_short_loop_retains_its_opening(self):
+        from playlist import Decoder
+        self.counter.decoder_factory=Decoder
+        deck=self.files[0];deck.mode=True;deck.looped=True
+        def chunks(decoder,track):
+            self.assertEqual(decoder.reuse_tempo,track.frames>=2*MAX_READ)
+            first=decoder.tempo_buffer(MAX_READ)
+            first[0]=100.
+            yield first
+            second=decoder.tempo_buffer(track.frames-MAX_READ)
+            second[0]=120.
+            second[-1]=120.
+            yield second
+        endings=[]
+        def estimate(samples):
+            endings.append(samples[-2*RATE])
+            return 120.,.9
+        self.audio[0].estimate_tempo=estimate
+        with patch.object(Decoder,'tempo_chunks',chunks):
+            for seconds in (15,16):
+                deck.track=self.track(str(seconds))
+                deck.track.frames=RATE*seconds
+                self.counter.file_tempo(0,deck.track,True)
+        self.assertEqual(endings,[100.,0.])
+
     def test_analysis_keeps_each_slots_pipe_and_priority_when_both_rings_miss(self):
         from playlist import Decoder
         self.counter.decoder_factory=Decoder
