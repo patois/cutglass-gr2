@@ -48,9 +48,75 @@ class Tests(unittest.TestCase):
         for now in range(31):
             s.message(dict(type='analog',values={'2':1000+now,'3':2000,'4':3000}),now)
         self.assertTrue(s.update(30,30))
-        self.assertFalse(s.message(dict(type='analog',values={'2':1255}),31))
+        self.assertTrue(s.message(dict(type='analog',values={'2':1255}),31))
         self.assertTrue(s.active)
         self.assertTrue(s.message(dict(type='analog',values={'2':1256}),32));self.assertFalse(s.active)
+    def test_sleeping_fader_holds_mix_and_wake_rearms_both_decks(self):
+        for wake,endpoint in ((24,0),(65476,65535),(32800,32800)):
+            router=SessionControls([Controls(Audio(),lambda _:None) for _ in range(2)])
+            target=32500
+            for c in router.controllers:
+                c.values['mix']=target/65535
+                c.previous=c.applied=target
+                c.pickup=False
+            def tick(raw):router.message(dict(type='analog',values={'2':raw}))
+            tick(target)
+            router.saver.update(30,0);router.saver.update(30,30)
+            before=[list(c.audio.calls) for c in router.controllers]
+            tick(target+120)
+            self.assertTrue(router.saver.active)
+            # Even a wake within pickup tolerance must not change the mix.
+            tick(wake)
+            self.assertFalse(router.saver.active)
+            for c in router.controllers:
+                self.assertEqual((c.previous,c.applied,c.pickup),(endpoint,endpoint,True))
+            router.selected=1
+            tick(wake)
+            self.assertEqual(before,[list(c.audio.calls) for c in router.controllers])
+            if wake!=32800:
+                tick(5000 if endpoint==0 else 60000)
+                self.assertEqual(router.current.values['mix'],target/65535)
+            crossed=target+(1000 if endpoint==0 else -1000)
+            tick(crossed)
+            for c in router.controllers:
+                self.assertFalse(c.pickup)
+                self.assertEqual(c.values['mix'],crossed/65535)
+
+    def test_fader_wake_is_not_a_guide_selection_or_hidden_pickup_crossing(self):
+        router=SessionControls([Controls(Audio(),lambda _:None) for _ in range(2)])
+        c=router.current
+        c.help=True;c.guide_selected='PLAY'
+        def tick(raw):router.message(dict(type='analog',values={'2':raw}))
+        tick(8000)
+        router.saver.update(30,0);router.saver.update(30,30)
+        tick(8120)
+        tick(40000)
+        tick(40000)
+        self.assertEqual(c.guide_selected,'PLAY')
+        tick(40200)
+        self.assertEqual(c.guide_selected,'FADER')
+        c.help=False
+        c.set('mix',.5)
+        router.saver.update(30,router.saver.last_activity+31)
+        self.assertTrue(router.saver.active)
+        tick(20000)
+        tick(19900)
+        self.assertTrue(c.pickup)
+        self.assertEqual(c.values['mix'],.5)
+        tick(33000)
+        self.assertFalse(c.pickup)
+        self.assertEqual(c.values['mix'],33000/65535)
+
+    def test_volume_wake_does_not_rearm_stationary_fader(self):
+        router=SessionControls([Controls(Audio(),lambda _:None) for _ in range(2)])
+        c=router.current
+        c.pickup=False;c.previous=c.applied=12345
+        for volume in (1000,1500):
+            router.message(dict(type='analog',values={'2':12345,'3':volume}))
+            if volume==1000:router.saver.update(30,0);router.saver.update(30,30)
+        self.assertFalse(router.saver.active)
+        self.assertFalse(c.pickup)
+
     def test_router_wake_does_not_fire_transport_and_input_loss_clears_holds(self):
         router=SessionControls([Controls(Audio(),lambda _:None) for _ in range(2)])
         router.saver.update(30,0);router.saver.update(30,30)

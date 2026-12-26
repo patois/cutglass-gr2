@@ -371,7 +371,8 @@ Link waveform height and time separately. Touch goes through waveforms and the f
 
 **GLOBAL / DISPLAY** controls colors, black vinyl, markers, feedback, bars and
 the screen saver. Hidden bars keep their physical controls. PERFORMANCE and
-FULL share artwork and reflections. Repeat your first gesture after waking the screen.
+FULL share artwork and reflections. Repeat a gesture after waking the screen.
+If the fader wakes it, slide back through the saved mix to take control.
 
 **GLOBAL / TOOLS** sets brightness and calibration. Leave RESET ALL SETTINGS
 on NO to keep your routing, calibration and views.

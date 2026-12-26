@@ -448,7 +448,15 @@ class SessionControls:
                 c.values.update(self.lights.values);c.preferences_dirty=True
             return
         kind=msg.get('type')
-        if self.saver.message(msg):return
+        if self.saver.message(msg):
+            if kind=='analog' and self.saver.fader_wake is not None:
+                # The wake movement cannot count as crossing the saved mix.
+                # A duplicate ADC packet must not apply that movement either.
+                v=self.current.fader_value(self.saver.fader_wake)
+                for c in self.controllers:
+                    c.previous=c.applied=c.guide_fader_seen=v
+                    c.pickup=True
+            return
         if self.migration is not None:
             self.migration.message(msg);return
         if self.input_trace is not None and not replacement and kind in ('panel','touch_contact'):

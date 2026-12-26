@@ -45,7 +45,8 @@ so a saved playlist can start playing when it loads. Deck 2 starts stopped.
 3. Press **Play** to start a stopped deck. Touch the vinyl to hold it, drag
    around the spindle to scratch, then lift your finger to let it spin.
 4. Press **MIX** to see both decks. Tap a deck badge to focus its controls
-   and move the physical fader to blend the decks.
+   and move the physical fader to blend the decks. If you wake the screen
+   with the fader, cross the saved mix to take control again.
 
 Press **Menu** for Settings or **Shift + MIX** for the interactive control guide.
 In Settings, GLOBAL / ABOUT shows the last deck frame rate, actual main

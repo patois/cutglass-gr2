@@ -1091,27 +1091,26 @@ brightness queries/preferences retain the normal level. Hardware errors appear
 in Settings/status; unsupported launchers keep the normal LED brightness.
 The saver lighting API controls LEDs only and cannot switch off the backlight.
 
-Touch, a panel button/encoder or
-meaningful fader/volume movement wakes the screen. The waking app input is
-consumed; a waking touch/button stays blocked through its own release/cancel.
-Use a fresh gesture to operate the app. Master/Phones continue to adjust shared
-volume through the launcher, including while waking. Held touches/buttons
-prevent sleep. Small ADC fluctuations and periodic brightness replies do not
-reset the timer. Changing the timeout restarts the timer. Input loss cancels
-wake captures and held-control tracking.
+Wake the screen by touching it, pressing a button, turning an encoder or
+moving the fader or a volume control. Release the waking button or finger
+before trying again. The first turn wakes the screen without editing.
+Master and Phones still adjust shared volume. The mix stays fixed while
+asleep. If the fader wakes the screen, cross the saved mix to take control
+again on either deck.
 
-Tools brightness controls remain editable after failed/missing LED readback.
-Failures retain the last known edit position; a retry is an explicit new edit,
-not an automatic repeated hardware write. Failed/missing capabilities and lost
-replies are queried again at most once every two seconds while idle. Saved
-brightness is restored once each capability becomes available; a newer manual
-edit takes precedence. Error cards distinguish unavailable readback from a
-failed edit; the ? help Values line gives the launcher's reason. Status output
-also includes brightness errors. Instrument-side protocol checks verified LED
-PWM writes/readback, timeout, wake handling and persistence. Hand-operated
-controls, visible LED illumination/flicker and audible continuity remain
-unverified; see VALIDATION.md for the precise scope.
+Held touches and buttons prevent sleep. Small analog fluctuations and brightness
+replies leave the timer alone. Changing the timeout restarts it. Losing input
+clears held controls and wake gestures.
 
+If brightness readback fails, Tools keeps the last value editable. Tap **?**
+for the launcher's reason. Error cards distinguish a failed edit from missing
+readback. Status also lists errors. Edit again to retry a write. While idle,
+Cutglass checks for missing capabilities or replies at most every two seconds.
+When support returns, it restores saved brightness once unless you edited it.
+
+[Instrument checks](VALIDATION.md) covered LED duty, readback, timeout, wake
+and persistence. Hand operation, visible brightness, flicker and listening
+still need confirmation.
 
 ## USB headphone cue
 

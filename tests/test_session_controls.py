@@ -200,7 +200,7 @@ class Tests(unittest.TestCase):
             self.router.saver.active=True
             adc(32000)
             self.assertFalse(self.router.saver.active)
-            self.assertEqual(a.previous,31000)
+            self.assertEqual((a.previous,a.pickup,a.values['mix']),(32000,True,.5))
             adc(32768)
             self.assertFalse(a.pickup)
             for i in range(1,96):adc(32768+i)

@@ -195,12 +195,14 @@ class Controls:
         if event[2]:self.guide_selected='OP' if name=='OP_PUSH' else name
         else:self.pressed.pop(name,None)
         return True
+    @staticmethod
+    def fader_value(raw):
+        v=int(raw)
+        return 0 if v<256 else 65535 if v>65279 else v
     def guide_analog(self,values):
         if not (self.help and self.view==0 and not self.guide_live):return False
         if '2' in values:
-            v=max(0,min(65535,int(values['2'])))
-            if v<256:v=0
-            elif v>65279:v=65535
+            v=self.fader_value(values['2'])
             if self.guide_fader_seen is None:self.guide_fader_seen=v
             elif abs(v-self.guide_fader_seen)>=96:self.guide_selected='FADER';self.guide_fader_seen=v
             for c in getattr(self,'theme_decks',(self,)):
@@ -1422,9 +1424,7 @@ class Controls:
         # Return true only when the shared fader state needs mirroring.
         # Guide inspection owns its own pickup reset on both decks.
         if '2' not in values or self.guide_analog(values):return False
-        v=int(values['2'])
-        if v<256:v=0
-        elif v>65279:v=65535
+        v=self.fader_value(values['2'])
         target=self.values['mix']*65535
         if self.previous is not None:
             if abs(v-target)<768 or (self.previous-target)*(v-target)<=0:self.pickup=False

@@ -30,6 +30,10 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Hold the mix while the screen rests
+
+2026-12-26, ARM64 macOS host. Reproduced a hidden change from 10000 to 10120 before wake, followed by a jump to 40000 on a duplicate wake sample. Tests now cover both endpoints, a wake within pickup tolerance, a crossing during wake, repeated input, guide inspection, deck switch, volume wake and slow fader motion. 1,179 host tests passed. Debian 12 ARM64 passed 116 rendering and guide tests and 90 saver and control tests. GLES checks covered guide pixels on both decks, 218 preview cases and 20 label checks. Rebuilt 41 pages and 35 figures with text bounds passing and inspected pages 13 and 41. No physical input or shared volume claims.
+
 ## Shorten decoder lead-in on 44.1 kHz PCM16 WAV
 
 2026-12-26, ARM64 macOS host. 1,176 host tests passed. Debian 12 ARM64 passed the native file pipeline, decoder, routing, cache, seek, queue, prefetch and replacement checks plus 183 focused tests. Compared random PCM to full lead-in reads with the pinned decoder at seek boundaries and the tail. All 16 regression comparisons and 100 additional native pipe comparisons matched byte for byte. Across 40 four-second windows per channel layout, median mono read time was 13.26 ms before and 11.32 ms after. Stereo was 15.09 and 12.18 ms. Timings are local to the builder and include process startup. Other rates and multichannel WAV keep the prior path.

@@ -8,11 +8,11 @@ TIMEOUTS=(0,30,60,180,300,600,900,1200,1800)
 
 class ScreenSaver:
     def __init__(self):
-        self.active=False;self.last_activity=time.monotonic();self.timeout=0
+        self.active=False;self.last_activity=time.monotonic();self.timeout=0;self.fader_wake=None
         self.buttons=set();self.contacts=set();self.blocked_buttons=set();self.blocked_contacts=set();self.analog={}
     def reset(self):
         self.active=False;self.last_activity=time.monotonic()
-        self.buttons.clear();self.contacts.clear();self.blocked_buttons.clear();self.blocked_contacts.clear();self.analog.clear()
+        self.buttons.clear();self.contacts.clear();self.blocked_buttons.clear();self.blocked_contacts.clear();self.analog.clear();self.fader_wake=None
     def update(self,timeout,now=None):
         now=time.monotonic() if now is None else now
         if timeout!=self.timeout:
@@ -41,11 +41,17 @@ class ScreenSaver:
             elif phase in ('up','cancel'):
                 self.contacts.discard(ident);self.blocked_contacts.discard(ident)
         elif kind=='analog':
+            # A quiet packet can exceed fader hysteresis without waking
+            # the display. Keep the mix fixed until a fresh awake report.
+            consume=self.active
+            self.fader_wake=None
             # Compare against the last meaningful sample; slow motion accumulates.
             for key,raw in msg.get('values',{}).items():
                 if key not in ('2','3','4'):continue
                 value=int(raw);old=self.analog.setdefault(key,value)
-                if abs(value-old)>=256:self.analog[key]=value;activity=True
+                if abs(value-old)>=256:
+                    self.analog[key]=value;activity=True
+                    if consume and key=='2':self.fader_wake=value
         if activity:
             consume=consume or self.active
             self.active=False;self.last_activity=now

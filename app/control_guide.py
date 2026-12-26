@@ -141,7 +141,7 @@ def controls(c):
                                            ('MASTER','MASTER','Shared main listening volume, always available even with LIVE CONTROLS off and independent of focused deck.'))):
         result.append(Control(ident,'encoder',(782+i*112,64,108,99),label,'SAME','SHARED',detail,'Same shared volume control.'))
     result.append(Control('FADER','fader',(28,480,500,91),'DECK MIX','SAME',f'D1 {(1-v["mix"])*100:.0f} / D2 {v["mix"]*100:.0f}',
-                          'Slide left for Deck 1 or right for Deck 2. Cross the saved position to take control. With FADER CUT CUE on, colored strips shrink below 20% gain and CUT marks silence.',
+                          'Left for Deck 1, right for Deck 2. Cross the saved mix to take control, including after waking with the fader. FADER CUT CUE strips shrink below 20% gain. CUT means silence.',
                           'Same global crossfade.'))
     result.append(Control('OP','encoder',(537,480,89,91),'INPUT' if c.operator_input_popup else 'TRACK' if file else 'LIVE/FILE','INPUT',str(c.file_info.get('selected',0)+1) if file and not c.operator_input_popup and (not (c.shift or c.guide_shift) or c.op_track_pending is not None) else source_value,
                           ('Turn to preview an input. Push to confirm. A manual preview stays open until you confirm or cancel it.' if c.operator_input_popup else
