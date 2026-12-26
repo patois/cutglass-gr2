@@ -30,6 +30,10 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Scroll Files and Bookmarks directly by touch
+
+2026-12-26, ARM64 macOS host. All 1,169 host tests passed. Debian 12 ARM64 passed 229 focused tests per SDL software and offscreen GLES backend and 60 monitor pixel cases. Drag tests cover reversing to the initial row, both list bounds, highlight removal, independent release and cancellation, tapping after a drag, and Shift on a bookmark scrolled away by Operator. Manual rebuilt with 41 pages, 35 illustrations and passing bounds. Reviewed the playlist walkthrough page. No physical input claim.
+
 ## Stop idle Phones polling without delaying route changes
 
 2026-12-26, ARM64 macOS host. 1,166 host tests passed. Debian 12 ARM64 passed 241 focused tests plus session I/O, core, recovery, USB cue, diagnostics, I/O timing and session pipeline fixtures. Exercised identical settings, route changes during sleep, gain adjustment and shutdown. A simulated gain reader and device list counted calls for 2.5 seconds per route after 120 ms warmup. With cue off or disconnected, gain calls fell from 73 or 77 to zero, native status polls from 73 or 77 to two. Connected gain calls were 75 before and 74 after. Discovery ran twice in every window. These counts establish reduced idle work only. No physical Phones test.

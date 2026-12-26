@@ -589,7 +589,7 @@ OS sandbox.
 | Shift+WIN / Shift+FIL | Target Deck 1 / Deck 2 while staying in the browser. Preserve the current folder, FILES/BOOKMARKS view, cursor/scroll and ordered pending selection; the pending files move to the new target. The next LOAD/APPEND affects that deck only. Selecting the already targeted deck is a no-op. Switching cancels confirmations and held browser actions; a stale release cannot load or toggle a source. Cameras, playback, playlists and parameters are not edited. |
 | ENV / MOD / FX / EQ / Play | Retain normal performance actions and modifiers. |
 | TOP1–TOP5 / RIGHT1–RIGHT8 / fader / Phones / Master | Retain normal assignments. |
-| Touch directory/file/bookmark | Enter / toggle / open on release inside the row. Shift+touch a bookmark asks to delete its shortcut. Drag vertically to scroll. |
+| Touch directory/file/bookmark | Enter / toggle / open on release inside the row. Shift+touch a bookmark asks to delete its shortcut. Drag up or down to scroll by rows. Releasing a drag selects nothing. A tap also cancels if another finger or Operator has moved the entry out of that row. |
 | Touch action | Highlight while held; activate on release inside. Leaving the button removes the highlight; re-entering restores it. Cancel never activates. |
 
 The top bar groups FILES and BOOKMARKS as navigation buttons. FILES is selected

@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Scroll Files and Bookmarks directly by touch — 2026-12-26
+
+**Implemented and validated in software.** Each row of finger travel moves the list immediately, including when Operator focus begins at the top. Operator still moves focus within the visible rows first. Releasing a drag selects nothing. A separate held tap checks its original row before acting. Updated [controls](CONTROLS.md), guide and illustrated manual. [Checks](VALIDATION.md#scroll-files-and-bookmarks-directly-by-touch). Physical touch feel and simultaneous finger checks pending after 71b1b38.
+
 ## Stop idle Phones polling without delaying route changes — 2026-12-26
 
 **Implemented and validated in software.** With USB cue off or no usable output, the worker sleeps until the next discovery scan, route edit or shutdown. An attached output reads the current Phones volume before activation and keeps the existing 25 ms polling interval. [Tests and read counts](VALIDATION.md#stop-idle-phones-polling-without-delaying-route-changes). Installed 71b1b38 is unchanged. Check volume and attachment behavior with a physical receiver when available.

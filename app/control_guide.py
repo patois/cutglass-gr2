@@ -61,7 +61,7 @@ def panel_help(c):
         'RIGHT: D1 LEFT / D2 RIGHT' if eq else 'RIGHT: PHONES/CURVE PAN/ZOOM SCOPE OPACITY/SLIP',
         'ROWS: HIGH MID LOW TRIM / SHIFT: FINE' if eq else 'SHIFT: RIGHT1 UNUSED / PAN Y / FINE',
         'FADER: DECK 1 <-> DECK 2 CROSSFADE',
-        'OP: SELECT / EDIT; PUSH: CONFIRM / LOAD-QUEUE',
+        'DRAG ROWS TO SCROLL / OP: MOVE / PUSH: OPEN OR SELECT' if c.view==3 else 'OP: SELECT / EDIT; PUSH: CONFIRM / LOAD-QUEUE',
         'PLAY: MOTOR / SHIFT+PLAY: START/LIVE / REC: CUE / SHIFT+REC: CLEAR',
         'PRESET: CUE / SHIFT: FILES; MENU: SETTINGS',
         'HOLD MAC + WIN/FIL: TARGET D1/D2, KEEP BROWSER' if c.view==3 else 'HOLD MENU + WIN/FIL: DECK 1/2 SETTINGS',
@@ -104,7 +104,7 @@ def controls(c):
          'Same action. Toggle Camera Link. Waveform links have separate switches.'),
         ('PEQ','EQ BANK','EQ BANK','Switch the right encoders between DJ EQ and utility. With EQ lit, Deck 1 is on the left and Deck 2 on the right. From top to bottom the rows adjust High, Mid, Low and Trim.',
          'Same action. Toggle the right encoder bank.'),
-        ('MAC','FILES','POLICY','Open or close Files. Hold MAC and press WIN or FIL to change the target deck while keeping the selection. LOAD replaces the playlist. Hold Shift for APPEND. CLOSE discards the selection.',
+        ('MAC','FILES','POLICY','Open or close Files. Drag rows to scroll. Tap a file to select it. Hold MAC and press WIN or FIL to move the selection to that deck. LOAD replaces the list. Shift appends. CLOSE discards the selection.',
          'Cycle the shared playback order and repeat mode. Global Settings / FILES offers the same nine choices.'),
     )
     result=[]

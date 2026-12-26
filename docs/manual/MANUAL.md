@@ -68,7 +68,8 @@ The guide opens with that switch off each time. Master and Phones always work.
 ## Load a playlist and choose the next track
 
 Press **MAC** or **Shift+Preset** to browse `/media` while playing. Push
-Operator to open a folder. Choose **..** to go up one level.
+Operator to open a folder. Choose **..** to go up one level. Drag up or down
+to scroll without selecting. Tap a file to select or deselect it.
 
 1. Push Operator or press Record to select a file. Repeat to deselect.
    Numbers show selection order. REVERSE or RANDOM can change playback order.

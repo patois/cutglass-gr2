@@ -419,16 +419,26 @@ class Controls:
                 if inside((a,b,w,h),x,y):self.contacts[ident]=('file_action',name,(a,b,w,h),self.shift,(state['favourites'],state['path'],state['bookmark'] if state['favourites'] else None));self.browser.press(ident,name);return
         elif phase=='move':
             old=self.contacts.get(ident)
-            if old and old[0] in ('file_row','file_action'):self.browser.press(ident,(old[1].path if old[0]=='file_row' else old[1]) if inside(old[2],x,y) else None)
-            if old and old[0]=='file_row' and abs(y-old[3])>12:
-                rows=round((old[3]-y)/62)
-                if rows:self.browser.move(rows)
-                self.contacts[ident]=(*old[:3],old[3]-rows*62,True,old[5])
+            if old and old[0]=='file_action':
+                self.browser.press(ident,old[1] if inside(old[2],x,y) else None)
+            if old and old[0]=='file_row':
+                dragging=old[4] or abs(y-old[3])>12
+                self.browser.press(ident,old[1].path if not dragging and inside(old[2],x,y) else None)
+                if dragging:
+                    step=FILE_ROWS[1][1]-FILE_ROWS[0][1]
+                    rows=round((old[3]-y)/step)
+                    if rows:self.browser.move(rows)
+                    self.contacts[ident]=(*old[:3],old[3]-rows*step,True,old[5])
         elif phase in ('up','cancel'):
             self.browser.press(ident)
             old=self.contacts.pop(ident,None)
             if phase=='up' and old and old[0] in ('file_row','file_action') and inside(old[2],x,y):
-                if old[0]=='file_row' and not old[4]:self.browser_activate(old[1],shifted=old[5])
+                if old[0]=='file_row' and not old[4]:
+                    # Another finger or the encoder can scroll under a tap.
+                    state=self.browser.snapshot()
+                    index=state['offset']+FILE_ROWS.index(old[2])
+                    if index<len(state['entries']) and state['entries'][index]==old[1]:
+                        self.browser_activate(old[1],shifted=old[5])
                 elif old[0]=='file_action':
                     if old[1] in ('FILES','BOOKMARKS','BOOKMARK','DELETE BOOKMARK','OPEN'):
                         state=self.browser.snapshot()

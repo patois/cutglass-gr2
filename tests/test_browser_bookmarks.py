@@ -269,6 +269,55 @@ class Tests(unittest.TestCase):
         self.header('BOOKMARKS');self.c.shift=True;self.c.browser_touch('down',9,x+100,y+h/2)
         self.c.reset_input();self.c.browser_touch('up',9,x+100,y+h/2)
         self.assertEqual(self.bookmarks.snapshot()[1],(self.b,))
+    def test_drag_scrolls_from_first_row_and_release_never_selects(self):
+        for i in range(13):(self.a/f'{i:02}.wav').touch()
+        self.browser.open();self.loaded()
+        touch=self.c.browser_touch
+        x,y,w,h=ROW_RECTS[4];x+=30;y+=24
+        touch('down',1,x,y)
+        for travel,offset in ((-62,1),(-124,2),(-1550,8),(-1488,7),(0,0)):
+            touch('move',1,x,y+travel)
+            state=self.browser.snapshot()
+            self.assertEqual(state['offset'],offset)
+            self.assertTrue(offset<=state['cursor']<offset+6)
+            self.assertFalse(state['pressed'])
+        touch('up',1,x,y)
+        self.assertFalse(self.browser.snapshot()['selected'])
+        self.browser.navigate(4)
+        self.assertEqual(self.browser.snapshot()['offset'],0)
+
+    def test_scrolling_under_a_held_row_cancels_only_that_tap(self):
+        for i in range(10):(self.a/f'{i:02}.wav').touch()
+        self.browser.open();self.loaded()
+        touch=self.c.browser_touch
+        touch('down',1,200,190)
+        touch('down',2,200,390)
+        touch('move',2,200,328)
+        touch('up',1,200,190)
+        self.assertIn(2,self.c.contacts)
+        self.assertFalse(self.browser.snapshot()['selected'])
+        touch('move',2,200,266)
+        touch('cancel',2,200,266)
+        self.assertEqual(self.browser.snapshot()['offset'],2)
+        touch('down',3,200,190)
+        touch('up',3,200,190)
+        self.assertEqual(self.browser.snapshot()['selected'],(self.a/'02.wav',))
+
+    def test_bookmark_drag_and_encoder_scroll_cancel_shift_row_release(self):
+        for i in range(10):
+            path=self.root/str(i);path.mkdir();self.bookmarks.add(path)
+        self.header('BOOKMARKS')
+        touch=self.c.browser_touch
+        touch('down',1,200,390);touch('move',1,200,328);touch('up',1,200,328)
+        self.assertEqual(self.browser.snapshot()['offset'],1)
+        self.c.shift=True
+        touch('down',2,200,125)
+        self.browser.navigate(6)
+        touch('up',2,200,125)
+        self.assertIsNone(self.c.load_question)
+        self.assertTrue(self.browser.snapshot()['favourites'])
+        self.assertEqual(len(self.browser.snapshot()['entries']),10)
+
     def test_scroll_and_delete_do_not_open_stale_captured_entry(self):
         for n in range(9):
             p=self.root/str(n);p.mkdir();self.bookmarks.add(p)

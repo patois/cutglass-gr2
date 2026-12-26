@@ -171,9 +171,11 @@ class FileBrowser:
     def move(self,delta):
         with self.lock:
             self._refresh_favourites()
-            self.cursor=max(0,min(max(0,len(self.entries)-1),self.cursor+int(delta)))
-            self.offset=max(0,min(self.offset,self.cursor))
-            if self.cursor>=self.offset+ROWS:self.offset=self.cursor-ROWS+1
+            # A drag moves the visible rows immediately. Operator navigation
+            # instead keeps the viewport still until focus reaches its edge.
+            self.offset=max(0,min(len(self.entries)-ROWS,self.offset+int(delta)))
+            end=max(0,min(len(self.entries),self.offset+ROWS)-1)
+            self.cursor=max(self.offset,min(end,self.cursor+int(delta)))
             if self.favourites and self.entries:self.bookmark_focus=self.entries[self.cursor].path
     def navigate(self,delta):
         with self.lock:
