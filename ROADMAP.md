@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Keep lift spikes separate from an earlier spin — 2026-12-26
+
+**Implemented and validated in software.** With zoom compensation off, a short reversal now ends support for a fast jump back to the original direction at lift. Coordinate wobble within the combined cell bounds keeps support. The held path and compensation-on behavior are unchanged. [Regression and native checks](VALIDATION.md#keep-lift-spikes-separate-from-an-earlier-spin). Test short reversals and deliberate return spins on the physical GR-2 with the BPM and short-loop changes. Listening and feel remain open.
+
 ## Block transfers for stereo tempo analysis — 2026-12-26
 
 **Implemented and validated in software.** The tempo worker copies samples up to the next analysis hop or ring boundary, with the same per-sample energy calculation. File and tempo checks share the ARM64 finite-sample validator. [Benchmarks](VALIDATION.md#block-transfers-for-stereo-tempo-analysis) cover decoder and capture block sizes. The time to a usable BPM on hardware is still unmeasured for this revision. Include this with short-loop encoding in the next grouped run. Installed 4d216d5 remains unchanged.

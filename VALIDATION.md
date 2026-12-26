@@ -30,6 +30,12 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Keep lift spikes separate from an earlier spin
+
+2026-12-26, ARM64 macOS host. 1,161 host tests passed. In a targeted synthetic sweep over two clock origins, four report periods, two directions, three prior speeds, three reverse speeds, one or two reverse intervals, three return speeds and two cell widths, 3,072 of 3,456 first or second return spikes were accepted or caused a wrong-way release on 0825b3b. Zero did with the fix. All 1,728 three-step return spins remained signed and within 1e-5 of command. Tests cover cumulative reversal, subcell movement, both scratch response modes and one to five contacts. The manual build passed.
+
+Debian 12 ARM64 passed 72 focused tests, source-grid and waveform checks, 60 monitor pixel cases and native controller, slow stroke, observer, short stroke, multi-contact, delay, rate and release suites. All 136 release handoffs passed with worst PCM RMS 0.000008607. These synthetic tests do not establish physical feel.
+
 ## Block transfers for stereo tempo analysis
 
 2026-12-26, ARM64 macOS host. 1,158 tests passed. Debian 12 ARM64 passed 184 focused tests, file engine and file cache. The new scalar comparison checks complete native history after fourteen chunk sizes, with and without whitening. A separate regression rejects NaN and both infinities in every lane of six sizes without advancing a pending feature tick. Existing model snapshot, wrap, reset and tempo fixture checks passed.

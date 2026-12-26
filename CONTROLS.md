@@ -845,14 +845,16 @@ out. In both cases, shorter-radius tangential strokes turn farther and purely
 radial movement adds no rotation. These statements describe geometric travel,
 not measured touch accuracy, latency or scratch authenticity.
 
-With compensation OFF, lifting a finger checks for an isolated fast terminal
-jump against the preceding stroke. An unsupported lift coordinate is ignored;
-fast outliers already reported immediately before lift are excluded from the
-release-speed fit. Sustained fast spins remain available. This applies to one
-finger and the final release of a multi-finger grip; lifting one finger leaves
-the others independently active. Compensation ON retains its existing release
-behavior. This is a release heuristic, not a guaranteed distinction between an
-intentional flick and touch noise.
+With compensation OFF, Cutglass checks for a sudden jump as you lift.
+If you spin forward, pull back briefly and lift, a stray forward jump can
+otherwise send the record spinning forward again. Cutglass ignores an
+unsupported jump at lift and excludes recent spikes from the release speed.
+Only movement since the last clear reversal or stop can support a fast flick.
+A sustained fast spin still works. A very short flick can resemble touch noise.
+
+This check applies to a single finger and to the final lift of a shared grip.
+Other fingers stay active when you lift one. Compensation ON keeps its
+usual release behavior.
 
 Saved supported choices retain their behavior. The removed ANGLE/LEGACY ANGLE
 pixel-angle law migrates to calibrated STANDARD, preserving its zoom-compensation

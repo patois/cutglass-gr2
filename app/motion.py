@@ -136,7 +136,7 @@ class Motion:
     @property
     def acceleration(self):return self._full_derivatives()[1]
     @staticmethod
-    def lift_prefix(points):
+    def lift_prefix(points,bounds):
         # Release-only policy: an isolated >2x terminal interval must be
         # supported by recent movement. Three coherent fast intervals qualify;
         # one or two lift-centroid spikes cannot establish a fast spin.
@@ -154,14 +154,18 @@ class Motion:
             # A supported stroke can only raise the minimum speed limit.
             if speed<=2:break
             direction=1 if delta>0 else -1
-            rates=[]
-            for i in range(max(1,end-5),end-1):
+            # Walk back from the last measured point. A stroke before a
+            # confirmed reversal cannot support a jump back on lift. Compare
+            # cumulative movement so individual cell jitters do not split it.
+            rates=[];extreme=end-2
+            for i in range(end-2,max(0,end-6),-1):
                 elapsed=points[i][0]-points[i-1][0]
                 movement=points[i][1]-points[i-1][1]
-                if abs(movement)<=1e-10:
-                    # A stop ends support for a fast lift in either direction.
-                    rates.clear()
-                elif elapsed>0:
+                if abs(movement)<=1e-10:break
+                back=direction*(points[i-1][1]-points[extreme][1])
+                if back>bounds[i-1]+bounds[extreme]+1e-10:break
+                if back<=0:extreme=i-1
+                if elapsed>0:
                     interval=elapsed-rounding if elapsed>rounding else elapsed
                     rates.append(max(0,direction*movement/interval/NOMINAL_OMEGA))
             support=median(rates) if len(rates)>=2 else 0
@@ -183,7 +187,8 @@ class Motion:
         start=self._release_start()
         if start:del points[:start]
         points.append((self.stamp(stamp),self.travel+delta))
-        return self.lift_prefix(points)==len(points)
+        bounds=list(self.halves)[start:] if start else self.halves
+        return self.lift_prefix(points,bounds)==len(points)
     def release_run(self,points=None,bounds=None):
         # A reversal must move beyond both endpoint cells before replacing
         # the previous direction. The bounds describe encoded coordinates,
@@ -224,7 +229,7 @@ class Motion:
         if guard_lift:
             # A rejected MOVE still sets the latest observed source time.
             if now<points[-1][0]:return 0
-            end=self.lift_prefix(points)
+            end=self.lift_prefix(points,bounds)
             if end<len(points):
                 # Test the retained endpoint for an explicit stop. last_step
                 # describes the rejected movement and can hide that stop.

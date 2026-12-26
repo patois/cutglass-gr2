@@ -71,6 +71,54 @@ class Tests(unittest.TestCase):
             with patch.object(m,'lift_prefix',side_effect=AssertionError):
                 self.assertEqual(m.release(end+.008,guard_lift=True),0)
 
+    def test_short_reversal_ends_support_for_a_jump_back_on_lift(self):
+        for sign in (-1,1):
+            for steps in (1,2):
+                m=self.stroke(sign,6)
+                for i in range(1,steps+1):
+                    m.move(m.angle-sign*.008*NOMINAL_OMEGA,10.064+i*.008,half_width=.002)
+                step=sign*6*.008*NOMINAL_OMEGA
+                for j in (1,2,3):
+                    stamp=10.064+(steps+j)*.008
+                    self.assertEqual(m.accepts_lift(step,stamp),j==3)
+                    m.move(m.angle+step,stamp,half_width=.002)
+                    path=list(m.samples)
+                    speed=m.release(stamp,guard_lift=True)
+                    if j<3:self.assertLessEqual(sign*speed,0)
+                    else:self.assertAlmostEqual(sign*speed,6)
+                    self.assertAlmostEqual(m.release(stamp),sign*6)
+                    self.assertEqual(path,list(m.samples))
+
+    def test_subcell_wobble_preserves_support_until_cumulative_reversal(self):
+        for sign in (-1,1):
+            m=self.stroke(sign,6)
+            m.halves[-1]=.002
+            for i in (1,2):
+                m.move(m.angle-sign*.0021,10.064+i*.008,half_width=.002)
+                self.assertEqual(m.accepts_lift(sign*.008*6*NOMINAL_OMEGA,10.072+i*.008),i==1)
+
+    def test_lift_after_short_reverse_drag_for_one_to_five_fingers(self):
+        for response in SCRATCH_RESPONSES:
+            for count in range(1,6):
+                for sign in (-1,1):
+                    g=Geometry(overview_zoom=.3,zoom_compensation=False)
+                    g.scratch_response=response
+                    c=Controls(Audio(),lambda _:None,g);c.tracking=False
+                    def report(phase,t,travel):
+                        for ident in range(count):
+                            angle=ident*.7+sign*travel*NOMINAL_OMEGA
+                            x,y=g.overview_project(65*math.cos(angle),65*math.sin(angle))
+                            c.touch([phase,ident,x,y],t,geometry=g,record_only=True)
+                        c.flush_grip()
+                    report('down',10,0)
+                    for i in range(1,9):report('move',10+i*.008,i*.008*6)
+                    report('move',10.072,.064*6-.008)
+                    before=sum(v for k,v in c.audio.calls if k==11)
+                    report('up',10.080,.064*6-.008+.008*6)
+                    self.assertAlmostEqual(before,sum(v for k,v in c.audio.calls if k==11))
+                    self.assertAlmostEqual(sign*c.last_release['speed'],-1)
+                    self.assertFalse(c.contacts)
+
     def test_pre_stop_speed_cannot_support_a_new_fast_lift(self):
         for old in (-6,6):
             for new in (-6,6):
