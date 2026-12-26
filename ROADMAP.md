@@ -8,29 +8,33 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Physical playback and scrolling on 22cf511 — 2026-12-26
+
+**Installed and partially validated on the physical GR-2.** Both motors averaged 59.943 FPS over 240.23 s with three intervals above 20 ms. Four dual scratch runs had one over 20 ms in 5,763. Scripted Files scrolling moved a row in each direction without selecting. No output xruns, recoveries or clips. Playback restored and diagnostics off. [Results](VALIDATION.md#physical-playback-and-scrolling-on-22cf511). The worst early frame reached 31.70 ms. Repeat startup observations before attributing changes. Physical listening, touch feel, USB receiver and uncached BPM latency remain open.
+
 ## Recover from a main output that accepts no frames — 2026-12-26
 
-**Implemented and validated with a simulated output.** A nonblocking PCM that repeatedly accepts nothing now reopens after sustained lack of progress. Pending frames survive. This limits a potential indefinite stall. It cannot prevent lost sound during the stall, recover samples already buffered by a failed device or interrupt a driver call that never returns. [Tests](VALIDATION.md#recover-from-a-main-output-that-accepts-no-frames). The failure has not been observed on the GR-2. Include in the next grouped build after 71b1b38.
+**Implemented and validated with a simulated output.** A nonblocking PCM that repeatedly accepts nothing now reopens after sustained lack of progress. Pending frames survive. This limits a potential indefinite stall. It cannot prevent lost sound during the stall, recover samples already buffered by a failed device or interrupt a driver call that never returns. [Tests](VALIDATION.md#recover-from-a-main-output-that-accepts-no-frames). The failure has not been observed on the GR-2. Installed in 22cf511.
 
 ## Let fully cached file workers sleep — 2026-12-26
 
-**Implemented and validated in software.** Once a complete finite record is resident, seeks, mode edits, queue changes, adoption and shutdown wake the file worker. A consumed native queue wakes cleanup even when first observed by another reader. Partial caches, pending changes and failed cleanup retain timed checks. [Evidence](VALIDATION.md#let-fully-cached-file-workers-sleep). Hardware still runs 71b1b38. The saved repeating workload uses partial caches, so it cannot establish a full-cache benefit.
+**Implemented and validated in software.** Once a complete finite record is resident, seeks, mode edits, queue changes, adoption and shutdown wake the file worker. A consumed native queue wakes cleanup even when first observed by another reader. Partial caches, pending changes and failed cleanup retain timed checks. [Evidence](VALIDATION.md#let-fully-cached-file-workers-sleep). Installed in 22cf511. The saved repeating workload uses partial caches, so it cannot establish a full-cache benefit.
 
 ## Scroll Files and Bookmarks directly by touch — 2026-12-26
 
-**Implemented and validated in software.** Each row of finger travel moves the list immediately, including when Operator focus begins at the top. Operator still moves focus within the visible rows first. Releasing a drag selects nothing. A separate held tap checks its original row before acting. Updated [controls](CONTROLS.md), guide and illustrated manual. [Checks](VALIDATION.md#scroll-files-and-bookmarks-directly-by-touch). Physical touch feel and simultaneous finger checks pending after 71b1b38.
+**Implemented and validated in software.** Each row of finger travel moves the list immediately, including when Operator focus begins at the top. Operator still moves focus within the visible rows first. Releasing a drag selects nothing. A separate held tap checks its original row before acting. Updated [controls](CONTROLS.md), guide and illustrated manual. [Checks](VALIDATION.md#scroll-files-and-bookmarks-directly-by-touch). Protocol-driven scrolling passed on 22cf511. Hands-on touch feel and simultaneous finger checks pending.
 
 ## Stop idle Phones polling without delaying route changes — 2026-12-26
 
-**Implemented and validated in software.** With USB cue off or no usable output, the worker sleeps until the next discovery scan, route edit or shutdown. An attached output reads the current Phones volume before activation and keeps the existing 25 ms polling interval. [Tests and read counts](VALIDATION.md#stop-idle-phones-polling-without-delaying-route-changes). Installed 71b1b38 is unchanged. Check volume and attachment behavior with a physical receiver when available.
+**Implemented and validated in software.** With USB cue off or no usable output, the worker sleeps until the next discovery scan, route edit or shutdown. An attached output reads the current Phones volume before activation and keeps the existing 25 ms polling interval. [Tests and read counts](VALIDATION.md#stop-idle-phones-polling-without-delaying-route-changes). Installed in 22cf511. Check volume and attachment behavior with a physical receiver when available.
 
 ## Pair the last FFT bins and skip a silent channel — 2026-12-26
 
-**Implemented and validated in software.** The tempo worker skips a silent channel only after every sample in the overlapping window is zero. It still averages both channels. ARM64 processes adjacent positive frequencies together in double precision. [Timing and evidence](VALIDATION.md#pair-the-last-fft-bins-and-skip-a-silent-channel). Shorter processing on test samples does not establish faster estimates on the instrument. Physical build 71b1b38 remains installed with diagnostics off.
+**Implemented and validated in software.** The tempo worker skips a silent channel only after every sample in the overlapping window is zero. It still averages both channels. ARM64 processes adjacent positive frequencies together in double precision. [Timing and evidence](VALIDATION.md#pair-the-last-fft-bins-and-skip-a-silent-channel). Shorter processing on test samples does not establish faster estimates on the instrument. Installed in 22cf511.
 
 ## Physical playback and Files on 71b1b38 — 2026-12-26
 
-**Installed and partially validated on the physical GR-2.** Both motors averaged 59.943 FPS over 240.26 s. Five intervals exceeded 20 ms, peak 21.91 ms. Four dual scratch runs had eleven over 20 ms. No output xruns, recoveries or clips through testing. Six Files cycles passed, with the focus stripe and hint verified separately. Playback restored and diagnostics off. [Results](VALIDATION.md#physical-playback-and-files-on-71b1b38). No demonstrated startup improvement. Investigate stalls during the first five seconds. Hands-on control, listening and scratch feel remain open.
+**Superseded by 22cf511.** Both motors averaged 59.943 FPS over 240.26 s. Five intervals exceeded 20 ms, peak 21.91 ms. Four dual scratch runs had eleven over 20 ms. No output xruns, recoveries or clips through testing. Six Files cycles passed, with the focus stripe and hint verified separately. Playback restored and diagnostics off. [Results](VALIDATION.md#physical-playback-and-files-on-71b1b38). No demonstrated startup improvement. Investigate stalls during the first five seconds. Hands-on control, listening and scratch feel remain open.
 
 ## Give tight frames room between optional file reads — 2026-12-26
 
