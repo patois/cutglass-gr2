@@ -149,7 +149,44 @@ static void finite_scan(void){
   p[n]=tail;
  }
 }
+static void loop_encoding(void){
+ enum {N=22031};
+ float raw[N*2],out[N*2],ref[N*2];
+ int units[]={1,3,7,8,127,128,129,513,4703,10001};
+ int hits=0;
+ for(unsigned i=0;i<sizeof units/sizeof units[0];i++){
+  int unit=units[i];
+  for(int j=0;j<N*2;j++)raw[j]=.4*sin((j%(unit*2))*.074);
+  for(int skip=0;skip<=4800;skip+=4800){
+   int frames=N-(int)i,count=frames-PHONO_CAPTURE_LAG-skip;
+   int copied=0;out[2*count]=42;
+   assert(deck_file_encode_window(raw,frames,ref,skip)==count);
+   assert(file_encode_program(raw,frames,out,skip,unit,&copied)==count);
+   assert(!memcmp(ref,out,count*2*sizeof(float)) && out[2*count]==42);
+   if(copied)hits++;
+   raw[2*frames-1]+=.125f;copied=0;
+   assert(file_encode_program(raw,frames,out,skip,unit,&copied)==count && !copied);
+   assert(deck_file_encode_window(raw,frames,ref,skip)==count);
+   assert(!memcmp(ref,out,count*2*sizeof(float)));
+   raw[2*frames-1]=.4*sin(((2*frames-1)%(unit*2))*.074);
+  }
+ }
+ // Even an exactly periodic suffix cannot erase a preceding impulse.
+ memset(raw,0,sizeof raw);
+ int anchor=(PHONO_CAPTURE_LAG+4096+127)/128*128;
+ raw[2*anchor-1]=1;
+ int copied=0,count=N-PHONO_CAPTURE_LAG;
+ assert(file_encode_program(raw,N,out,0,1,&copied)==count && !copied);
+ assert(deck_file_encode_window(raw,N,ref,0)==count);
+ assert(!memcmp(ref,out,count*2*sizeof(float)));
+ assert(deck_file_encode_loop(raw,N,out,0,INT_MAX)==count);
+ assert(!memcmp(ref,out,count*2*sizeof(float)));
+ raw[N*2-1]=NAN;assert(!deck_file_encode_loop(raw,N,out,0,1));
+ assert(hits>=12);
+ printf("PASS: %d periodic windows reused, exact encoder output and changed-tail fallback\n",hits);
+}
 int main(void){
+ loop_encoding();
  finite_scan();publication_locks();compare_file_encoder();
  float finite[]={0,-0.0f,1,-1,1e30f,1e-30f};
  assert(deck_file_samples_finite(NULL,0) && deck_file_samples_finite(finite,6));

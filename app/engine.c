@@ -1158,7 +1158,7 @@ int deck_file_read_pcm16(int fd,float *out,int frames){
 int deck_file_samples_finite(const float *raw,int samples){
  return samples<=RATE*20 && file_samples_finite(raw,samples);
 }
-int deck_file_encode_window(const float *raw,int frames,float *groove,int skip){
+static int file_encode_program(const float *raw,int frames,float *groove,int skip,int unit,int *copied){
  if(!raw || !groove || frames<=PHONO_CAPTURE_LAG || frames>RATE*10 || skip<0 || skip>=frames-PHONO_CAPTURE_LAG || !deck_file_samples_finite(raw,frames*2))return 0;
  /* Adjacent outputs share 127 of 128 velocity samples. Keep one block
   * and its history contiguous for the same phase calculation as capture. */
@@ -1167,10 +1167,37 @@ int deck_file_encode_window(const float *raw,int frames,float *groove,int skip){
  PhaseSample velocity[HISTORY+BLOCK_SIZE][2]={{0}};
  PhonoFilter encoder={0};
  int warmup=skip+PHONO_CAPTURE_LAG;
+ /* A loop hint alone never authorizes reuse. Compare all remaining raw
+  * stereo samples and the actual double-precision encoder state a period
+  * apart. Leave the scalar one-sample tail on its original path. */
+ int anchor=(warmup+4096+BLOCK_SIZE-1)/BLOCK_SIZE*BLOCK_SIZE;
+ int check=-1,repeat_from=frames;
+ PhonoFilter saved={0};
+ if(unit>0 && unit<frames-anchor-HISTORY-BLOCK_SIZE && frames%PHASE_GROUP!=1 &&
+    !memcmp(raw+2*anchor,raw+2*(anchor+unit),(size_t)(frames-anchor-unit)*2*sizeof(float)))
+  check=anchor+unit;
  for(int base=0;base<frames;base+=BLOCK_SIZE){
   int count=frames-base<BLOCK_SIZE?frames-base:BLOCK_SIZE;
-  for(int n=0;n<count;n++)for(int ch=0;ch<2;ch++)
-   velocity[HISTORY+n][ch]=(float)phono_step(&encoder,ch,raw[2*(base+n)+ch],1);
+  if(base==anchor && check>=0)saved=encoder;
+  if(base>=repeat_from){
+   /* The entire FIR history now comes from the verified cycle. Double
+    * the copied span each pass, even for one-frame loops. */
+   int dest=base-skip-PHONO_CAPTURE_LAG;
+   if(copied)*copied=frames-base;
+   for(int span=unit; base<frames; span*=2){
+    int n=frames-base<span?frames-base:span;
+    memcpy(groove+2*dest,groove+2*(dest-span),(size_t)n*2*sizeof(float));
+    dest+=n;base+=n;
+   }
+   break;
+  }
+  for(int n=0;n<count;n++){
+   if(base+n==check && !memcmp(&saved,&encoder,sizeof saved)){
+    repeat_from=check+HISTORY;
+   }
+   for(int ch=0;ch<2;ch++)
+    velocity[HISTORY+n][ch]=(float)phono_step(&encoder,ch,raw[2*(base+n)+ch],1);
+  }
   /* Keep the IIR and velocity history running through preroll. Whole
    * discarded blocks need no FIR output. Each tap has magnitude below
    * one, so ordinary velocities cannot overflow a discarded float. For
@@ -1192,6 +1219,12 @@ int deck_file_encode_window(const float *raw,int frames,float *groove,int skip){
   if(base+count<frames)memmove(velocity,velocity+count,HISTORY*sizeof(velocity[0]));
  }
  return frames-PHONO_CAPTURE_LAG-skip;
+}
+int deck_file_encode_window(const float *raw,int frames,float *groove,int skip){
+ return file_encode_program(raw,frames,groove,skip,0,NULL);
+}
+int deck_file_encode_loop(const float *raw,int frames,float *groove,int skip,int unit){
+ return file_encode_program(raw,frames,groove,skip,unit,NULL);
 }
 int deck_file_encode(const float *raw,int frames,float *groove){
  return deck_file_encode_window(raw,frames,groove,0);

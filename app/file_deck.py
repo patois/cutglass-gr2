@@ -89,7 +89,7 @@ class NativeFileSource:
             ('deck_file_repeat_read',[p,u,u,u,i,p],i),
             ('deck_file_tempo_read',[p,u,u,i,p],i),
             ('deck_file_read_stereo',[i,p,i],i),('deck_file_read_pcm16',[i,p,i],i),
-            ('deck_file_clear',[p],i),('deck_file_mode',[p,i],i),('deck_file_error',[p,p,i],None),('deck_file_seek',[p,d],i),('deck_file_encode_window',[p,i,p,i],i),('deck_file_samples_finite',[p,i],i),('deck_file_queue_request',[p,d,C.c_uint64],p),('deck_file_queue_arm',[p,p,d,C.c_uint64,C.c_uint64,i],i),('deck_file_queue_retired',[p],p))
+            ('deck_file_clear',[p],i),('deck_file_mode',[p,i],i),('deck_file_error',[p,p,i],None),('deck_file_seek',[p,d],i),('deck_file_encode_window',[p,i,p,i],i),('deck_file_encode_loop',[p,i,p,i,i],i),('deck_file_samples_finite',[p,i],i),('deck_file_queue_request',[p,d,C.c_uint64],p),('deck_file_queue_arm',[p,p,d,C.c_uint64,C.c_uint64,i],i),('deck_file_queue_retired',[p],p))
         for name,args,result in signatures:
             fn=getattr(self.lib,name);fn.argtypes=args;fn.restype=result
         self.spawn=None
@@ -168,7 +168,7 @@ class NativeFileSource:
     def samples_finite(self,program):
         samples=(C.c_float*len(program)).from_buffer(program)
         return bool(self.lib.deck_file_samples_finite(samples,len(program)))
-    def encode(self,program,*,skip=0,into=None):
+    def encode(self,program,*,skip=0,into=None,period=0):
         n=len(program)//2;raw=(C.c_float*len(program)).from_buffer(program)
         # Zero-fill on first native write, outside the interpreter lock.
         if type(skip) is not int or not 0<=skip<n-CAPTURE_LAG:raise DecodeError('Invalid groove window')
@@ -176,7 +176,10 @@ class NativeFileSource:
         out=into
         if out is None:out=(C.c_float*size).from_buffer(mmap.mmap(-1,size*4))
         elif not isinstance(out,C.c_float*size):raise DecodeError('Invalid groove buffer')
-        if self.lib.deck_file_encode_window(raw,n,out,skip)!=n-CAPTURE_LAG-skip:raise DecodeError('Cannot encode this file window')
+        if 0<period<n-skip:
+            written=self.lib.deck_file_encode_loop(raw,n,out,skip,period)
+        else:written=self.lib.deck_file_encode_window(raw,n,out,skip)
+        if written!=n-CAPTURE_LAG-skip:raise DecodeError('Cannot encode this file window')
         return out
     def publish(self,start,raw,groove,*,stage=None,epoch=None,current=lambda:True,batch_frames=512):
         samples=(C.c_float*len(raw)).from_buffer(raw);count=len(raw)//2
@@ -606,7 +609,9 @@ class FileDeck:
                 padding=start+count+CAPTURE_LAG-end
                 if padding:program.extend(array('f',[0])*(padding*2))
             offset=start-first
-            groove=self.source.encode(program,skip=offset,into=buffers.groove if reused else None)
+            if reused and playlist.repeat!='OFF' and playlist.logical_frames<count:
+                groove=self.source.encode(program,skip=offset,into=buffers.groove,period=playlist.logical_frames)
+            else:groove=self.source.encode(program,skip=offset,into=buffers.groove if reused else None)
             raw=memoryview(program)[offset*2:(offset+count)*2]
             if profile and hasattr(self,'work'):
                 name='load' if threading.current_thread() is self.loader else 'cache'

@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Reuse verified cycles inside short loop refills — 2026-12-26
+
+**Implemented and validated in software.** A short repeating FILE window can copy a completed section of the groove after both stereo input and encoder history repeat exactly and all 127 preceding velocity samples belong to the cycle. Preserves ordinary rendering, publication, source validation and buffer ownership. [Tests and timing](VALIDATION.md#reuse-verified-cycles-inside-short-loop-refills) show lower preparation time for short loops. No claim about the duration of the installed tracks or the cause of earlier frame spikes. Pending a later grouped update. The instrument remains on 4d216d5 with diagnostics off.
+
 ## Physical playback and scratching on 4d216d5 — 2026-12-26
 
 **Installed and partially validated on the physical GR-2.** The grouped build includes pitch drawing, silent EQ and BPM buffers. Both FILE decks averaged 59.939 FPS over 240.31 seconds. Eight intervals exceeded 20 ms, peaking at 28.34 ms. Four scripted dual scratches totaled five such intervals. No output xruns, recoveries or clips. Diagnostics off, playback advancing and protected files preserved at install. [Measurements](VALIDATION.md#physical-playback-and-scratching-on-4d216d5). Next investigate early cache work and frame tails. Concurrent uncached analysis, human touch and listening still need validation.

@@ -208,6 +208,18 @@ def main(library,decoder_dir):
             timeline=FileTimeline((reader.probe(long_path),),repeat='ALL')
             check_pipe(source,timeline.tracks[0],decoder_dir)
             scratch=RefillBuffers()
+            # Exercise exact short-loop encoding at different phases,
+            # including periods that straddle the two-second memo limit.
+            for frames in (503, RATE//2, 2*RATE+13, 3*RATE):
+                loop_path=Path(td)/f'cycle-{frames}.wav'
+                tone(loop_path,RATE,frames)
+                loop=FileTimeline((reader.probe(loop_path),),repeat='ALL')
+                for delta in (0,-233,44123):
+                    start=loop.origin+delta
+                    ref=deck._window(loop,reader,start,CHUNK)
+                    candidate=deck._window(loop,reader,start,CHUNK,scratch)
+                    assert all(bytes(a)==bytes(b) for a,b in zip(ref,candidate)),(frames,delta)
+            print('PASS: short-loop filter history and full stereo groove bytes at twelve phases')
             for seconds in (6,2,15,3):
                 start=timeline.origin+seconds*RATE
                 # Compare against full encoding including the discarded

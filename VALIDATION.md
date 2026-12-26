@@ -30,6 +30,12 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Reuse verified cycles inside short loop refills
+
+2026-12-26, ARM64 macOS host. 1,156 host tests and manual generation passed. Debian 12 ARM64 passed 178 focused tests, file engine with and without address and undefined behavior sanitizers, cache, scratch boundary, routing, publication, pipeline, prefetch, queue and replacement checks. Reuse occurred in 18 of 20 synthetic periodic windows. The scalar single-sample tails stayed on the full path. Exact bytes matched, including changed final samples, mismatched initial filter history after an impulse and twelve decode phases spanning both sides of the short-clip memo limit. Nonfinite input failed.
+
+Isolated Debian ARM64 comparison with 4d216d5 using identical synthetic stereo input and the tuned build flags. Ten alternating pairs after two warmup pairs per period. For a four-second output with one second of preroll, median thread CPU ms changed from 9.298 to 2.063 at a 24,000-frame period, 10.282 to 5.866 at 96,000 and 10.470 to 7.773 at 132,413. At 190,004 frames the full path took 10.430 versus 10.384 previously. Nonrepeating input took 10.491 versus 10.463. Output bytes matched each time. This isolates encoding only, without physical playback or decoding.
+
 ## Physical playback and scratching on 4d216d5
 
 2026-12-26, ARM64 macOS host. The source export matched 4d216d5. Native Debian 12 ARM64 passed 1,156 unit tests and the required native and pipeline checks. Repacking was byte reproducible. Verified all 513 installed files against identity 1c39194e577a1f94de876687742b7314a9a4a71200cb9885f2642b840ff42d13. Hashes of 16 protected files and launcher metadata were unchanged across installation.
