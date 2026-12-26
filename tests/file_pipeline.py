@@ -26,7 +26,7 @@ def check_tempo_cache(worker,decoder_dir,other=None):
     hits=[]
     def retained(decoder,track,start,frames):
         samples=worker.tempo_samples(decoder,track,start,frames)
-        if track.export_layout:
+        if track.direct_pcm16:
             assert samples is None
         else:
             assert samples is not None,(track,start,frames,source.status())
@@ -161,16 +161,19 @@ def check_overlap(worker,reader,timeline):
     assert sizes==[full,CHUNK,CHUNK,CHUNK,CHUNK,full],sizes
     print('PASS: consecutive WAV windows in both directions, seek fallback and exact groove bytes',timeline.tracks[0].source_rate)
 
-def check_pcm(source,path,decoder_dir):
+def check_pcm(source,path,decoder_dir,channels):
     base=Decoder(decoder_dir,sample_validator=source.samples_finite,pipe_reader=source.read_stereo)
     reader=Decoder(decoder_dir,sample_validator=source.samples_finite,pipe_reader=source.read_stereo,pcm_reader=source.read_pcm16)
     data=array('h',range(-32768,32768))
     with wave.open(str(path),'wb') as w:
-        w.setparams((2,2,RATE,0,'NONE','not compressed'))
-        w.writeframes((data*24).tobytes())
+        w.setparams((channels,2,RATE,0,'NONE','not compressed'))
+        w.writeframes((data*(12*channels)).tobytes()+bytes(2*channels))
     track=base.probe(path)
     def unexpected(*args,**kwargs):raise AssertionError('unexpected decoder launch')
     reader._start=unexpected
+    reader._metadata=unexpected
+    assert reader.probe(path)==track and track.direct_pcm16 and track.channels==channels
+    assert track.export_layout==(channels==2)
     for start,count in ((0,1),(1023,2049),(48001,MAX_READ),(track.frames-1,1),(track.frames-55555,55555)):
         expected=base.read(track,start,count)
         into=memoryview(array('f',[0])*(count*2))
@@ -189,10 +192,10 @@ def check_pcm(source,path,decoder_dir):
     assert saved==tuple(map(bytes,actual))
     # Cancellation between slices and short reads cannot publish a prefix.
     with path.open('rb') as stream:
-        stream.seek(-2,2)
-        assert not source.read_pcm16(stream,memoryview(array('f',[0.,0.])))
-    def interrupted(stream,program):
-        assert source.read_pcm16(stream,program)
+        stream.seek(-1,2)
+        assert not source.read_pcm16(stream,memoryview(array('f',[0.,0.])),channels)
+    def interrupted(stream,program,n):
+        assert n==channels and source.read_pcm16(stream,program,n)
         reader.cancel()
         return True
     reader.pcm_reader=interrupted
@@ -203,7 +206,7 @@ def check_pcm(source,path,decoder_dir):
     try:reader.read(track,0,1)
     except DecodeCancelled:pass
     else:raise AssertionError
-    print('PASS: PCM16 export reads, seeks, tempo chunks, cancellation, short reads')
+    print('PASS: PCM16 direct reads, seeks, tempo chunks, cancellation, short reads, channels',channels)
 
 def main(library,decoder_dir):
     lib=C.CDLL(str(Path(library).resolve()));p=C.c_void_p
@@ -218,7 +221,7 @@ def main(library,decoder_dir):
     factory=lambda:CountingDecoder(decoder_dir,sample_validator=source.samples_finite);deck=FileDeck(source,factory)
     try:
         with tempfile.TemporaryDirectory(prefix='cutglass-pipeline-') as td:
-            check_pcm(source,Path(td)/'direct.wav',decoder_dir)
+            for channels in (1,2):check_pcm(source,Path(td)/'direct.wav',decoder_dir,channels)
             # Compare entire raw and groove windows before and after overwriting
             # one worker's decode storage. Include reverse order and a wrap.
             long_path=Path(td)/'refill.wav';tone(long_path,44100,44100*17)

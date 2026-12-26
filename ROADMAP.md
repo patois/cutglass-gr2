@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Read simple mono WAV files without a decoder process — 2026-12-26
+
+**Implemented and validated in software.** Fixed 44-byte header 48 kHz mono PCM16 files can be probed and read directly. The worker duplicates each sample to stereo like the existing decoder. Other layouts keep the general decoder. [Checks and timing](VALIDATION.md#read-simple-mono-wav-files-without-a-decoder-process). Installed d8ab65b predates this change. Physical storage, end-to-end tempo and load times remain unmeasured.
+
 ## Give the first performance frames a break from optional cache fills — 2026-12-26
 
 **Implemented and validated in software.** Restored FILE decks with safe playback reserves defer optional new refills for five seconds around the start of playback. Initial loading, explicit seeks and low reserves still bypass the slot. The reserve check is shared with BPM preview. [Tests and baseline](VALIDATION.md#give-the-first-performance-frames-a-break-from-optional-cache-fills). Full cache completion may take longer. Physical d8ab65b lacks this trial. Compare early and later frame tails, audio counters, BPM availability and cache completion in a later grouped run.

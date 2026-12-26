@@ -30,6 +30,33 @@ class Tests(unittest.TestCase):
             self.assertEqual(args[args.index('-ss')+1],expected)
             trim=4*48000-1-round(float(expected)*48000)
             self.assertIn(f'start_sample={trim}:end_sample={trim+1},',args[args.index('-af')+1])
+    def test_mono_probe_requires_exact_pcm16_header_and_length(self):
+        import tempfile,wave
+        from unittest.mock import Mock
+        from playlist import Decoder as Reader
+        with tempfile.TemporaryDirectory() as td:
+            path=Path(td)/'mono.wav'
+            reader=Reader()
+            reader._metadata=Mock(side_effect=DecodeError('fallback'))
+            for frames in (1,2,4095,4096,4097):
+                with wave.open(str(path),'wb') as out:
+                    out.setparams((1,2,48000,0,'NONE','not compressed'))
+                    out.writeframes(bytes(frames*2))
+                track=reader.probe(path)
+                self.assertEqual((track.frames,track.source_frames,track.channels),(frames,frames,1))
+                self.assertTrue(track.direct_pcm16)
+                self.assertFalse(track.export_layout)
+            reader._metadata.assert_not_called()
+            original=path.read_bytes()
+            for i in range(44):
+                changed=bytearray(original)
+                changed[i]^=1
+                path.write_bytes(changed)
+                with self.assertRaisesRegex(DecodeError,'fallback'):reader.probe(path)
+            for changed in (original[:-1],original[:-2],original+bytes(2)):
+                path.write_bytes(changed)
+                with self.assertRaisesRegex(DecodeError,'fallback'):reader.probe(path)
+
     @unittest.skipUnless(sys.byteorder=='little','Direct export reads require little endian')
     def test_export_requires_matching_probe_header_and_length(self):
         import tempfile,wave
@@ -67,7 +94,7 @@ class Tests(unittest.TestCase):
             with wave.open(str(path),'wb') as out:
                 out.setparams((2,2,48000,0,'NONE','not compressed'))
                 out.writeframes(bytes(8))
-            def replace_file(stream,program):
+            def replace_file(stream,program,channels):
                 path.unlink()
                 path.write_bytes(bytes(52))
                 return True

@@ -1155,6 +1155,22 @@ int deck_file_read_pcm16(int fd,float *out,int frames){
  }
  return 1;
 }
+/* Match the pinned decoder's mono pan exactly. Expand once on the
+ * file worker so rendering and analysis use the same stereo layout. */
+int deck_file_read_mono16(int fd,float *out,int frames){
+ if(fd<0 || !out || frames<1 || frames>RATE)return 0;
+ int16_t block[4096];
+ while(frames){
+  int take=frames>4096?4096:frames;
+  if(!file_read_exact(fd,(unsigned char *)block,(size_t)take*sizeof(*block)))return 0;
+  for(int j=0;j<take;j++){
+   float sample=block[j]*(1.f/32768.f);
+   *out++=sample;*out++=sample;
+  }
+  frames-=take;
+ }
+ return 1;
+}
 int deck_file_samples_finite(const float *raw,int samples){
  return samples<=RATE*20 && pcm_samples_finite(raw,samples);
 }

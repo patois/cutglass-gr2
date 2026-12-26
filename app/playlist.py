@@ -39,8 +39,9 @@ def identity(path):return _fingerprint(path.stat())
 def _fingerprint(s):
     return s.st_dev,s.st_ino,s.st_size,s.st_mtime_ns
 
-def _export_header(size):
-    return struct.pack('<4sI8sIHHIIHH4sI',b'RIFF',36+size,b'WAVEfmt ',16,1,2,RATE,RATE*4,4,16,b'data',size)
+def _export_header(size,channels=2):
+    stride=2*channels
+    return struct.pack('<4sI8sIHHIIHH4sI',b'RIFF',36+size,b'WAVEfmt ',16,1,channels,RATE,RATE*stride,stride,16,b'data',size)
 
 @dataclass(frozen=True)
 class Track:
@@ -55,9 +56,11 @@ class Track:
     @property
     def name(self):return self.path.name
     @property
-    def export_layout(self):
-        size=self.frames*4
-        return (self.pcm16_wave and self.channels==2 and self.source_rate==RATE
+    def export_layout(self):return self.channels==2 and self.direct_pcm16
+    @property
+    def direct_pcm16(self):
+        size=self.frames*2*self.channels
+        return (self.pcm16_wave and self.channels in (1,2) and self.source_rate==RATE
                 and self.source_frames==self.frames and size<=0xffffffff-36
                 and self.fingerprint[2]==44+size)
 
@@ -216,19 +219,21 @@ class Decoder:
         if self.cancelled.is_set():raise DecodeCancelled('File loading cancelled')
         if not path.is_file() or path.suffix.lower() not in EXTENSIONS:raise DecodeError('Choose WAV, FLAC, AIFF or MP3 audio')
         before=identity(path)
-        # Exact fixed-layout exports contain all timing data in the first
+        # Fixed-layout 48 kHz mono and stereo WAV files contain all timing data in the first
         # 44 bytes. Leave alternate headers and ambiguous lengths to ffprobe.
         size=before[2]-44
-        if path.suffix.lower() in ('.wav','.wave') and 0<size<=0xffffffff-36 and size%4==0:
+        if path.suffix.lower() in ('.wav','.wave') and 0<size<=0xffffffff-36 and size%2==0:
             if self.cancelled.is_set():raise DecodeCancelled('File loading cancelled')
             with path.open('rb',buffering=0) as stream:
                 if _fingerprint(os.fstat(stream.fileno()))!=before:
                     raise DecodeError('Audio file changed while loading')
-                direct=stream.read(44)==_export_header(size)
-            if direct:
+                header=stream.read(44)
+            for channels in (2,1):
+                if size%(2*channels) or header!=_export_header(size,channels):continue
                 if identity(path)!=before:raise DecodeError('Audio file changed while loading')
                 if self.cancelled.is_set():raise DecodeCancelled('File loading cancelled')
-                return Track(path,RATE,size//4,2,size//4,before,pcm16_wave=True)
+                frames=size//(2*channels)
+                return Track(path,RATE,frames,channels,frames,before,pcm16_wave=True)
         meta=self._metadata(path)
         try:
             stream=meta['streams'][0];kind=meta['format']['format_name']
@@ -256,21 +261,21 @@ class Decoder:
         if not count:return array('f') if into is None else into
         return next(self._chunks(track,start,count,into))
     def _pcm16(self,track,start,count,into,tempo):
-        # Accept only the complete fixed header written by Cutglass. All
-        # alternate layouts and sample rates still use the probed decoder.
-        if not track.export_layout:return None
-        header=_export_header(track.frames*4)
+        # Revalidate the exact format before reading any samples.
+        if not track.direct_pcm16:return None
+        stride=2*track.channels
+        header=_export_header(track.frames*stride,track.channels)
         if self.cancelled.is_set():raise DecodeCancelled('File loading cancelled')
         with track.path.open('rb',buffering=0) as stream:
             if _fingerprint(os.fstat(stream.fileno()))!=track.fingerprint:
                 raise DecodeError('Audio file changed; reload the playlist')
             if stream.read(44)!=header:return None
-            stream.seek(44+start*4)
+            stream.seek(44+start*stride)
             result=into
             if result is None:result=self.tempo_buffer(count) if tempo else array('f',[0.])*(count*2)
             with memoryview(result) as samples:
                 for i in range(0,count*2,RATE*2):
-                    if not self.pcm_reader(stream,samples[i:i+RATE*2]):
+                    if not self.pcm_reader(stream,samples[i:i+RATE*2],track.channels):
                         raise DecodeError('Decoded audio length differs from the playlist')
                     if self.cancelled.is_set():raise DecodeCancelled('File loading cancelled')
         if identity(track.path)!=track.fingerprint:raise DecodeError('Audio file changed; reload the playlist')

@@ -112,7 +112,7 @@ class NativeFileSource:
             ('deck_file_publish',[p,u,u,i,p,p],i),('deck_file_window',[p,u],u),
             ('deck_file_repeat_read',[p,u,u,u,i,p],i),
             ('deck_file_tempo_read',[p,u,u,i,p],i),
-            ('deck_file_read_stereo',[i,p,i],i),('deck_file_read_pcm16',[i,p,i],i),
+            ('deck_file_read_stereo',[i,p,i],i),('deck_file_read_pcm16',[i,p,i],i),('deck_file_read_mono16',[i,p,i],i),
             ('deck_file_clear',[p],i),('deck_file_mode',[p,i],i),('deck_file_error',[p,p,i],None),('deck_file_seek',[p,d],i),('deck_file_encode_window',[p,i,p,i],i),('deck_file_encode_loop',[p,i,p,i,i],i),('deck_file_samples_finite',[p,i],i),('deck_file_queue_request',[p,d,C.c_uint64],p),('deck_file_queue_arm',[p,p,d,C.c_uint64,C.c_uint64,i],i),('deck_file_queue_retired',[p],p))
         for name,args,result in signatures:
             fn=getattr(self.lib,name);fn.argtypes=args;fn.restype=result
@@ -182,10 +182,12 @@ class NativeFileSource:
     def queue_request(self,boundary,ident):return self.lib.deck_file_queue_request(self.handle,boundary,ident)
     def queue_arm(self,stage,target,ident,epoch,replace=False):return bool(self.lib.deck_file_queue_arm(self.handle,stage,target,ident,epoch,replace))
     def queue_retired(self):return self.lib.deck_file_queue_retired(self.handle)
-    def read_pcm16(self,stream,program):
+    def read_pcm16(self,stream,program,channels=2):
         if not len(program) or len(program)>RATE*2 or len(program)%2:return False
         samples=(C.c_float*len(program)).from_buffer(program)
-        return bool(self.lib.deck_file_read_pcm16(stream.fileno(),samples,len(program)//2))
+        if channels not in (1,2):return False
+        read=self.lib.deck_file_read_mono16 if channels==1 else self.lib.deck_file_read_pcm16
+        return bool(read(stream.fileno(),samples,len(program)//2))
     def read_stereo(self,pipe,program):
         samples=(C.c_float*len(program)).from_buffer(program)
         return bool(self.lib.deck_file_read_stereo(pipe.fileno(),samples,len(program)//2))
@@ -412,7 +414,7 @@ class FileDeck:
         # follow the independent sequential scan.
         if not (track.flac or track.pcm16_wave) or track.source_rate not in (44100,48000):return None
         # The fixed-layout stereo export reader is faster and takes no audio lock.
-        if decoder.pcm_reader and track.export_layout:return None
+        if decoder.pcm_reader and track.direct_pcm16:return None
         if offset<0 or offset+frames>track.frames:return None
         with self.lock:
             status=self.source.status();self._queue_consumed_locked(status)
