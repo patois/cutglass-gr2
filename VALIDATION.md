@@ -30,6 +30,12 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Pair the last FFT bins and skip a silent channel
+
+2026-12-26, ARM64 macOS host. 1,165 host tests and 456 focused Debian 12 ARM64 tests passed. The direct spectrum regression now spans 38 overlapping windows covering isolated left and right input, channel transitions, polarity and silence. All 168 synthetic 4–15 second one-shot readings were within 2.5% and all 144 shorter clips withheld a reading. No change to confidence rules or model.
+
+Compared complete native state with 71b1b38 after eight seconds of deterministic stereo, mono, opposite channels, left only, right only, quiet and silent input with whitening on and off. Matched byte for byte on both systems. Two Debian ARM64 runs alternating four variants and reversing order gave median thread CPU for independent stereo ingestion of 36.09–36.76 ms before and 35.33–35.49 ms after. Isolated left or right fell from 37.52–37.86 to 30.09–30.46 ms. Silence varied from 4.57–5.68 before to 5.59–5.61 after. These are isolated analysis costs excluding decoding, inference and display.
+
 ## Physical playback and Files on 71b1b38
 
 2026-12-26, ARM64 macOS host. Debian 12 ARM64 source build passed 1,165 tests and the native build checks. Package SHA-256 30b0cf1f5868bc3bbe02ac7d43dcd81cdbceebdd5767f639fdfc37c45cc9547b. Physical GR-2 verified all 513 files against c4eead149893fea4ef508077cdce7ca0d85f450637f603a23ccf15d172ca772e. Sixteen protected files and launcher metadata unchanged across installation.

@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Pair the last FFT bins and skip a silent channel — 2026-12-26
+
+**Implemented and validated in software.** The tempo worker skips a silent channel only after every sample in the overlapping window is zero. It still averages both channels. ARM64 processes adjacent positive frequencies together in double precision. [Timing and evidence](VALIDATION.md#pair-the-last-fft-bins-and-skip-a-silent-channel). Shorter processing on test samples does not establish faster estimates on the instrument. Physical build 71b1b38 remains installed with diagnostics off.
+
 ## Physical playback and Files on 71b1b38 — 2026-12-26
 
 **Installed and partially validated on the physical GR-2.** Both motors averaged 59.943 FPS over 240.26 s. Five intervals exceeded 20 ms, peak 21.91 ms. Four dual scratch runs had eleven over 20 ms. No output xruns, recoveries or clips through testing. Six Files cycles passed, with the focus stripe and hint verified separately. Playback restored and diagnostics off. [Results](VALIDATION.md#physical-playback-and-files-on-71b1b38). No demonstrated startup improvement. Investigate stalls during the first five seconds. Hands-on control, listening and scratch feel remain open.

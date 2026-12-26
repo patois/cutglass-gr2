@@ -74,6 +74,12 @@ static void spectral_hop(SpectralTempo *s){
  int transforms=mono?1:2;
  if(mono && !memcmp(s->pcm[0],silence,sizeof(silence)))transforms=0;
  for(int ch=0;ch<transforms;ch++){
+  /* One silent side contributes zero power. Keep the stereo divisor
+   * and initialize the sum if the left transform is skipped. */
+  if(!mono && !memcmp(s->pcm[ch],silence,sizeof(silence))){
+   if(!ch)memset(power,0,sizeof(power));
+   continue;
+  }
   /* Pair the two halves, then combine the quarter-window pair
    * with the same plan rotation as the length-four butterfly. */
   for(int i=0;i<TEMPO_FFT/4;i++){
@@ -92,7 +98,20 @@ static void spectral_hop(SpectralTempo *s){
   /* Only bins 1..N/2 contribute to flux. Form the final positive
    * frequencies directly. The first butterfly supplies Nyquist. */
   int half=TEMPO_FFT/2;
-  for(int i=1;i<half;i++){
+  int i=1;
+#if defined(__aarch64__)
+  /* Paired positive bins use the same precision as the middle stages.
+   * Finish the odd bin and Nyquist separately. */
+  for(;i+1<half;i+=2){
+   float64x2_t ar=vld1q_f64(s->real+half-1+i),ai=vld1q_f64(s->imag+half-1+i);
+   float64x2_t a=vld1q_f64(re+half+i),b=vld1q_f64(im+half+i);
+   float64x2_t r=a*ar-b*ai,q=a*ai+b*ar;
+   float64x2_t x=vld1q_f64(re+i)+r,y=vld1q_f64(im+i)+q;
+   float64x2_t prior=ch?vld1q_f64(power+i):vdupq_n_f64(0.);
+   vst1q_f64(power+i,prior+(mono?1.:.5)*(x*x+y*y));
+  }
+#endif
+  for(;i<half;i++){
    double ar=s->real[half-1+i],ai=s->imag[half-1+i];
    double r=re[half+i]*ar-im[half+i]*ai,q=re[half+i]*ai+im[half+i]*ar;
    double x=re[i]+r,y=im[i]+q;

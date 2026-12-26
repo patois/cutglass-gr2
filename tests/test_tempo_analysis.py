@@ -168,13 +168,17 @@ class Tests(unittest.TestCase):
         # One unmatched sample must survive matching hops until it has
         # actually left the window. Exercise wrap, polarity and silence.
         with Analyzer(self.lib) as analyzer:
-            for hop in range(24):
+            for hop in range(38):
                 block=array('f',[0.]*960)
                 if 2<=hop<18:
                     for j in range(480):
                         x=math.sin(.043*(480*hop+j))
                         block[2*j]=x
                         block[2*j+1]=-x if hop==12 else x
+                # Feed each side alone long enough to expel the peer's
+                # last sample. Both single-channel windows still average
+                # the active power with the silent channel.
+                if 23<=hop<35:block[2*321+int(hop>=29)]=.75
                 if hop==1:block[-1]=.9
                 analyzer.push(block)
                 history=history[960:]+block
