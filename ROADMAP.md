@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Shorten decoder lead-in on 44.1 kHz PCM16 WAV — 2026-12-26
+
+**Implemented and validated in software.** Mono and stereo WAV seeks at this rate use 100 ms clock-aligned steps, retaining at least 100 ms of resampler history when available. Groove history remains one second. [Tests and timing](VALIDATION.md#shorten-decoder-lead-in-on-441-khz-pcm16-wav). Hardware 93c7926 predates the change. Builder timing does not establish hardware BPM latency.
+
 ## Limit excess release speed after acceleration ends — 2026-12-26
 
 **Implemented and validated in software.** The 0.25× to 6× scripted stroke previously released at 7.628× after three steady intervals. It now releases at 6× in software. Held travel is unchanged. [Method](SCRATCH_ENGINEERING.md#levelling-out-before-lift--2026-12-26) and [checks](VALIDATION.md#limit-excess-release-speed-after-acceleration-ends). Physical 93c7926 still has the old fit. Repeat scripted lifts on the next grouped build and assess feel separately.

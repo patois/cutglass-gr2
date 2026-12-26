@@ -64,6 +64,19 @@ def main(directory,lame):
             assert track.frames==original[0].frames
             whole=decoder.read(track,0,track.frames);compare(whole,original[1],1e-12)
             fixtures.append((track,whole))
+        # Exact pre-roll comparison using unpredictable samples so even
+        # a single source-frame slip at a seek boundary is visible.
+        for channels in (1,2):
+            path=root/'seek.wav'
+            with wave.open(str(path),'wb') as out:
+                out.setparams((channels,2,44100,0,'NONE','not compressed'))
+                out.writeframes(random.Random(73).randbytes(2*channels*(44100*8+129)))
+            track=decoder.probe(path)
+            assert track.pcm16_wave
+            reference=replace(track,pcm16_wave=False)
+            for start in (track.frames-1,track.frames-911,3*RATE+227,96000,95999,9601,9600,9599):
+                count=min(4*RATE,track.frames-start)
+                assert bytes(decoder.read(track,start,count))==bytes(decoder.read(reference,start,count)),(channels,start)
         # Compare FLAC random access against the original full-second
         # decoder preroll, including final fragments and reverse seeks.
         for rate in (8000,44100,48000,96000,192000,384000):

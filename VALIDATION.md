@@ -30,6 +30,10 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Shorten decoder lead-in on 44.1 kHz PCM16 WAV
+
+2026-12-26, ARM64 macOS host. 1,176 host tests passed. Debian 12 ARM64 passed the native file pipeline, decoder, routing, cache, seek, queue, prefetch and replacement checks plus 183 focused tests. Compared random PCM to full lead-in reads with the pinned decoder at seek boundaries and the tail. All 16 regression comparisons and 100 additional native pipe comparisons matched byte for byte. Across 40 four-second windows per channel layout, median mono read time was 13.26 ms before and 11.32 ms after. Stereo was 15.09 and 12.18 ms. Timings are local to the builder and include process startup. Other rates and multichannel WAV keep the prior path.
+
 ## Limit excess release speed after acceleration ends
 
 2026-12-26, ARM64 macOS host. 1,176 host tests passed. Compared with 93c7926 across 4,608 synthetic cases covering both signs, three timing patterns, four absolute clock origins, two guard settings, two coordinate widths and three lift delays. Maximum absolute error against the final steady rate fell from 3.08× to under 0.000011×. All 1,008 constant or accelerating controls agreed within 4e-14×. Median host cost per guarded four-step release rose from 5.78 to 6.36 µs in seven sets of 4,000. Debian 12 ARM64 passed 75 focused tests, monitor checks, native controller, slow stroke, observer, short stroke, multitouch, queue delivery, rate probes and 136 releases with exact momentum handoff and worst PCM RMS error 0.000008607. These are synthetic inputs.

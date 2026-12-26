@@ -305,13 +305,13 @@ class Decoder:
                     tail=count-MAX_READ
                     yield self.read(track,start+MAX_READ,tail,into=self.tempo_buffer(tail))
                 return
-        # FLAC frames decode independently. Leave at least 100 ms for the
-        # resampler and seek only on whole samples of both clocks. Other
-        # codecs retain a full second to settle decoder and resampler state.
+        # PCM needs no decoder priming. At 44.1 kHz each tenth of a
+        # second aligns exactly with both clocks. Keep at least 100 ms
+        # for the resampler. FLAC frames also decode independently.
         # Seeking into a short final FLAC block can yield different tail
         # samples. Keep the original seek for at least one maximum block.
-        short_seek=(track.flac and track.source_rate%10==0 and
-                    (track.frames-start)*track.source_rate>65535*RATE)
+        short_seek=(track.pcm16_wave and track.source_rate==44100 and track.channels in (1,2)) or (
+            track.flac and track.source_rate%10==0 and (track.frames-start)*track.source_rate>65535*RATE)
         step=RATE//10 if short_seek else RATE
         seek=max(0,start//step-1)*step
         offset=start-seek
