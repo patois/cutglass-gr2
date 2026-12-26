@@ -161,19 +161,23 @@ def check_overlap(worker,reader,timeline):
     assert sizes==[full,CHUNK,CHUNK,CHUNK,CHUNK,full],sizes
     print('PASS: consecutive WAV windows in both directions, seek fallback and exact groove bytes',timeline.tracks[0].source_rate)
 
-def check_pcm(source,path,decoder_dir,channels):
+def check_pcm(source,path,decoder_dir,channels,tagged=False):
     base=Decoder(decoder_dir,sample_validator=source.samples_finite,pipe_reader=source.read_stereo)
     reader=Decoder(decoder_dir,sample_validator=source.samples_finite,pipe_reader=source.read_stereo,pcm_reader=source.read_pcm16)
     data=array('h',range(-32768,32768))
     with wave.open(str(path),'wb') as w:
         w.setparams((channels,2,RATE,0,'NONE','not compressed'))
         w.writeframes((data*(12*channels)).tobytes()+bytes(2*channels))
+    if tagged:
+        raw=path.read_bytes()
+        tags=b'JUNK\x03\0\0\0abc\0LIST\x10\0\0\0INFOINAM\x04\0\0\0cut\0'
+        path.write_bytes(raw[:4]+(len(raw)+len(tags)-8).to_bytes(4,'little')+raw[8:36]+tags+raw[36:])
     track=base.probe(path)
     def unexpected(*args,**kwargs):raise AssertionError('unexpected decoder launch')
     reader._start=unexpected
     reader._metadata=unexpected
     assert reader.probe(path)==track and track.direct_pcm16 and track.channels==channels
-    assert track.export_layout==(channels==2)
+    assert track.export_layout==(channels==2 and not tagged)
     for start,count in ((0,1),(1023,2049),(48001,MAX_READ),(track.frames-1,1),(track.frames-55555,55555)):
         expected=base.read(track,start,count)
         into=memoryview(array('f',[0])*(count*2))
@@ -221,7 +225,8 @@ def main(library,decoder_dir):
     factory=lambda:CountingDecoder(decoder_dir,sample_validator=source.samples_finite);deck=FileDeck(source,factory)
     try:
         with tempfile.TemporaryDirectory(prefix='cutglass-pipeline-') as td:
-            for channels in (1,2):check_pcm(source,Path(td)/'direct.wav',decoder_dir,channels)
+            for channels in (1,2):
+                for tagged in (False,True):check_pcm(source,Path(td)/'direct.wav',decoder_dir,channels,tagged)
             # Compare entire raw and groove windows before and after overwriting
             # one worker's decode storage. Include reverse order and a wrap.
             long_path=Path(td)/'refill.wav';tone(long_path,44100,44100*17)

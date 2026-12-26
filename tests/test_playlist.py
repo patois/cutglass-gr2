@@ -30,6 +30,46 @@ class Tests(unittest.TestCase):
             self.assertEqual(args[args.index('-ss')+1],expected)
             trim=4*48000-1-round(float(expected)*48000)
             self.assertIn(f'start_sample={trim}:end_sample={trim+1},',args[args.index('-af')+1])
+    def test_tagged_wave_requires_bounded_chunks_and_exact_terminal_data(self):
+        import tempfile,struct
+        from unittest.mock import Mock
+        from playlist import Decoder as Reader,_export_header,identity
+        from dataclasses import replace
+        def chunk(name,payload):
+            return struct.pack('<4sI',name,len(payload))+payload+bytes(len(payload)%2)
+        def tagged(tags,tail=b''):
+            base=_export_header(16)
+            body=base[8:36]+tags+base[36:]+bytes(range(16))+tail
+            return struct.pack('<4sI',b'RIFF',len(body))+body
+        junk=chunk(b'JUNK',b'x')
+        info=chunk(b'LIST',b'INFO'+chunk(b'ISFT',b'worker\0'))
+        with tempfile.TemporaryDirectory() as td:
+            path=(Path(td)/'tags.wav').resolve()
+            def convert(stream,out,channels):
+                self.assertEqual(stream.read(4),bytes(range(8,12)))
+                return True
+            reader=Reader(pcm_reader=convert)
+            reader._metadata=reader._start=Mock(side_effect=DecodeError('fallback'))
+            for tags in (junk,info,junk*3+info,chunk(b'JUNK',bytes(65528))):
+                path.write_bytes(tagged(tags))
+                track=reader.probe(path)
+                self.assertTrue(track.direct_pcm16)
+                self.assertFalse(track.export_layout)
+                self.assertEqual((track.frames,track.pcm_offset),(4,44+len(tags)))
+                if sys.byteorder=='little':reader.read(track,2,1)
+            path.write_bytes(tagged(info))
+            track=reader.probe(path)
+            path.write_bytes(tagged(info.replace(b'INFO',b'wavl')))
+            with self.assertRaisesRegex(DecodeError,'fallback'):
+                reader.read(replace(track,fingerprint=identity(path)),0,1)
+            for tags in (junk*5,chunk(b'JUNK',bytes(65529)),junk[:-1]+junk[:-1],
+                         chunk(b'LIST',b'wavl'),chunk(b'LIST',b'in'),chunk(b'fact',bytes(4)),
+                         b'JUNK'+bytes([255])*4,chunk(b'data',bytes(4))):
+                path.write_bytes(tagged(tags))
+                with self.assertRaisesRegex(DecodeError,'fallback'):reader.probe(path)
+            path.write_bytes(tagged(info,junk))
+            with self.assertRaisesRegex(DecodeError,'fallback'):reader.probe(path)
+
     def test_mono_probe_requires_exact_pcm16_header_and_length(self):
         import tempfile,wave
         from unittest.mock import Mock

@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Read tagged PCM WAV files without a decoder process — 2026-12-26
+
+**Implemented and validated in software.** Allow bounded LIST INFO and JUNK chunks before terminal mono or stereo 48 kHz PCM16 audio. Verify the layout on each direct read and retain the standard decoder for other layouts. [Checks and timings](VALIDATION.md#read-tagged-pcm-wav-files-without-a-decoder-process). Physical playback and file adoption timing pending.
+
 ## Reuse verified read-only assets across installations — 2026-12-26
 
 **Implemented and validated in software.** Stage during the second verification pass and reuse unchanged read-only graphics and model files from the active release. Writable installations require a full copy on their first update. [Storage checks](VALIDATION.md#reuse-verified-read-only-assets-across-installations). Check the first install and a subsequent update on the physical GR-2. No installed versions removed.

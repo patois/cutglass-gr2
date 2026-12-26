@@ -563,13 +563,14 @@ checks against generated WAV, AIFF, FLAC and MP3 files. Generated files, source
 downloads and compiler caches remain under ignored build paths or temporary
 folders. No personal recordings are used.
 
-FILE playback and tempo workers can read the exact format of a Cutglass
-export directly on little-endian systems. For .wav and .wave files, a
-complete 44-byte header matching 48 kHz signed 16-bit stereo PCM and the
-exact file size gives the frame count without launching ffprobe. The
-worker checks file identity during the probe and verifies the header
-and length again before converting samples in slices of at most one second. Other formats, including WAV files with extra chunks,
-keep the FFmpeg path. Short reads, cancellation and source replacements
+FILE playback and tempo workers can read 48 kHz signed 16-bit mono and
+stereo PCM WAV files directly on little-endian systems. For .wav and .wave
+files, the standard PCM format must come first. Up to four JUNK or LIST INFO
+chunks (64 KiB total including headers and padding) may precede the final
+data chunk. Exact RIFF and sample lengths give the frame count without
+launching ffprobe. The worker checks file identity during the probe and
+verifies the layout again before converting samples in slices of at most
+one second. Other layouts keep the FFmpeg path. Short reads, cancellation and source replacements
 abort the window. The audio callback never reads the file.
 
 To rebuild only the decoder in the documented native builder:
