@@ -510,6 +510,9 @@ class FileDeck:
         job=self.queue_job
         if job is not None and getattr(state,'queue_consumed',0)==job['id']:
             self.playlist=job['timeline'];self.queue_job=None
+            # A frame or tempo read can observe the swap before the worker.
+            # Retire the old window and recheck the newly adopted range.
+            self.cache_event.set()
             if self.playlist.repeat=='SINGLE':self.policy=(*self.policy[:3],self.playlist.indices[job['index']])
 
     def _service_queue(self,decoder,job):
@@ -795,6 +798,13 @@ class FileDeck:
                         with self.operation:
                             if current():self.source.window(anchor)
                         s=self.source.status()
+                    if (s.first==0 and s.end==playlist.frames and job is None and
+                            not cleanup_failed and not preparing and desired==bool(s.mode)):
+                        # Every possible position is resident. Seeks, mode
+                        # edits, queue changes, adoption and close all wake
+                        # this worker. A partial window still tracks motion.
+                        buffers=None
+                        self.cache_event.wait();self.cache_event.clear();continue
                     capacity=self.source.capacity;retained=s.end-s.first
                     if retained<capacity:
                         wanted_first=max(0,min(head-capacity//2,playlist.frames-capacity))

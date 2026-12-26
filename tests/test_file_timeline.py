@@ -347,6 +347,34 @@ class Tests(unittest.TestCase):
         deck.source.status.assert_not_called()
         deck.decoder_factory.return_value.cancel.assert_called_once()
 
+    def test_fully_cached_worker_sleeps_except_during_pending_work(self):
+        from unittest.mock import Mock,patch
+        from file_deck import FileDeck,FileStatus
+        deck=FileDeck.__new__(FileDeck)
+        deck.lock=threading.Lock();deck.operation=threading.Lock();deck.stop=threading.Event()
+        deck.playlist=FileTimeline(self.tracks)
+        deck.queue_job=deck.seek_request=deck.prefetch=None
+        deck.phase='READY';deck.desired=True;deck.retired=[]
+        deck.source=Mock(capacity=100);deck.decoder_factory=Mock()
+        status=FileStatus(mode=1,first=0,end=deck.playlist.frames)
+        deck.source.status.return_value=status
+        deck.source.queue_retired.side_effect=[None,MemoryError,None,None,None,None]
+        waits=[]
+        def wait(timeout=None):
+            waits.append(timeout)
+            if len(waits)==2:deck.phase='LOADING'
+            if len(waits)==3:deck.phase='READY';deck.desired=False
+            if len(waits)==4:
+                status.mode=0;status.queued=42
+                deck.queue_job=dict(id=42,ready=True)
+            if len(waits)==5:deck.queue_job=None
+            if len(waits)==6:deck.stop.set()
+        deck.cache_event=Mock();deck.cache_event.wait.side_effect=wait
+        with patch('file_deck._background_priority'):deck._cache_loop()
+        self.assertEqual(waits,[None,.05,.05,.05,.05,None])
+        deck.source.mode.assert_called_once_with(False)
+        deck.decoder_factory.return_value.cancel.assert_called_once()
+
     def test_consumed_single_queue_before_tempo_read_or_cancel(self):
         from types import SimpleNamespace
         from file_deck import FileDeck,FileStatus
@@ -366,6 +394,7 @@ class Tests(unittest.TestCase):
                     self.assertEqual(deck.tempo_track(),(True,self.tracks[2],True))
                 else:
                     with deck.lock:deck._cancel_queue_locked()
+                self.assertTrue(deck.cache_event.is_set())
                 self.assertIs(deck.playlist,target)
                 self.assertEqual(deck.policy[-1],2)
                 self.assertIsNone(deck.queue_job)

@@ -30,6 +30,10 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Let fully cached file workers sleep
+
+2026-12-26, ARM64 macOS host. 1,170 host tests passed. Two synthetic fully resident decks made 94 background status calls in 2.5 s before and zero after. Both versions woke on each of 120 alternating mode edits and joined cleanly. The deterministic worker check covers failed retirement cleanup, outstanding mode intent, loading and queue readiness. Debian 12 ARM64 passed 181 focused tests, format decoding, native file engine, cache, scratch boundary, deck routing, publication, pipeline, prefetch, replacement and four queue runs. No measured instrument timing or power claim.
+
 ## Scroll Files and Bookmarks directly by touch
 
 2026-12-26, ARM64 macOS host. All 1,169 host tests passed. Debian 12 ARM64 passed 229 focused tests per SDL software and offscreen GLES backend and 60 monitor pixel cases. Drag tests cover reversing to the initial row, both list bounds, highlight removal, independent release and cancellation, tapping after a drag, and Shift on a bookmark scrolled away by Operator. Manual rebuilt with 41 pages, 35 illustrations and passing bounds. Reviewed the playlist walkthrough page. No physical input claim.

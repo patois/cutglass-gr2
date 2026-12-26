@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Let fully cached file workers sleep — 2026-12-26
+
+**Implemented and validated in software.** Once a complete finite record is resident, seeks, mode edits, queue changes, adoption and shutdown wake the file worker. A consumed native queue wakes cleanup even when first observed by another reader. Partial caches, pending changes and failed cleanup retain timed checks. [Evidence](VALIDATION.md#let-fully-cached-file-workers-sleep). Hardware still runs 71b1b38. The saved repeating workload uses partial caches, so it cannot establish a full-cache benefit.
+
 ## Scroll Files and Bookmarks directly by touch — 2026-12-26
 
 **Implemented and validated in software.** Each row of finger travel moves the list immediately, including when Operator focus begins at the top. Operator still moves focus within the visible rows first. Releasing a drag selects nothing. A separate held tap checks its original row before acting. Updated [controls](CONTROLS.md), guide and illustrated manual. [Checks](VALIDATION.md#scroll-files-and-bookmarks-directly-by-touch). Physical touch feel and simultaneous finger checks pending after 71b1b38.
