@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Recover from a main output that accepts no frames — 2026-12-26
+
+**Implemented and validated with a simulated output.** A nonblocking PCM that repeatedly accepts nothing now reopens after sustained lack of progress. Pending frames survive. This limits a potential indefinite stall. It cannot prevent lost sound during the stall, recover samples already buffered by a failed device or interrupt a driver call that never returns. [Tests](VALIDATION.md#recover-from-a-main-output-that-accepts-no-frames). The failure has not been observed on the GR-2. Include in the next grouped build after 71b1b38.
+
 ## Let fully cached file workers sleep — 2026-12-26
 
 **Implemented and validated in software.** Once a complete finite record is resident, seeks, mode edits, queue changes, adoption and shutdown wake the file worker. A consumed native queue wakes cleanup even when first observed by another reader. Partial caches, pending changes and failed cleanup retain timed checks. [Evidence](VALIDATION.md#let-fully-cached-file-workers-sleep). Hardware still runs 71b1b38. The saved repeating workload uses partial caches, so it cannot establish a full-cache benefit.

@@ -101,6 +101,9 @@ static int session_stream_recover(SessionIO *s,int index,void *pcm,int error){
   }
  }
  s->status[index].recoveries++;pthread_mutex_unlock(&s->lock);
+ /* A timed-out output has no reported underrun or suspend to repair.
+  * Reopen it instead of retrying a handle that never accepts a frame. */
+ if(!index && error==-ETIMEDOUT){session_stream_error(s,index,error);return 0;}
  int n,prepared=error==-EPIPE;
  #ifdef ESTRPIPE
  if(error==-ESTRPIPE){
@@ -163,6 +166,7 @@ static void *session_output_worker(void *arg){
  SessionWorker *w=arg;SessionIO *s=w->session;void *pcm=NULL;
  session_worker_schedule(s,0);
  int16_t data[BLOCK*2];int pending=0,offset=0;unsigned timing=0;uint64_t last_write=0;
+ unsigned retries=0;uint64_t stalled_since=0;
  while(!session_stopping(s)){
   if(!pcm){
    int n=s->a.open(&pcm,"default",0,1);
@@ -196,6 +200,18 @@ static void *session_output_worker(void *arg){
    pthread_mutex_lock(&s->lock);s->timing.last_write_gap_ns=last_write?attempt-last_write:0;pthread_mutex_unlock(&s->lock);
   }else last_write=0;
   long got=s->a.write(pcm,data+offset*2,(unsigned long)pending);
+  /* A healthy nonblocking output often needs a few retries. Sample the
+   * clock only during prolonged backpressure. Keep the pending tail and
+   * offset across a reopen, including after a partial block write. */
+  if(!got || got==-EAGAIN || got==-EINTR){
+   if(++retries%16==0){
+    uint64_t now=audio_clock_ns(CLOCK_MONOTONIC);
+    if(!stalled_since)stalled_since=now;
+    else if(now>=stalled_since+1000000000ULL)got=-ETIMEDOUT;
+   }
+   /* A run of interruptions must not spin at FIFO priority. */
+   if(got==-EINTR && stalled_since)got=-EAGAIN;
+  }else{retries=0;stalled_since=0;}
   if(got>0 && got<=pending){
    if(profile){
     uint64_t accepted=audio_clock_ns(CLOCK_MONOTONIC),gap=last_write?accepted-last_write:0;last_write=accepted;
@@ -206,7 +222,7 @@ static void *session_output_worker(void *arg){
    if(timing>=2048){session_stream_timing(s,0,pcm);timing=0;}
   }else if(got<0 && got!=-EAGAIN){
    if(!session_stream_recover(s,0,pcm,(int)got)){s->a.close(pcm);pcm=NULL;session_stream_clear(s,0);session_retry(s);}
-   if(got!=-EINTR)last_write=0;
+   if(got!=-EINTR){last_write=0;retries=0;stalled_since=0;}
   }else usleep(500);
  }
  if(pcm)s->a.close(pcm);

@@ -105,6 +105,41 @@ static void check_delay_queries(SessionIO *s){
   for(int i=0;i<3;i++)assert(!s->status[i].valid && !s->status[i].avail && !s->status[i].delay);
  }
 }
+/* A stuck nonblocking PCM can return zero or EAGAIN indefinitely. Stop
+ * after the first complete block to check both sides of the reopen. */
+static SessionIO *stalled;
+static int first_handle;
+static uint64_t deadline;
+static int16_t tail[(BLOCK-17)*2];
+static long stall_write(void *pcm,const void *data,unsigned long frames){
+ FakePCM *f=pcm;
+ assert(audio_clock_ns(CLOCK_MONOTONIC)<deadline);
+ if(frames==BLOCK){
+  assert(opens[0]==first_handle && !f->calls);
+  memcpy(tail,(const int16_t*)data+34,sizeof(tail));
+  return 17;
+ }
+ assert(frames==BLOCK-17 && !memcmp(data,tail,sizeof(tail)));
+ assert(stalled->core->played==17 && stalled->core->rendered==BLOCK);
+ if(opens[0]==first_handle)return ++f->calls%3==0?-EAGAIN:f->calls%3==1?-EINTR:0;
+ assert(opens[0]==first_handle+1 && audio_clock_ns(CLOCK_MONOTONIC)>=deadline-4000000000ULL);
+ __atomic_store_n(&stalled->stop,1,__ATOMIC_RELAXED);
+ return (long)frames;
+}
+static void check_stalled_output(void){
+ stalled=session_allocate(65536,"analog","usb");assert(stalled && stalled->core->diagnostics_off);
+ stalled->a=(Alsa){.open=fake_open,.params=fake_params,.write=stall_write,.close=fake_close};
+ first_handle=opens[0]+1;
+ deadline=audio_clock_ns(CLOCK_MONOTONIC)+5000000000ULL;
+ SessionWorker w={stalled,0};
+ session_output_worker(&w);
+ SessionStatus v;session_status(stalled,&v);
+ assert(v.played==BLOCK && v.rendered==BLOCK && v.stream[0].frames==BLOCK);
+ assert(v.stream[0].recoveries==1 && !v.stream[0].xruns && !v.stream[0].error);
+ assert(opens[0]==first_handle+1 && opens[0]==closes[0] && !active[0]);
+ session_close(stalled);
+ puts("PASS: stalled main PCM reopened once with diagnostics off and resumed the exact pending tail");
+}
 int main(void){
  setenv("GR2_AUDIO_REALTIME","0",1);
  assert(!session_allocate(65536,NULL,"usb"));
@@ -187,5 +222,6 @@ int main(void){
  for(int i=0;i<3;i++)assert(opens[i]==closes[i] && !active[i] && !v.stream[i].active);
  assert(opens[0]==2 && opens[1]>=2 && opens[2]==1);
  session_close(s);
+ check_stalled_output();
  puts("PASS: one PCM playback owner, warm USB capture across route changes, idempotent start, partial/EAGAIN/EINTR write accounting, per-stream recovery telemetry, reopen, route changes and joined shutdown");
 }
