@@ -30,6 +30,12 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Reduce beat processing during capture and output
+
+2026-12-26, ARM64 macOS host. 1,171 host and 271 focused Debian 12 ARM64 tests passed, with native session, recovery, USB cue, diagnostics, I/O timing and session pipeline fixtures. The new native regression compares crossover state and band sums against indexed accumulation over 11,520 stereo frames. Synthetic capture and 45 RPM playback gave 90.03 and 121.58 BPM. Complete spectral analyzer bytes matched for 16 s each of noise, mono, opposite channels, left alone, right alone, quiet and silent PCM with whitening off and on on both systems.
+
+Two ARM64 builder comparisons, six alternating runs of 12,000 whole two-deck commits per variant and case. With diagnostics off, median µs per commit fell from 4.69–4.71 to 2.35 for deterministic noise, from 3.91–4.70 to 2.26–2.34 for sparse pulses and from 2.82–3.06 to 2.18 for silence. Retained feature bytes matched after each run. Separate spectral ingestion for 16 s stereo noise went from 71.38 to 65.16 ms, digital silence from 11.16 to 11.55 ms. This comparison excludes physical ALSA writes and full deck rendering.
+
 ## Reject paired lift jumps after a slow start
 
 2026-12-26, ARM64 macOS host. 1,171 host tests passed. Compared 3,456 synthetic three-step gestures with a small first interval then two equal 4–10× jumps over four clock origins, six cadences, both signs and three coordinate bounds. Accepted final jumps fell from 3,264 to zero. Decisions and fitted release speeds matched on 1,584 accelerating ramps, 1,152 steady strokes and 1,728 additional abrupt launches. One fixture previously produced 7.91× momentum from steps at 0.1×, 6× and 6×. The updated guard leaves that release stopped. No change with compensation on.

@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Reduce beat processing during capture and output — 2026-12-26
+
+**Implemented and validated in software.** Three explicit band energy sums preserve stereo accumulation order and double precision. This reduces measured ARM64 work during accepted audio commits and most spectral input cases. [Benchmarks and checks](VALIDATION.md#reduce-beat-processing-during-capture-and-output). The isolated saving is small relative to full rendering. Hardware 22cf511 remains unchanged. Check playback in the next grouped run.
+
 ## Reject paired lift jumps after a slow start — 2026-12-26
 
 **Implemented and validated in software.** With zoom compensation off, a lone unsupported jump after a short slow start cannot justify a second fast lift. Three coherent fast steps remain eligible. The release guard keeps held travel unchanged. [Evidence](VALIDATION.md#reject-paired-lift-jumps-after-a-slow-start). Abrupt two-step flicks can still resemble noise. Physical 22cf511 predates the change. Verify signed releases in a later grouped update. Hands-on feel remains open.

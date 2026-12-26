@@ -1,7 +1,30 @@
 /* SPDX-License-Identifier: MIT */
 #include "../app/engine.c"
 #include <assert.h>
+/* Compare against the original indexed accumulation before each hop
+ * resets the sums. Exercise unequal, opposing and silent input. */
+static void check_stereo_energy(void){
+ BeatFeatures actual={0};
+ double low[2]={0},mid[2]={0},energy[3]={0};
+ for(int i=0;i<BEAT_HOP*24;i++){
+  double x=sin(i*.139),channels[2]={x,i%5?-x:cos(i*.071)};
+  if(i>=BEAT_HOP*12)channels[0]=0;
+  if(i>=BEAT_HOP*16)channels[1]=0;
+  for(int ch=0;ch<2;ch++){
+   low[ch]+=.023286529625232*(channels[ch]-low[ch]);
+   mid[ch]+=.209918717062244*(channels[ch]-mid[ch]);
+   double bands[3]={low[ch],mid[ch]-low[ch],channels[ch]-mid[ch]};
+   for(int band=0;band<3;band++)energy[band]+=.5*bands[band]*bands[band];
+  }
+  beat_sample(&actual,channels[0],channels[1]);
+  if((i+1)%BEAT_HOP==0)memset(energy,0,sizeof(energy));
+  assert(!memcmp(low,actual.low,sizeof(low)) && !memcmp(mid,actual.mid,sizeof(mid)));
+  assert(!memcmp(energy,actual.energy,sizeof(energy)));
+ }
+ assert(actual.ticks==24);
+}
 int main(void){
+ check_stereo_energy();
  assert(filters_prepare());Engine *e=calloc(1,sizeof(*e));assert(e);
  e->capacity=RATE*16;e->ring=calloc((size_t)e->capacity*2,sizeof(float));assert(e->ring);
  pthread_mutex_init(&e->lock,NULL);mechanics_init(&e->mechanics);e->mix=e->mix_current=1;

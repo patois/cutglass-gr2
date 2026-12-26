@@ -16,8 +16,12 @@ static void beat_sample(BeatFeatures *b,double left,double right){
  for(int ch=0;ch<2;ch++){
   b->low[ch]+=.023286529625232*(channels[ch]-b->low[ch]);
   b->mid[ch]+=.209918717062244*(channels[ch]-b->mid[ch]);
-  double bands[3]={b->low[ch],b->mid[ch]-b->low[ch],channels[ch]-b->mid[ch]};
-  for(int band=0;band<3;band++)b->energy[band]+=.5*bands[band]*bands[band];
+  /* Keep the three accumulators explicit on the audio path. Preserve
+   * left then right addition order and the full double precision. */
+  double low=b->low[ch],mid=b->mid[ch]-low,high=channels[ch]-b->mid[ch];
+  b->energy[0]+=.5*low*low;
+  b->energy[1]+=.5*mid*mid;
+  b->energy[2]+=.5*high*high;
  }
  if(++b->samples==BEAT_HOP){
   double onset=0;const double weights[3]={1.,.8,.6};
