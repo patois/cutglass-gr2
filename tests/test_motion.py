@@ -121,6 +121,24 @@ class Tests(unittest.TestCase):
                                 previous=sign*actual
                         self.assertEqual((tuple(m.samples),m.travel,m.path_velocity),before)
 
+    def test_quantized_braking_from_steady_speed_uses_midpoint_times(self):
+        for sign in (-1,1):
+            for tail in ((.008,)*3,(.006,.010,.008),(.010,.006,.008)):
+                for final in (0.,.5):
+                    m=Motion(0.,100.,.009);t=0.
+                    for dt in (.008,)*4+tail:
+                        rate=3 if t<.032 else final+125*(.032+sum(tail)-t-dt/2)
+                        t+=dt
+                        dx=sign*rate*dt*NOMINAL_OMEGA
+                        m.move(m.angle+dx,100+t,dx,.009)
+                    previous=final+.33
+                    for gap in (0.,.002,.006,.009):
+                        speed=sign*m.release(100+t+gap,guard_lift=True)
+                        self.assertGreaterEqual(speed,0)
+                        self.assertLessEqual(speed,previous+1e-8)
+                        previous=speed
+                    self.assertEqual(m.release(100+t+.04),0)
+
     def test_easing_brake_keeps_the_glide_after_a_fast_drop(self):
         for sign in (-1,1):
             for cell in (0.,.003,.009):

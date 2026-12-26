@@ -30,6 +30,12 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Reduce residual spin after a steady approach
+
+2026-12-26, ARM64 macOS host. 1,200 tests passed. Debian 12 ARM64 passed the tuned monitor checks, eight native-backed audio studies including 156 controller releases, and 84 motion tests. Against ac39d0f, the two braking patterns in the 32,400 rounded radius-lock cases (7,200 brake lifts) improved from 0.821 to 0.426× mean absolute error. Other patterns unchanged. Replaying the combined-size rounded arcs in software reduced forward/reverse residual spin from 1.198/1.400 to 0.379/0.737× on a brake to zero. A 0.5× target yielded 0.864/0.620× versus 1.801/1.245×.
+
+Of 69,600 sinusoidal sweeps, all 724 changed releases above 1e-8 reduced error. No additional wrong signs. No changes in 6,144 step-downs. Of 10,800 exponential eases 664 changed, including 28 worse by up to 0.230×. RMS error at a 0.009 radian cell declined from 0.404 to 0.360×. No physical confirmation yet.
+
 ## Slow glides across pixel boundaries
 
 2026-12-26, ARM64 macOS host. All 1,199 tests passed. Debian 12 ARM64 passed 83 focused tests and 156 native controller releases. A rounded controller replay at 13.3% zoom with radius lock moved the reverse 0.5× and 1× releases from 0 and −0.349 to −0.248 and −0.745. The forward magnitudes remained 0.379 and 0.873. Explicit stops stayed at zero. An unchanged UP without an intervening stationary MOVE still left 0.205 to 0.229× on a near-stop.

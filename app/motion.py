@@ -245,6 +245,35 @@ class Motion:
         spread=math.hypot(u/(tb-ta),v/(tb-ta),w/(td-tc),x/(td-tc))/math.sqrt(3)
         return min(glide,last) if first-last<=spread else 0
 
+    @staticmethod
+    def _brake_after_cruise(recent,bounds,direction,first,middle,last,e0,e1,e2,current):
+        # A steady approach supplies an independent speed before braking.
+        (tp,p),(tq,q),(tr,r),(ta,a),(tb,_),(tc,_),(td,d)=recent[-7:]
+        h,i,j,u,v,w,x=bounds[-7:]
+        prior=direction*(a-p)/(ta-tp)
+        approach=prior-(h+u)/(ta-tp)
+        if approach<=last+e2 or prior<first-e0:return current
+        for time,position,half in ((tq,q,i),(tr,r,j)):
+            fraction=(time-tp)/(ta-tp)
+            if abs(position-p-fraction*(a-p))>half+(1-fraction)*h+fraction*u:return current
+
+        # Half the deceleration from the two outer midpoint speeds.
+        # Check the measured middle and the start against that ramp.
+        slope=(first-last)/((td-tb)+(tc-ta))
+        if abs(middle-first+slope*(tc-ta))>e1:return current
+        if approach>first+e0+slope*(tb-ta):return current
+        # The net speed is at the centre of the braking window. Project
+        # to its end only. Combine shared endpoint coefficients before
+        # propagating rounding error through the linear estimate.
+        duration=td-ta
+        projected=direction*(d-a)/duration-slope*duration
+        k=duration/((td-tb)+(tc-ta))
+        ab=k/(tb-ta);cd=k/(td-tc);inv=1/duration
+        rms=math.hypot((ab-inv)*u,ab*v,cd*w,(inv+cd)*x)/math.sqrt(3)
+        # A hand easing into a glide may stop braking before lift.
+        loss=approach-last-e2
+        return min(current,max(0,projected+rms,last-e2,current-loss))
+
     def release(self,stamp=None,*,guard_lift=False):
         if self.suspended or len(self.samples)<3 or abs(self.last_step)<=1e-10:return 0
         now=self.stamp(stamp)
@@ -335,6 +364,10 @@ class Motion:
                     ceiling=last+e2
                     excess=direction*velocity*NOMINAL_OMEGA-ceiling-easing*(td-ta)
                     cap=max(0,ceiling-min(trend*lead,excess),current-trend*2*(td-ta))
+                    if current>cap:predicted=direction*cap/NOMINAL_OMEGA
+                if len(recent)>=7 and u+x>0 and first-last>e0+e2:
+                    current=predicted*direction*NOMINAL_OMEGA
+                    cap=self._brake_after_cruise(recent,bounds,direction,first,middle,last,e0,e1,e2,current)
                     if current>cap:predicted=direction*cap/NOMINAL_OMEGA
         # Never invent a reversal between the last measured point and lift.
         if predicted*direction<0:return 0

@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Reduce residual spin after a steady approach — 2026-12-26
+
+**Implemented and validated in software.** Use the three intervals before braking to check the starting speed. On a consistent ramp, correct excess spin using the final window and its rounding error. [Results](VALIDATION.md#reduce-residual-spin-after-a-steady-approach). Some near-stops still release above zero and some easing strokes slow too much. Check signed rounded releases with the next grouped physical build. 611a6f4 remains installed.
+
 ## Slow glides across pixel boundaries — 2026-12-26
 
 **Implemented and validated in software.** A final touch step within one cell may sustain a slower glide after two fast intervals. Continue to require evidence of net travel and guard against turns. [Rounded arc comparisons](VALIDATION.md#slow-glides-across-pixel-boundaries). Some near-stops gain momentum. Check braking next, then repeat signed arcs on a grouped physical build. Installed 611a6f4 remains unchanged.

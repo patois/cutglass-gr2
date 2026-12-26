@@ -21,6 +21,27 @@ change in deceleration times the window duration when braking eases.
 This is a release heuristic. The last few measurements cannot distinguish
 all glides, stops and reversals that happen between reports.
 
+### Braking after a steady approach
+
+Rounded reports can still leave too much speed in the fit. Use the three
+intervals before braking as an independent reference if their interior
+points agree with steady travel within the projected cells. The first
+and last braking speeds must differ beyond their error bounds. Check
+that the middle speed and the approach are consistent with the estimated
+deceleration. Skip the correction for unrounded reports.
+
+With constant deceleration, mean speed over the three braking intervals
+equals speed at the centre of that window. Estimate the decline between
+the first and last interval midpoints. Project the mean to the end of
+the window and add one estimated RMS error. The same coordinates occur in
+both terms, so combine their coefficients before computing the error.
+This estimate uses the independent uniform cell model described below.
+
+Limit the additional reduction to the supported drop from the approach
+to the final interval. This extra check cannot take the prediction below
+the lower edge of the final interval’s speed range. A real hand can slow
+nonlinearly, so compare both hard brakes and easing strokes.
+
 ## Levelling out before lift — 2026-12-26
 
 With at least four intervals in the last directional stroke, the quadratic
