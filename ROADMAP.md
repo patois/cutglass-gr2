@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Prepare BPM model input with fewer repeated calculations — 2026-12-26
+
+**Implemented and validated in software.** Precompute FFT phases, transform identical channels once and interleave four independent sample conversions away from the endpoints. Preserves the 16-second input, model, stereo power pooling and tap order. [Timings and comparisons](VALIDATION.md#prepare-bpm-model-input-with-fewer-repeated-calculations). Installed d8ab65b predates this change. Check physical inference separately. No accuracy or time-to-first-BPM claim.
+
 ## Reduce ring arithmetic at record boundaries — 2026-12-26
 
 **Implemented and validated in software.** Clamped reconstruction walks constant endpoints and contiguous spans in chronological tap order. Retains the interior vector path. [Checks and benchmarks](VALIDATION.md#reduce-ring-arithmetic-at-record-boundaries). Physical d8ab65b predates this change. Check physical edge timing separately. This does not address the previously recorded worst-case interior pickup transition budget.

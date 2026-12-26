@@ -30,6 +30,12 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Prepare BPM model input with fewer repeated calculations
+
+2026-12-26, ARM64 macOS host. 1,182 host tests passed. Debian 12 ARM64 passed 97 tempo checks. The independent FFT recurrence differed by up to 4.01e-13 in complex double values on the builder, so the FFT test uses a 2e-11 absolute bound. The scalar resampling comparison still requires identical float features. All 102,400 features matched byte for byte against the prior build on each host across six synthetic channel layouts at both rates. Fourteen additional builder cases including impulses and quiet signals also matched. Mean CPU over three 16-second 48 kHz windows was 83.31 vs 29.79 ms for mono and 82.80 vs 37.55 ms for independent channels on the builder.
+
+Recompiled the actual C++ worker against the same source-built runtime and model as d8ab65b. All 800 output logits per request matched byte for byte across three calls per version for each of mono, independent stereo, anti-phase, last-frame channel difference, one silent channel and silence. Median elapsed time including pipe transfer and inference went from 731 to 673 ms for mono and 712 to 670 ms for stereo. These timings exclude decoder, scheduling budget and display. They are builder results only.
+
 ## Reduce ring arithmetic at record boundaries
 
 2026-12-26, ARM64 macOS host. 1,181 host tests passed. Normal and address/undefined sanitizer host runs and Debian 12 ARM64 matched the independent per-tap reference byte for byte in 8,064 clamped cases across all 64 banks, seven lengths and three placements, including a large source origin and poisoned unretained samples. Regular and dual builder runs passed 732 passband and 312 rejection cases each. Worst absolute gain error 0.1325 dB, residual −89.11 dBr and alias −89.71 dB. Also passed paired and dual banks, file boundary, pickups, transitions, phase, scratch, session and recovery tests.

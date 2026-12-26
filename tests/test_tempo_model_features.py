@@ -38,6 +38,8 @@ class Tests(unittest.TestCase):
                     magnitude+=amplitude*max(0,min((frequency-left)/(center-left),(right-frequency)/(right-center)))
                 expected=math.log1p(1000*magnitude)
                 self.assertAlmostEqual(out[400*128+b],expected,delta=.002)
+    def test_phase_table_and_grouped_resampling(self):
+        self.assertEqual(self.lib.check_model_frontend(),1)
     def test_antiphase_stereo_does_not_cancel_the_signal(self):
         ok,normal=self.features();self.assertEqual(ok,1)
         ok,anti=self.features(anti=True);self.assertEqual(ok,1)

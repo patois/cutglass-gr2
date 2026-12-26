@@ -23,23 +23,36 @@ inline int reflect(int index,int length){
 }
 inline double mel(double hz){return hz<1000?hz/(200./3.):15+std::log(hz/1000)/(std::log(6.4)/27);}
 inline double hz(double value){return value<15?value*(200./3.):1000*std::exp((value-15)*(std::log(6.4)/27));}
-inline void fft(std::array<std::complex<double>,fft_size>& data){
+using Phases=std::array<std::complex<double>,fft_size>;
+inline Phases fft_phases(){
+  Phases phases{};
+  // Retain the original recurrence and its rounding at each FFT stage.
+  for(int length=2;length<=fft_size;length*=2){
+   std::complex<double> step=std::polar(1.,-2*pi/length),phase=1.;
+   for(int j=0;j<length/2;j++){
+    phases[length/2+j]=phase;
+    phase*=step;
+   }
+  }
+  return phases;
+}
+inline void fft(std::array<std::complex<double>,fft_size>& data,const Phases &phases){
  for(int i=1,j=0;i<fft_size;i++){
   int bit=fft_size>>1;for(;j&bit;bit>>=1)j^=bit;j^=bit;
   if(i<j)std::swap(data[i],data[j]);
  }
  for(int length=2;length<=fft_size;length*=2){
-  std::complex<double> step=std::polar(1.,-2*pi/length);
+  const auto *phase=phases.data()+length/2;
   for(int start=0;start<fft_size;start+=length){
-   std::complex<double> phase=1.;
    for(int j=0;j<length/2;j++){
-    auto a=data[start+j],b=data[start+j+length/2]*phase;
-    data[start+j]=a+b;data[start+j+length/2]=a-b;phase*=step;
+    auto a=data[start+j],b=data[start+j+length/2]*phase[j];
+    data[start+j]=a+b;data[start+j+length/2]=a-b;
    }
   }
  }
 }
 class Frontend {
+ Phases phases=fft_phases();
  std::array<double,fft_size> window{};
  std::array<std::array<float,fft_size/2+1>,bands> filters{};
  std::array<int,bands> first{},last{};
@@ -76,15 +89,18 @@ class Frontend {
  std::vector<float> from_22050(const float *stereo,int frames)const{
   if(!stereo || frames!=22050*16)throw std::invalid_argument("Expected 16 seconds of model input");
   for(int i=0;i<frames*2;i++)if(!std::isfinite(stereo[i]))throw std::invalid_argument("Nonfinite model input");
+  // Check the whole snapshot. A single stereo transient needs both transforms.
+  bool mono=true;
+  for(int i=0;i<frames;i++)if(stereo[2*i]!=stereo[2*i+1]){mono=false;break;}
   std::vector<float> result(ticks*bands);
   std::array<std::complex<double>,fft_size> data;
   for(int t=0;t<ticks;t++){
    std::array<double,fft_size/2+1> power{};
    int center=t*441;
-   for(int ch=0;ch<2;ch++){
+   for(int ch=0;ch<(mono?1:2);ch++){
     for(int i=0;i<fft_size;i++)data[i]=stereo[2*reflect(center-fft_size/2+i,frames)+ch]*window[i];
-    fft(data);
-    for(int i=0;i<=fft_size/2;i++)power[i]+=.5*std::norm(data[i]);
+    fft(data,phases);
+    for(int i=0;i<=fft_size/2;i++)power[i]+=(mono?1.:.5)*std::norm(data[i]);
    }
    for(double &value:power)value=std::sqrt(value)/std::sqrt((double)fft_size);
    for(int b=0;b<bands;b++){
@@ -98,7 +114,27 @@ class Frontend {
   if(!stereo || frames!=source_rate*16)throw std::invalid_argument("Expected 16 seconds of source input");
   for(int i=0;i<frames*2;i++)if(!std::isfinite(stereo[i]))throw std::invalid_argument("Nonfinite source snapshot");
   int count=(int)((int64_t)frames*147/320);std::vector<float> samples(count*2);
-  for(int i=0;i<count;i++){
+  for(int i=0;i<count;){
+   // Interleave four independent sums, keeping all 96 taps in source
+   // order per output. Only boundary samples need reflected addressing.
+   if(i*320/147>=47 && (i+3)*320/147+48<frames){
+    const float *src[4];
+    const double *weights[4];
+    double acc[4][2]={};
+    for(int k=0;k<4;k++){
+     int pos=(i+k)*320;
+     src[k]=stereo+2*(pos/147-47);
+     weights[k]=resampler[pos%147].data();
+    }
+    for(int j=0;j<96;j++){
+     for(int k=0;k<4;k++){
+      acc[k][0]+=src[k][2*j]*weights[k][j];
+      acc[k][1]+=src[k][2*j+1]*weights[k][j];
+     }
+    }
+    for(int k=0;k<4;k++)for(int ch=0;ch<2;ch++)samples[2*(i+k)+ch]=(float)acc[k][ch];
+    i+=4;continue;
+   }
    int64_t position=(int64_t)i*320;int base=(int)(position/147),phase=(int)(position%147);
    double values[2]={0,0};
    for(int j=0;j<96;j++){
@@ -106,6 +142,7 @@ class Frontend {
     for(int ch=0;ch<2;ch++)values[ch]+=stereo[2*at+ch]*resampler[phase][j];
    }
    for(int ch=0;ch<2;ch++)samples[2*i+ch]=(float)values[ch];
+   i++;
   }
   return from_22050(samples.data(),count);
  }
