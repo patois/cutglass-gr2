@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Hold the highlighted bookmark through Operator release — 2026-12-26
+
+**Implemented and validated in software.** Prevent an Operator push from opening a different folder or requesting removal of a different shortcut after navigating back to the same action. Corrected browser help and grouped bookmark instructions in the [control reference](CONTROLS.md) and illustrated manual. [Checks](VALIDATION.md#hold-the-highlighted-bookmark-through-operator-release). Physical control acceptance remains open.
+
 ## Reuse unchanged Files slides and defer parent lookup — 2026-12-26
 
 **Implemented and validated in software.** During entry, reuse the existing Files target until the frozen list, palette, deck, modifiers or policy change. Bypass reuse for overlays and contacts. Opening the saved folder defers parent resolution to the worker. Activation still rechecks the media boundary. [Checks](VALIDATION.md#reuse-unchanged-files-slides-and-defer-parent-lookup). Repeat the six browser visits on the next physical build. The two longer frames on 6e646a2 remain unattributed.

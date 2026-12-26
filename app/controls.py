@@ -342,6 +342,11 @@ class Controls:
         if path is None or path not in self.browser.bookmarks.snapshot()[1]:return
         self.cancel_browser_gestures()
         self.load_question=(path,);self.load_yes=False;self.question_kind='bookmark_delete'
+    @staticmethod
+    def browser_push_target(state):
+        # Footer actions have no current row. The highlighted bookmark can
+        # change even if focus is back on the same action at release.
+        return (state['favourites'],state['path'],state['action'],state['current'],state['bookmark'])
     def browser_activate(self,entry=None,*,shifted=False):
         favourites=self.browser.snapshot()['favourites']
         if favourites and shifted:
@@ -830,8 +835,7 @@ class Controls:
             if name=='OP_PUSH':
                 self.browser_op_press=None
                 if self.view==3 and self.browser:
-                    state=browser_state
-                    self.browser_op_press=(state['favourites'],state['path'],state['action'],state['current'])
+                    self.browser_op_press=self.browser_push_target(browser_state)
                 self.op_source_press=None
                 if self.shift and self.view in (0,1) and not self.operator_input_popup:
                     self.source_steps=0;self.action('input_manual')
@@ -866,7 +870,7 @@ class Controls:
         if name=='OP_PUSH' and self.view==3 and self.browser:
             state=self.browser.snapshot();action=state['action']
             expected=self.browser_op_press;self.browser_op_press=None
-            if expected!=(state['favourites'],state['path'],action,state['current']):return
+            if expected!=self.browser_push_target(state):return
             if state['favourites'] and not action:self.browser_activate(state['current'],shifted=fine)
             elif fine and action not in ('LOAD','FILES','BOOKMARKS','BOOKMARK','DELETE BOOKMARK','OPEN'):self.browser.action('PARENT')
             elif action:self.browser_action(action,append=fine)

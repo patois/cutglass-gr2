@@ -97,8 +97,8 @@ Preset or the timeout cancels a preview. With no preview, a push switches LIVE/F
 both decks. Combine forward, reverse or random track order with playing once,
 repeating a track or repeating the list. Reverse changes only the order.
 
-**Find a folder again.** Choose ADD BOOKMARK. In BOOKMARKS, select the folder
-and OPEN. DELETE BOOKMARK asks first and removes only the shortcut.
+**Save a folder.** Choose ADD BOOKMARK. Return via BOOKMARKS and OPEN.
+Keep the folder highlighted until you release Operator. Deleting a shortcut keeps the files.
 
 ## Scratch, set a cue and return to it
 

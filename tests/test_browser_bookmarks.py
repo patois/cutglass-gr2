@@ -89,6 +89,23 @@ class Tests(unittest.TestCase):
         self.c.shift=True;self.c.button('OP_PUSH',True);self.c.turn('OP',-1,12)
         self.c.button('OP_PUSH',False)
         self.assertEqual(self.bookmarks.snapshot()[1],(self.a,self.b))
+    def test_operator_release_requires_same_bookmark_even_back_on_same_action(self):
+        self.bookmarks.add(self.a);self.bookmarks.add(self.b);self.header('BOOKMARKS')
+        for action,shift,index in (('OPEN',False,2),('DELETE BOOKMARK',False,3),
+                                   ('OPEN',True,2),('BOOKMARKS',True,5)):
+            with self.subTest(action=action,shift=shift):
+                self.browser.navigate(-10);self.browser.navigate(index)
+                self.assertEqual(self.browser.snapshot()['bookmark'],self.a)
+                self.c.shift=shift;self.c.button('OP_PUSH',True)
+                self.c.turn('OP',index-1,12)
+                self.c.turn('OP',1-index,13)
+                state=self.browser.snapshot()
+                self.assertEqual((state['action'],state['bookmark']),(action,self.b))
+                self.c.shift=False;self.c.button('OP_PUSH',False)
+                self.assertTrue(self.browser.snapshot()['favourites'])
+                self.assertIsNone(self.c.load_question)
+                self.assertEqual(self.bookmarks.snapshot()[1],(self.a,self.b))
+
     def test_missing_drive_bookmark_is_retained_and_can_be_removed(self):
         self.bookmarks.add(self.b);self.b.rmdir();self.header('BOOKMARKS');self.row(0)
         self.assertEqual(self.browser.path,self.a);self.assertTrue(self.browser.snapshot()['favourites'])

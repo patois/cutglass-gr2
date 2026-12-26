@@ -14,6 +14,9 @@ In MIX, colored corners and a filled badge mark the focused deck.
 Tap the other badge to move focus there. The right-bank
 legend shows the current values. Press EQ to switch between EQ and utility.
 
+Press **MAC** to browse files. Use **ADD BOOKMARK** to save a folder.
+To return, choose **BOOKMARKS**, highlight the folder and push Operator.
+
 In FILE mode, the thin bar above each waveform shows your place in the
 current track. The square follows playback and the tick marks a cue in
 that track. The larger clock shows elapsed time in the playlist or loop.

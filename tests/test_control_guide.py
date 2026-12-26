@@ -101,6 +101,10 @@ class Tests(unittest.TestCase):
                 else:
                     self.assertIn('PHONES/CURVE PAN/ZOOM SCOPE OPACITY/SLIP',words)
                     self.assertIn('RIGHT1 UNUSED / PAN Y / FINE',words)
+                if view==3:
+                    self.assertIn('REC SELECTS FILE',words)
+                    self.assertIn('PRESET LOADS / SHIFT+PRESET APPENDS',words)
+                    self.assertIn('SAME BOOKMARK AND ACTION',words)
                 self.assertEqual(len(panel_help(c)),12)
                 self.assertTrue(all(104+len(line)*12<=946 for line in panel_help(c)))
 

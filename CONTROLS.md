@@ -592,49 +592,36 @@ OS sandbox.
 | Touch directory/file/bookmark | Enter / toggle / open on release inside the row. Shift+touch a bookmark asks to delete its shortcut. Drag up or down to scroll by rows. Releasing a drag selects nothing. A tap also cancels if another finger or Operator has moved the entry out of that row. |
 | Touch action | Highlight while held; activate on release inside. Leaving the button removes the highlight; re-entering restores it. Cancel never activates. |
 
-The top bar groups FILES and BOOKMARKS as navigation buttons. FILES is selected
-by default when the browser opens; the active view has an accent underline.
-FILES opens the file view at the current folder. BOOKMARKS opens the saved-path
-list. Clicking an already-selected navigation button retains its view/cursor.
-Both labels stay fixed while Shift is held. In BOOKMARKS, Shift+BOOKMARKS asks to remove
-the highlighted bookmark, and Shift+row/Shift+Operator push asks to remove rather
-than opens. Selecting a bookmark normally opens its folder and selects FILES.
+**Switch lists.** The browser opens in FILES. The underline marks the active
+list. Tap BOOKMARKS for saved folders or FILES for the current folder.
+Tapping the active tab keeps your place. Holding Shift leaves both labels
+unchanged. Turn Operator past the bottom actions to reach the top buttons.
 
-ADD BOOKMARK is a separate action on the right of the file view's top bar; it
-is hidden in BOOKMARKS. It saves the current folder once. Hold Shift to change
-its label to REMOVE BOOKMARK and ask to remove that folder's saved shortcut. Deleting
-a bookmark never deletes the directory or its contents. All visible header
-buttons are reachable with Operator after the visible footer actions.
+**Save a folder.** In FILES, choose ADD BOOKMARK. Each folder appears once.
+Both decks share the list in the order you added folders. Cutglass saves it
+automatically and keeps it when you reset sound or display settings.
 
-BOOKMARKS shows only OPEN and DELETE BOOKMARK on its bottom bar; the file
-selection/loading/close footer is exclusive to FILES. OPEN visits the current
-highlighted folder, exactly like tapping its row. Operator remembers the last
-highlighted bookmark while focusing footer/header actions and keeps that row
-highlighted. Empty-list OPEN/DELETE actions do nothing. MAC remains available
-to close the browser, and FILES returns to file navigation.
+**Return to a folder.** In BOOKMARKS, tap a row or choose OPEN to return to
+FILES with your selection intact. Check the path if two folders have the same
+name. The highlighted folder stays visible while you turn to an action.
+Release Operator on the same action and bookmark or the push cancels.
+The only bottom actions here are OPEN and DELETE BOOKMARK. Both do nothing
+on an empty list. MAC closes the browser.
 
-Every bookmark deletion, including Shift shortcuts and REMOVE BOOKMARK in FILES,
-opens a confirmation independent of ASK BEFORE LOAD. It defaults to NO and shows
-the frozen path plus "Only the shortcut is removed." YES removes only that saved
-path; NO, Menu, Shift+push, input loss or changing view/deck cancels. Confirmation
-never deletes the directory or changes a playlist, and returns to the same
-browser view. Operator turns choose YES/NO; push or touch confirms the chosen
-answer, using the existing confirmation controls below. The saved target cannot
-change while confirming. The bookmarks list refreshes after successful deletion.
+**Remove a shortcut.** Choose DELETE BOOKMARK, hold Shift and tap a row or
+BOOKMARKS, or press Shift+Operator on a row. In FILES, Shift changes ADD BOOKMARK
+to REMOVE BOOKMARK for the current folder. Cutglass always asks first, even
+with ASK BEFORE LOAD off. Check the path. Turn Operator from NO to YES and
+push, or tap YES. Only the shortcut disappears. Files and playlists stay intact.
+NO, Menu, Shift+push, input loss or a view or deck change cancels. The path
+stays fixed during confirmation. The list refreshes after removal.
 
-Bookmarks are global to both decks, keep insertion order and autosave with the
-normal preferences; reopening retains them. Resetting sound/display settings
-keeps bookmarks, like playlists. Duplicate folder names show their paths for
-identification. Missing/disconnected drive paths remain saved: opening an
-unavailable path keeps the list open with a message, so it can be removed or
-retried after reconnecting. Every open rechecks the `/media` boundary; a changed
-symlink cannot bypass it. Browser target switching retains the bookmarks view,
-cursor and pending file selection. Opening a favourite preserves the pending
-file selection. Header buttons highlight while held; switching list mode or
-removing a bookmark cancels other pending browser gestures. Shift action and
-row ownership are captured at press time, including if Shift is released first.
-These controls only act while the browser is active; performance panel mappings
-and the load-confirmation modal retain their existing rules.
+**Missing drive.** An unavailable folder stays listed. Reconnect and retry or
+remove the shortcut. Each open checks that the folder is still inside
+`/media`, even if a link changed. Switching the target deck keeps the list,
+cursor and pending selection. Switching lists or removing a shortcut cancels
+other pending gestures. Cutglass remembers the row and Shift state from
+press time, even if you release Shift first.
 
 The stripe on the left marks the row under Operator control. Read the hint
 below the list before pushing. Hold Shift to see what the next Shift+push
