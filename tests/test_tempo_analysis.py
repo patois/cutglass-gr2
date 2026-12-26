@@ -46,7 +46,8 @@ class Tests(unittest.TestCase):
         compare.argtypes=[C.POINTER(C.c_double),C.c_int,C.c_int]
         compare.restype=C.c_int
         rng=random.Random(67)
-        for n in (400,401,402,403,454,455,456,457,605,606,607,608,609,799,800,1599,1600):
+        # All eight possible scalar tails, plus both lag cutoffs.
+        for n in (*range(400,409),454,455,456,457,605,606,607,608,609,799,800,1599,1600):
             samples=[rng.uniform(-1,1) for _ in range(n)]
             for signal in (samples,[1.]+[x*1e-10 for x in samples[1:]],[0.]*n):
                 data=(C.c_double*n)(*signal)

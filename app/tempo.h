@@ -1,11 +1,14 @@
 /* SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0 */
 #ifndef CUTGLASS_TEMPO_H
 #define CUTGLASS_TEMPO_H
+#if defined(__aarch64__)
+#include <arm_neon.h>
+#endif
 #define TEMPO_HISTORY 1600
 /* Bounded worker-only analysis. Python reference: tempo.py.
  * Harmonic autocorrelation proposes periods; a phase-aligned onset grid checks
  * support across the window, and regression refines spacing over many beats.
- * GCC 12 ARM64 can ICE while vectorizing reductions: keep analysis scalar. */
+ * GCC 12 ARM64 can ICE while vectorizing reductions: use explicit lanes only. */
 static double tempo_sample(const double *data,int count,double position){
  int i=(int)position;double f=position-i;
  return data[i]*(1-f)+data[i+1<count?i+1:i]*f;
@@ -37,7 +40,7 @@ static double tempo_pulse(const double *onset,int count,double period,double *st
 enum { TEMPO_MIN_TICKS=400 };
 typedef struct {double bpm,strength,sequence;} TempoCandidate;
 typedef struct {TempoCandidate candidates[TEMPO_CANDIDATES];int count;double ambiguity;int direct_pulse;double bass_support;} TempoResult;
-/* Four adjacent delays use the same leading samples. Keep each dot
+/* Adjacent delays use the same leading samples. Keep each dot
  * product and each trailing energy in chronological order. Subtracting
  * two cumulative energies would lose precision on quiet endings. */
 #if defined(__GNUC__) && !defined(__clang__)
@@ -45,19 +48,42 @@ __attribute__((optimize("no-tree-vectorize")))
 #endif
 static void tempo_correlations(const double *signal,const double *energy,int count,int limit,double *corr){
  int lag=24;
- for(;lag+3<=limit && lag+3<count;lag+=4){
-  int common=count-lag-3;
-  double a[4]={0},cross[4]={0};
+#if defined(__aarch64__)
+ enum {lanes=8};
+#else
+ enum {lanes=4};
+#endif
+ for(;lag+lanes-1<=limit && lag+lanes-1<count;lag+=lanes){
+  int common=count-lag-(lanes-1);
+  double a[lanes]={0},cross[lanes]={0};
+#if defined(__aarch64__)
+  /* Each lane keeps one lag. No pairwise reductions or reassociation. */
+  float64x2_t squares[4]={0},dots[4]={0};
   for(int j=0;j<common;j++){
+   float64x2_t y=vdupq_n_f64(signal[j]);
 #if defined(__GNUC__) && !defined(__clang__)
 #pragma GCC unroll 4
 #endif
    for(int k=0;k<4;k++){
+    float64x2_t x=vld1q_f64(signal+j+lag+2*k);
+    squares[k]+=x*x;dots[k]+=x*y;
+   }
+  }
+  for(int k=0;k<4;k++){
+   vst1q_f64(a+2*k,squares[k]);vst1q_f64(cross+2*k,dots[k]);
+  }
+#else
+  for(int j=0;j<common;j++){
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC unroll 4
+#endif
+   for(int k=0;k<lanes;k++){
     double x=signal[j+lag+k];
     a[k]+=x*x;cross[k]+=x*signal[j];
    }
   }
-  for(int k=0;k<4;k++){
+#endif
+  for(int k=0;k<lanes;k++){
    int length=count-lag-k;
    for(int j=common;j<length;j++){
     double x=signal[j+lag+k];

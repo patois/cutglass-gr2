@@ -17,6 +17,9 @@ If one deck changes tracks, the original scan stays with the other deck
 even if it is still waiting for playback to settle. The free worker can
 take the new track. Only completed results enter the persistent cache.
 Provisional and final estimates can appear while a cache write is pending.
+If analysis fails, both displays drop the provisional value. RETRYING
+indicates that another attempt is scheduled. A completed scan with no
+credible pulse shows NO ESTIMATE.
 
 LIVE sampling keeps its half-second interval. A deck using the other deck
 as its source reuses that poll's estimate, including the source deck's
@@ -27,8 +30,16 @@ speed adjustment. Additional FILE notifications never count as LIVE votes.
 At the fixed 48 kHz source clock, stereo one-pole crossovers at 180 and
 1800 Hz form independently normalized bass/mid/treble transient envelopes at
 100 Hz. Separate channel states/energies prevent anti-phase cancellation.
-The audio workers retain their existing inexpensive energy features. They do
-not perform spectral analysis, period search or decoding.
+The performance app computes these features in the source worker. Separate
+input and output energy histories remain available through the compatibility
+session. The audio workers perform no spectral analysis, period search or
+decoding.
+
+On ARM64 the period search compares eight adjacent lags at once using
+four pairs of double-precision lanes. Each lane accumulates a single
+lag in chronological order. Short tails and leftover lags finish in
+scalar code. This keeps the original summation order for every lag,
+including the low-energy samples at the end of a window.
 
 The version 2 background analyzer uses an original 2048-point radix-two FFT
 with a Hann window every 480 source frames. Stereo power is combined before

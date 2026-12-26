@@ -30,6 +30,12 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Compare eight BPM lags per pass on ARM64
+
+2026-12-26, ARM64 macOS host. 1,201 host tests and 464 focused Debian 12 ARM64 tests passed. Compared both correlation limits at 22 lengths with random, faint-tailed and silent signals against individual scalar sums. All 168 synthetic 4–15 second windows were within 2.5% and all 144 shorter one-shot clips withheld a reading.
+
+Against a59b17e, 54 Debian ARM64 windows produced identical native summaries, candidate counts and rows. Three tempos, six signal types, 4/8/16 s. Median thread CPU per result for the five non-silent types in alternating ABBA order, five calls per block, fell from 0.740/1.324/2.411 ms to 0.480/0.858/1.523 ms. Median 16 s ingestion remained about 32 ms. No end-to-end timing, musical accuracy or hardware claim.
+
 ## Show failed BPM scans as RETRYING
 
 2026-12-26, ARM64 macOS host. 1,201 tests passed. 138 focused tests passed on host and Debian 12 ARM64. Simulated failures retire a provisional tempo on the affected deck and its LIVE follower. The sampler publishes RETRYING without scheduling extra attempts. Verified existing bounded retry times, recovery, cancellation, guide detail, popup and badge width, and status text inside each monitor layout. No physical file failure induced.

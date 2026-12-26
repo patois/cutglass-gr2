@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Compare eight BPM lags per pass on ARM64 — 2026-12-26
+
+**Implemented and validated in software.** Pair adjacent lag calculations while retaining scalar accumulation order for each. [Timing and comparison](VALIDATION.md#compare-eight-bpm-lags-per-pass-on-arm64). Detector inputs, thresholds and persisted results unchanged. Measure complete analysis on the physical instrument with the next batch. Installed 611a6f4 predates this change.
+
 ## Show failed BPM scans as RETRYING — 2026-12-26
 
 **Implemented and validated in software.** Distinguish an initial queue from a failed scan on the card, waveform, Tap Tempo panel and Guide. Updated [controls](CONTROLS.md#tap-tempo-and-readable-bpm-field), README and [manual](docs/manual/MANUAL.md#match-tempo-and-correct-the-bpm-reading). [Validation](VALIDATION.md#show-failed-bpm-scans-as-retrying). No controls or retry timing changed. Physical status appearance and manual walkthrough remain open. Installed 611a6f4 predates this change.
