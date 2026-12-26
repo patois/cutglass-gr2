@@ -30,6 +30,10 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Reuse adjacent PCM16 WAV overlap
+
+2026-12-26, ARM64 macOS host. 1,172 host tests passed. Debian 12 ARM64 passed the native file pipeline, decoder, routing, cache, seek, queue, prefetch and replacement checks plus 181 focused tests. For each WAV rate the pinned pipeline matched every stereo and groove byte across two forward steps, two reverse steps and a nonadjacent seek. In 24 timed adjacent reads per variant with synthetic audio, median read time with and without reuse was 12.090 vs 13.499 ms at 44.1 kHz and 0.336 vs 0.399 ms at 48 kHz. These measure builder reads only.
+
 ## Keep both deck faces in sync with the frame header
 
 2026-12-26, ARM64 macOS host. 1,172 host tests passed. Before the fix a controlled mid-frame edit paired an EMBER header with PAPER decks and changed pitch, calibration, peer pan and monitor gain during paint. The regression now checks both focus directions, next-frame adoption, audio identity and prompt snapshot disposal. Debian 12 ARM64 passed 211 tests per software SDL and offscreen GLES backend including fader pixels, dialogs, readouts, control guide and multi-contact tracking, plus 60 monitor pixel cases. Fixture manual screens unchanged.

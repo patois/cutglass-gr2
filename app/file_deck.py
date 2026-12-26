@@ -294,7 +294,10 @@ class RefillBuffers:
             return self.program
         track=playlist.tracks[index]
         offset=first-start
-        if not track.flac or frames!=RATE+CHUNK+CAPTURE_LAG:
+        # Only reuse across seeks with a stable PCM phase. Compressed
+        # streams with priming and other WAV rates keep full-window reads.
+        stable=track.flac or (track.pcm16_wave and track.source_rate in (44100,RATE))
+        if not stable or frames!=RATE+CHUNK+CAPTURE_LAG:
             target=self.program if frames==self.frames else self.program[:2*frames]
             decoder.read(track,offset,frames,into=target)
             return self.program

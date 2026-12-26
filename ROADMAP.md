@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Reuse adjacent PCM16 WAV overlap — 2026-12-26
+
+**Implemented and validated in software.** At 44.1 and 48 kHz consecutive four-second refills reuse the shared second of raw samples plus lookahead, in either direction. Filter history still runs in full. [Comparison](VALIDATION.md#reuse-adjacent-pcm16-wav-overlap). Physical 22cf511 predates this change. Test playback in the next grouped run.
+
 ## Keep both deck faces in sync with the frame header — 2026-12-26
 
 **Implemented and validated in software.** The performance frame snapshots the two deck cameras, themes, control values and contact maps under the existing input lock. Monitors, encoder bank and lower readouts use those values. SDL drawing and native waveform reads remain outside the lock. [Regression and timing](VALIDATION.md#keep-both-deck-faces-in-sync-with-the-frame-header). There is a small increase in lock time. Compare physical frame tails, camera edits and input responsiveness in a later grouped update after 22cf511.

@@ -143,6 +143,24 @@ def check_launch(source):
     assert len(os.listdir('/proc/self/fd'))==before
     print('PASS: native launch, descriptor isolation, timeout, cancellation during launch and cleanup')
 
+def check_overlap(worker,reader,timeline):
+    sizes=[]
+    original=reader.read
+    def counted(track,start,count,**kw):
+        sizes.append(count)
+        return original(track,start,count,**kw)
+    scratch=RefillBuffers()
+    for seconds in (1,5,9,5,1,7):
+        start=timeline.origin+seconds*RATE+227
+        expected=worker._window(timeline,reader,start,CHUNK)
+        reader.read=counted
+        try:actual=worker._window(timeline,reader,start,CHUNK,scratch)
+        finally:reader.read=original
+        assert tuple(map(bytes,actual))==tuple(map(bytes,expected)),seconds
+    full=RATE+CHUNK+CAPTURE_LAG
+    assert sizes==[full,CHUNK,CHUNK,CHUNK,CHUNK,full],sizes
+    print('PASS: consecutive WAV windows in both directions, seek fallback and exact groove bytes',timeline.tracks[0].source_rate)
+
 def check_pcm(source,path,decoder_dir):
     base=Decoder(decoder_dir,sample_validator=source.samples_finite,pipe_reader=source.read_stereo)
     reader=Decoder(decoder_dir,sample_validator=source.samples_finite,pipe_reader=source.read_stereo,pcm_reader=source.read_pcm16)
@@ -234,6 +252,14 @@ def main(library,decoder_dir):
             flac=long_path.with_suffix('.flac')
             run([str(reader.ffmpeg),'-v','error','-i',str(long_path),str(flac)])
             reader.pipe_reader=source.read_stereo
+            check_overlap(deck,reader,timeline)
+            export=Path(td)/'fixed.wav'
+            tone(export,RATE,RATE*15)
+            reader.pcm_reader=source.read_pcm16
+            fixed=reader.probe(export)
+            assert fixed.export_layout
+            check_overlap(deck,reader,FileTimeline((fixed,)))
+            reader.pcm_reader=None
             lossless=FileTimeline((reader.probe(flac),),repeat='ALL')
             for seconds in (2,6,10,6,2,9):
                 start=lossless.origin+seconds*RATE
