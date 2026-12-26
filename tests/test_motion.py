@@ -58,12 +58,45 @@ class Tests(unittest.TestCase):
 
     def test_uncertain_or_too_short_steps_cannot_force_a_release(self):
         for sign in (-1,1):
-            for half,dt in ((.006,.008),(0,.0008)):
+            for half,dt in ((.022,.008),(0,.0008)):
                 m=Motion(0,0,half)
                 for i,rate in enumerate((6,6,6,6,.5,.5,.5),1):
                     dx=sign*rate*dt*NOMINAL_OMEGA
                     m.move(m.angle+dx,i*dt,dx,half)
                 self.assertEqual(m.release(i*dt),0)
+
+    def test_endpoint_cells_resolve_glides_and_brakes(self):
+        for sign in (-1,1):
+            for half,fast,tail,low,high in ((.006,6,(.5,.5,.5),.35,.5),
+                                            (.01,3,(3,2,1),.5,1.6)):
+                m=Motion(0,10,half)
+                for i,rate in enumerate((fast,)*4+tail,1):
+                    dx=sign*rate*.008*NOMINAL_OMEGA
+                    m.move(m.angle+dx,10+i*.008,dx,half)
+                speed=sign*m.release(10+i*.008)
+                self.assertGreater(speed,low)
+                self.assertLess(speed,high)
+
+    def test_rounded_pixel_lifts_across_the_record(self):
+        from geometry import Geometry
+        g=Geometry(overview_zoom=.17,zoom_compensation=False)
+        for fast,tail,target,limit in ((6,(0,0,0),0,0),(6,(1,.5,.1),0,0),
+                                        (6,(.5,)*3,.5,.36),(6,(1,)*3,1,.21),
+                                        (3,(2.5,1.5,.5),0,1.0),(3,(3,2,1),.5,1.0)):
+            errors=[]
+            for k in range(120):
+                angle=math.tau*k/120
+                for j,rate in enumerate((0,)+(fast,)*4+tail):
+                    angle+=rate*.008*NOMINAL_OMEGA
+                    x,y=g.overview_project(75*math.cos(angle),75*math.sin(angle))
+                    contact,noise=g.quantized_sample(round(x),round(y),0,(1,1))
+                    half=noise[1]*NOMINAL_OMEGA/48000
+                    if j==0:m=Motion(contact[0],0,half)
+                    else:m.move(contact[0],j*.008,half_width=half)
+                speed=m.release(.056,guard_lift=True)
+                self.assertGreaterEqual(speed,0)
+                errors.append(abs(speed-target))
+            self.assertLessEqual(sum(errors)/len(errors),limit,tail)
 
     def test_two_confirmed_speed_drops_continue_braking_until_lift(self):
         for sign in (-1,1):
@@ -107,7 +140,7 @@ class Tests(unittest.TestCase):
 
     def test_single_drop_or_uncertain_deceleration_does_not_force_braking(self):
         for sign in (-1,1):
-            for half,tail in ((.01,(3,2,1)),(0,(3,3,1)),(0,(2,1,1.5))):
+            for half,tail in ((.014,(3,2,1)),(0,(3,3,1)),(0,(2,1,1.5))):
                 m=Motion(0,10,half)
                 for i,rate in enumerate((3,3,3,3,*tail),1):
                     dx=sign*rate*.008*NOMINAL_OMEGA

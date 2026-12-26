@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Scratch releases with rounded touch coordinates — 2026-12-26
+
+**Implemented and validated in software.** Check cumulative travel after a sharp slowdown and resolve braking over three intervals when individual speed drops are ambiguous. Explicit stops and delayed-lift guards remain. The small-record replay still undershoots half-speed and overestimates some brakes. [Comparisons](VALIDATION.md#scratch-releases-with-rounded-touch-coordinates). Repeat the signed protocol cases in a grouped physical build. Hand feel and listening remain open. Installed version remains ec1a129 with diagnostics off.
+
 ## Physical release and installation checks on ec1a129 — 2026-12-26
 
 **Installed and partially validated on the physical GR-2.** Both motors averaged 59.943 FPS for 240 seconds. One interval above 20 ms, peak 21.10 ms. No output xruns, recoveries or clips. Precise scripted strokes met release targets but adding one-pixel bounds defeated the correction. Improve handling of uncertainty next. All 400 eligible assets shared. Restored playback and confirmed diagnostics off. [Results](VALIDATION.md#physical-release-and-installation-checks-on-ec1a129). Physical feel, listening and bookmark button acceptance remain open.

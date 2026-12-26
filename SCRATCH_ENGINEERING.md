@@ -6,6 +6,11 @@ If the last three intervals slow down in the same direction, check that
 both speed drops exceed the combined uncertainty of the two measurements.
 That uncertainty includes both endpoint cells and rounding of the clocks.
 Use the gentler of the two supported decelerations to limit release speed.
+For rounded coordinates also compare the first and last interval directly.
+Their speed difference can clear the two intervals’ error bounds even when
+each adjacent drop is ambiguous. Reduce this longer estimate by any easing
+in the two observed slopes and cap it at the gentler measured slope.
+Use the stronger supported limit.
 Stop the prediction at zero. Only measured travel can reverse the stroke.
 
 Two limits protect a hand easing into a glide. The correction cannot exceed
@@ -37,7 +42,19 @@ allowance from the slowest speed. Reduce it further for coordinate uncertainty.
 Each interval has a possible speed error equal to the sum of its endpoint
 half widths divided by its duration. Subtract the largest error once from
 the speed and twice from the speed range used for extrapolation. This lets
-equal pixel steps conceal real braking. Apply only a positive lower limit
+equal pixel steps conceal real braking.
+
+After a sharp drop, check the net travel across three intervals. The
+intermediate coordinate errors cancel. Subtract the endpoint half widths
+once and divide by elapsed time for a conservative glide speed. Use this
+only when the prior speed clears the peak, its uncertainty and the speed
+range, and both interior points agree with a straight line within their
+projected errors. The last step must clear its endpoint uncertainty, or
+the stroke must span twice the combined endpoint uncertainty, with every
+interval at least as fast as the glide estimate and the final one at
+least as fast as the first.
+
+Apply only a positive lower limit
 to strokes long enough to fit. The existing delayed-lift fade, stop guards
 and held trajectory stay in place. Check irregular touch reports and actual
 spin feel on the instrument.

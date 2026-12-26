@@ -30,6 +30,12 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Scratch releases with rounded touch coordinates
+
+2026-12-26, ARM64 macOS host. 1,198 tests passed. Compared with ec1a129 using rounded projected 75 mm arcs at 17% zoom, 120 starting angles, 8 ms reports. Mean absolute release error in nominal speeds fell from 0.674 to 0.186 for 6× to 1× and 0.500 to 0.324 for 6× to 0.5×. The 2.5/1.5/0.5 brake to rest improved from 1.314 to 0.922. Explicit stops and 1/0.5/0.1 tails after a hard slowdown stayed at zero. Revised two uncertainty fixtures to distinguish unresolved total movement from resolved multi-step evidence. Retained the original widths as positive cases.
+
+Against the same revision, 21,600 fixed and 48,000 uneven synthetic sinusoidal lifts showed no new wrong direction above 0.00001×. The fixed rounded subset dropped from 842 to 784 wrong signs in 10,800. Unrounded results unchanged within 1e-8. Across 6,144 step-downs no error increased. Of 10,800 exponential eases 56 got worse, at most 0.145× extra error. Mean square error declined overall. Debian 12 ARM64 tuned build passed monitor checks, eight native-backed audio studies and 82 motion tests. No new physical or listening result.
+
 ## Physical release and installation checks on ec1a129
 
 2026-12-26, ARM64 macOS host. Pinned Debian 12 ARM64 passed 1,196 tests and native validation, including 156 release cases. Verified committed source and reproducible package. On the instrument, 44fac91a04e2e1e70c35ad775b93f50841ed7960905ba601fed74a71a322f2fa verified 513 payload hashes, 16 protected files and unchanged launcher metadata. Confirmed 400 shared read-only assets totaling 77,260,341 bytes with 6e646a2. Additional allocated file blocks totaled 26,787,840 bytes.
