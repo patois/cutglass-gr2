@@ -10,12 +10,15 @@ describe the signal and motion models. Historical detail also remains in Git.
 
 ## 0.3.0 Beta 2 — 2026-12-26
 
-**Installed and launch-verified on the physical GR-2. Draft prepared,
-publication and owner acceptance pending.** Main fast-forwarded through
+**[Published as a pre-release](https://github.com/patois/cutglass-gr2/releases/tag/v0.3.0-beta.2)
+and launch-verified on the physical GR-2. Owner acceptance remains open.**
+Both asset hashes matched the audited files. An unauthenticated GitHub API
+request confirmed the public pre-release and both attachments.
+Main fast-forwarded through
 b8717c8. Tag v0.3.0-beta.2 points to 17fdc99, installed as aac8b2d2.
 This supersedes earlier installation statements below. The source archive
 and checksum were uploaded manually after Ubuntu CI stopped on a compiler
-warning. Resolve the host warning and repeat CI before publication.
+warning. Resolve the host warning and repeat CI before the next release.
 Keep the tag fixed and use a new version for source changes.
 [Validation](VALIDATION.md#beta-2-deployment-and-draft),
 [release notes](RELEASE_NOTES.md) and [controls](CONTROLS.md).
