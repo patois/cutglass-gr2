@@ -8,29 +8,33 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Physical playback and lift checks on 93c7926 — 2026-12-26
+
+**Installed and partially validated on the physical GR-2.** With both motors running, one of 14,404 frames exceeded 20 ms. Four dual scratch runs had one over 20 ms in 5,766. No output xruns, recoveries or clips. Playback restored and diagnostics off. [Results](VALIDATION.md#physical-playback-and-lift-checks-on-93c7926). Investigate nine early frames over 20 ms and excess fitted release speed after an abrupt acceleration to a plateau. Listening, hands-on feel, USB receiver and uncached BPM latency remain open.
+
 ## Stop superseded playlist checks between files — 2026-12-26
 
-**Implemented and validated in software.** File workers now check cancellation and request ownership after each retained file lookup and between short loop decodes. They recheck source identities before saving a newly decoded loop. A filesystem call already in progress can still delay cancellation. [Tests](VALIDATION.md#stop-superseded-playlist-checks-between-files). Pending grouped hardware playback after 22cf511.
+**Implemented and validated in software.** File workers now check cancellation and request ownership after each retained file lookup and between short loop decodes. They recheck source identities before saving a newly decoded loop. A filesystem call already in progress can still delay cancellation. [Tests](VALIDATION.md#stop-superseded-playlist-checks-between-files). Installed in 93c7926. Cancellation was tested in software.
 
 ## Reuse adjacent PCM16 WAV overlap — 2026-12-26
 
-**Implemented and validated in software.** At 44.1 and 48 kHz consecutive four-second refills reuse the shared second of raw samples plus lookahead, in either direction. Filter history still runs in full. [Comparison](VALIDATION.md#reuse-adjacent-pcm16-wav-overlap). Physical 22cf511 predates this change. Test playback in the next grouped run.
+**Implemented and validated in software.** At 44.1 and 48 kHz consecutive four-second refills reuse the shared second of raw samples plus lookahead, in either direction. Filter history still runs in full. [Comparison](VALIDATION.md#reuse-adjacent-pcm16-wav-overlap). Installed in 93c7926. Format-specific speedups remain software measurements.
 
 ## Keep both deck faces in sync with the frame header — 2026-12-26
 
-**Implemented and validated in software.** The performance frame snapshots the two deck cameras, themes, control values and contact maps under the existing input lock. Monitors, encoder bank and lower readouts use those values. SDL drawing and native waveform reads remain outside the lock. [Regression and timing](VALIDATION.md#keep-both-deck-faces-in-sync-with-the-frame-header). There is a small increase in lock time. Compare physical frame tails, camera edits and input responsiveness in a later grouped update after 22cf511.
+**Implemented and validated in software.** The performance frame snapshots the two deck cameras, themes, control values and contact maps under the existing input lock. Monitors, encoder bank and lower readouts use those values. SDL drawing and native waveform reads remain outside the lock. [Regression and timing](VALIDATION.md#keep-both-deck-faces-in-sync-with-the-frame-header). There is a small increase in lock time. Physical frame timing and scripted focus changes checked in 93c7926. Hands-on camera edits remain open.
 
 ## Reduce beat processing during capture and output — 2026-12-26
 
-**Implemented and validated in software.** Three explicit band energy sums preserve stereo accumulation order and double precision. This reduces measured ARM64 work during accepted audio commits and most spectral input cases. [Benchmarks and checks](VALIDATION.md#reduce-beat-processing-during-capture-and-output). The isolated saving is small relative to full rendering. Hardware 22cf511 remains unchanged. Check playback in the next grouped run.
+**Implemented and validated in software.** Three explicit band energy sums preserve stereo accumulation order and double precision. This reduces measured ARM64 work during accepted audio commits and most spectral input cases. [Benchmarks and checks](VALIDATION.md#reduce-beat-processing-during-capture-and-output). The isolated saving is small relative to full rendering. Grouped playback checked on 93c7926.
 
 ## Reject paired lift jumps after a slow start — 2026-12-26
 
-**Implemented and validated in software.** With zoom compensation off, a lone unsupported jump after a short slow start cannot justify a second fast lift. Three coherent fast steps remain eligible. The release guard keeps held travel unchanged. [Evidence](VALIDATION.md#reject-paired-lift-jumps-after-a-slow-start). Abrupt two-step flicks can still resemble noise. Physical 22cf511 predates the change. Verify signed releases in a later grouped update. Hands-on feel remains open.
+**Implemented and validated in software.** With zoom compensation off, a lone unsupported jump after a short slow start cannot justify a second fast lift. Three coherent fast steps remain eligible. The release guard keeps held travel unchanged. [Evidence](VALIDATION.md#reject-paired-lift-jumps-after-a-slow-start). Abrupt two-step flicks can still resemble noise. Signed scripted releases checked on 93c7926. Investigate excess fitted speed after a jump to steady motion. Hands-on feel remains open.
 
 ## Physical playback and scrolling on 22cf511 — 2026-12-26
 
-**Installed and partially validated on the physical GR-2.** Both motors averaged 59.943 FPS over 240.23 s with three intervals above 20 ms. Four dual scratch runs had one over 20 ms in 5,763. Scripted Files scrolling moved a row in each direction without selecting. No output xruns, recoveries or clips. Playback restored and diagnostics off. [Results](VALIDATION.md#physical-playback-and-scrolling-on-22cf511). The worst early frame reached 31.70 ms. Repeat startup observations before attributing changes. Physical listening, touch feel, USB receiver and uncached BPM latency remain open.
+**Historical physical test, superseded by 93c7926.** Both motors averaged 59.943 FPS over 240.23 s with three intervals above 20 ms. Four dual scratch runs had one over 20 ms in 5,763. Scripted Files scrolling moved a row in each direction without selecting. No output xruns, recoveries or clips. Playback restored and diagnostics off. [Results](VALIDATION.md#physical-playback-and-scrolling-on-22cf511). The worst early frame reached 31.70 ms. Repeat startup observations before attributing changes. Physical listening, touch feel, USB receiver and uncached BPM latency remain open.
 
 ## Recover from a main output that accepts no frames — 2026-12-26
 
