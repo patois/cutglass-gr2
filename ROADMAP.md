@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Preserve a slower steady stroke after braking — 2026-12-26
+
+**Implemented and validated in software.** Limit undershoot on lift after the record slows to a new steady speed. Include endpoint uncertainty and retain stop and freshness guards. [Synthetic comparisons](VALIDATION.md#preserve-a-slower-steady-stroke-after-braking). Check signed slowdowns in the next physical batch. Actual scratch feel and listening remain open.
+
 ## Hold the highlighted bookmark through Operator release — 2026-12-26
 
 **Implemented and validated in software.** Prevent an Operator push from opening a different folder or requesting removal of a different shortcut after navigating back to the same action. Corrected browser help and grouped bookmark instructions in the [control reference](CONTROLS.md) and illustrated manual. [Checks](VALIDATION.md#hold-the-highlighted-bookmark-through-operator-release). Physical control acceptance remains open.

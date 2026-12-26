@@ -24,7 +24,7 @@ class Audio:
         self.commands.append(f'{self.arrival} D {delta:.17g} {seconds:.17g} {velocity:.17g} {sigma:.17g} {half:.17g} {max(0,self.arrival/RATE-(source_time-10)) if source_time is not None else 0:.17g}')
     def status(self):return SimpleNamespace(playing=True,recording=True,cue_valid=True)
 
-def gesture(executable,sign=1,speed=1,period=.01,reverse_reports=1,quantized=False,final_on_up=False,orientation='VERTICAL',size=12,hold=0,restart=None,delayed=False):
+def gesture(executable,sign=1,speed=1,period=.01,reverse_reports=1,quantized=False,final_on_up=False,orientation='VERTICAL',size=12,hold=0,restart=None,delayed=False,settle=None):
     g=Geometry(size=size,focus='INNER',orientation=orientation);audio=Audio();c=Controls(audio,lambda _:None,g);c.view=0;c.apply_record_model()
     # Position the sole Overview camera at life size on the same world region
     # as the independent calibrated projection, retaining comparable fixtures.
@@ -48,6 +48,7 @@ def gesture(executable,sign=1,speed=1,period=.01,reverse_reports=1,quantized=Fal
         else:stamp+=period
         contact('move')
     next_speed=-sign*speed if restart is None else sign*restart
+    if settle is not None:next_speed=sign*settle
     for i in range(reverse_reports):
         elapsed=.024 if delayed and i==1 else period
         angle+=next_speed*elapsed*math.tau/1.8;stamp+=elapsed
@@ -137,6 +138,12 @@ if __name__=='__main__':
             for restart in (.5,1.,-1.):
                 report=gesture(sys.argv[1],sign=sign,speed=1.,period=.008,reverse_reports=2,
                                final_on_up=final_on_up,restart=restart,delayed=True)
+                worst=max(worst,report['pcm_rms']);total+=1
+    for sign in (-1,1):
+        for final_on_up in (False,True):
+            for settle in (.5,1,1.5):
+                report=gesture(sys.argv[1],sign=sign,speed=6,period=.008,reverse_reports=3,
+                               final_on_up=final_on_up,settle=settle)
                 worst=max(worst,report['pcm_rms']);total+=1
     for sign in (-1,1):
         for wobble in (0,-.0005,.0005):

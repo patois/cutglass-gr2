@@ -256,21 +256,32 @@ class Motion:
         velocity=max(-12,min(12,velocity));acceleration=max(-150,min(150,acceleration))
         horizon=max(0,min(.01,now-points[-1][0]))
         predicted=velocity+acceleration*horizon
-        # Acceleration may slow the last confirmed stroke to rest, but must
-        # not invent an unobserved reversal between the final report and lift.
-        if predicted*direction<0:return 0
         if len(recent)>=5:
-            # Earlier acceleration can still bend the full fit upward after
-            # three steady intervals. Bound only the excess. For constant
-            # acceleration each secant gives the speed at its midpoint, so
-            # allow the observed spread to continue from there to lift.
+            # Earlier acceleration or braking can bend the full fit even
+            # after three steady intervals. At constant acceleration each
+            # secant measures its midpoint speed. Allow the observed spread
+            # to continue from the last midpoint until lift.
             (ta,a),(tb,b),(tc,c),(td,d)=recent[-4:]
             first=direction*(b-a)/(tb-ta)
             middle=direction*(c-b)/(tc-tb)
             last=direction*(d-c)/(td-tc)
             peak=max(first,middle,last)
-            spread=peak-min(first,middle,last)
-            limit=peak+spread*((td-tc)+2*horizon)/((td-tb)+(tc-ta))
+            slow=min(first,middle,last)
+            lead=(td-tc)+2*horizon
+            span=(td-tb)+(tc-ta)
+            allowance=(peak-slow)*lead/span
+            limit=peak+allowance
             if 0<limit<predicted*direction*NOMINAL_OMEGA:
                 predicted=direction*limit/NOMINAL_OMEGA
+            elif (slow>allowance and predicted*direction*NOMINAL_OMEGA<slow-allowance
+                  and td-recent[0][0]>=.006-2*math.ulp(td)):
+                # Equal cell steps can hide genuine braking. Allow for
+                # endpoint uncertainty in both speed and extrapolation.
+                u,v,w,x=bounds[-4:]
+                error=max((u+v)/(tb-ta),(v+w)/(tc-tb),(w+x)/(td-tc))
+                floor=slow-allowance-error*(1+2*lead/span)
+                if 0<floor and predicted*direction*NOMINAL_OMEGA<floor:
+                    predicted=direction*floor/NOMINAL_OMEGA
+        # Never invent a reversal between the last measured point and lift.
+        if predicted*direction<0:return 0
         return freshness*max(-12,min(12,predicted))

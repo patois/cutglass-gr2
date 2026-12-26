@@ -30,6 +30,12 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Preserve a slower steady stroke after braking
+
+2026-12-26, ARM64 macOS host. 1,193 tests passed. Debian 12 ARM64 passed the tuned controller, delivery, recovery of motion after stops, monitor, 60 pixel and 77 focused checks. All 148 controller release cases matched native momentum exactly with worst PCM RMS error 0.000008607. Four 6× steps followed by three 1× steps at 8 ms spacing previously released at zero after a 6 ms gap. Both signs now keep 1× without cell uncertainty.
+
+Against 748deea, 6,144 synthetic step-down trials across signs, 2/4/6/9× starting speeds, four slower targets, 3–5 final intervals, four cadences, four lift gaps and 0/0.003/0.006/0.012 rad cells. Absolute release error improved in 3,320 cases, none worsened at 1e-8 tolerance. RMS speed error with 0.006 rad cells fell from 0.66817 to 0.39535×. A first approach worsened 134 quantized sinusoidal releases. Accounting for uncertainty in speed and spread kept all 21,600 sinusoidal comparisons unchanged within 1e-8. These synthetic trajectories do not establish physical fidelity.
+
 ## Hold the highlighted bookmark through Operator release
 
 2026-12-26, ARM64 macOS host. 1,191 tests passed. Debian 12 ARM64 passed 176 focused tests. Reproduced the old target change with OPEN, DELETE BOOKMARK and Shift+BOOKMARKS. All three now cancel when the highlighted path differs at release. Covered shifted OPEN and preserved unchanged-target confirmation. Previously, removal still required explicit confirmation. Rebuilt the final PDF after shortening the bookmark text to remove an orphan page. Inspected pages 5 and 32. 41 pages, 35 illustrations, 60 outline entries and passing bounds checks. No physical panel test for this change.

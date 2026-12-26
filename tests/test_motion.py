@@ -37,6 +37,34 @@ class Tests(unittest.TestCase):
                         self.assertEqual(m.release(t+.05,guard_lift=guard),0)
                     self.assertEqual((m.travel,m.path_velocity,tuple(m.samples)),held)
 
+    def test_braking_into_a_slower_steady_stroke_keeps_momentum(self):
+        for sign in (-1,1):
+            for epoch in (0.,86400.,1.e8):
+                for intervals in ((.008,)*7,(.006,.010,.008,.009,.006,.010,.008)):
+                    for slow in (.25,1.,1.5):
+                        m=Motion(0,epoch);t=epoch
+                        for rate,dt in zip((6,6,6,6,slow,slow,slow),intervals):
+                            t+=dt
+                            dx=sign*rate*dt*NOMINAL_OMEGA
+                            m.move(m.angle+dx,t,dx)
+                        held=m.travel,m.path_velocity,tuple(m.samples)
+                        for guard in (True,False):
+                            for delay in (0.,.002,.006):
+                                self.assertAlmostEqual(m.release(t+delay,guard_lift=guard),slow*sign,delta=.00002)
+                            self.assertEqual(m.release(t+.05,guard_lift=guard),0)
+                        self.assertEqual((m.travel,m.path_velocity,tuple(m.samples)),held)
+                        m.move(m.angle,t+.008)
+                        self.assertEqual(m.release(t+.009),0)
+
+    def test_uncertain_or_too_short_steps_cannot_force_a_release(self):
+        for sign in (-1,1):
+            for half,dt in ((.006,.008),(0,.0008)):
+                m=Motion(0,0,half)
+                for i,rate in enumerate((6,6,6,6,.5,.5,.5),1):
+                    dx=sign*rate*dt*NOMINAL_OMEGA
+                    m.move(m.angle+dx,i*dt,dx,half)
+                self.assertEqual(m.release(i*dt),0)
+
     def test_uneven_acceleration_keeps_fitted_lift_prediction(self):
         for sign in (-1,1):
             for accel in (5,30,120):

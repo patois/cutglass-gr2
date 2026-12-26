@@ -12,9 +12,18 @@ stroke direction. For constant acceleration each interval measures the
 speed at its midpoint. Divide the speed range by the time between the
 first and last midpoints, then allow that much acceleration from the last
 midpoint to the lift prediction time. Add the allowance to the highest of
-the three speeds. Three equal speeds leave no allowance. This only reduces
-an excessive prediction and preserves the existing fade for delayed lifts.
-The held trajectory is unchanged. Check irregular touch reports and actual
+the three speeds to limit overshoot. Three equal speeds leave no allowance.
+
+An earlier slowdown can cause the opposite error. Four 6× steps followed
+by three steady 1× steps at 8 ms intervals produced a stop on lifting
+6 ms later in a software replay. For the lower limit, subtract the same
+allowance from the slowest speed. Reduce it further for coordinate uncertainty.
+Each interval has a possible speed error equal to the sum of its endpoint
+half widths divided by its duration. Subtract the largest error once from
+the speed and twice from the speed range used for extrapolation. This lets
+equal pixel steps conceal real braking. Apply only a positive lower limit
+to strokes long enough to fit. The existing delayed-lift fade, stop guards
+and held trajectory stay in place. Check irregular touch reports and actual
 spin feel on the instrument.
 
 ## Shared grip at lift — 2026-12-25
