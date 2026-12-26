@@ -8,17 +8,21 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Physical playback and source tempo on 611a6f4 — 2026-12-26
+
+**Installed and partially validated on the physical GR-2.** Both motors averaged 59.943 FPS with all 14,401 frames below 20 ms. One interval over 20 ms in 5,765 scripted scratch frames. No output xruns, recoveries or clips. The isolated audio comparison saved 6.4% CPU time. Scripted glides improved with coordinate bounds but rounding still produced asymmetric releases and excess braking momentum. [Results](VALIDATION.md#physical-playback-and-source-tempo-on-611a6f4). Playback restored, diagnostics off. Next investigate small-radius rounding. Real finger response and listening remain open.
+
 ## Remove duplicate beat tracking from audio delivery — 2026-12-26
 
-**Implemented and validated in software.** The app leaves source BPM analysis to the worker. Native compatibility sessions retain their separate input and vinyl feature streams. Capture changes, including two-deck restores, now establish an explicit boundary for LIVE BPM history. [Checks and timing](VALIDATION.md#remove-duplicate-beat-tracking-from-audio-delivery). Next compare the grouped build on the physical instrument, including frame tails, audio counters and rounded releases. ec1a129 remains installed.
+**Implemented and validated in software.** The app leaves source BPM analysis to the worker. Native compatibility sessions retain their separate input and vinyl feature streams. Capture changes, including two-deck restores, now establish an explicit boundary for LIVE BPM history. [Checks and timing](VALIDATION.md#remove-duplicate-beat-tracking-from-audio-delivery). Installed with 611a6f4. Physical synthetic timing improved. Real source changes still need listening and BPM confirmation.
 
 ## Scratch releases with rounded touch coordinates — 2026-12-26
 
-**Implemented and validated in software.** Check cumulative travel after a sharp slowdown and resolve braking over three intervals when individual speed drops are ambiguous. Explicit stops and delayed-lift guards remain. The small-record replay still undershoots half-speed and overestimates some brakes. [Comparisons](VALIDATION.md#scratch-releases-with-rounded-touch-coordinates). Repeat the signed protocol cases in a grouped physical build. Hand feel and listening remain open. Installed version remains ec1a129 with diagnostics off.
+**Implemented and validated in software.** Check cumulative travel after a sharp slowdown and resolve braking over three intervals when individual speed drops are ambiguous. Explicit stops and delayed-lift guards remain. The small-record replay still undershoots half-speed and overestimates some brakes. [Comparisons](VALIDATION.md#scratch-releases-with-rounded-touch-coordinates). Tested with scripted releases on 611a6f4. Directional variation on rounded paths, hand feel and listening remain open.
 
 ## Physical release and installation checks on ec1a129 — 2026-12-26
 
-**Installed and partially validated on the physical GR-2.** Both motors averaged 59.943 FPS for 240 seconds. One interval above 20 ms, peak 21.10 ms. No output xruns, recoveries or clips. Precise scripted strokes met release targets but adding one-pixel bounds defeated the correction. Improve handling of uncertainty next. All 400 eligible assets shared. Restored playback and confirmed diagnostics off. [Results](VALIDATION.md#physical-release-and-installation-checks-on-ec1a129). Physical feel, listening and bookmark button acceptance remain open.
+**Superseded by 611a6f4.** Both motors averaged 59.943 FPS for 240 seconds. One interval above 20 ms, peak 21.10 ms. No output xruns, recoveries or clips. Precise scripted strokes met release targets but adding one-pixel bounds defeated the correction. See the subsequent rounded-coordinate changes. All 400 eligible assets shared. Restored playback and confirmed diagnostics off. [Results](VALIDATION.md#physical-release-and-installation-checks-on-ec1a129). Physical feel, listening and bookmark button acceptance remain open.
 
 ## Reduce excess scratch momentum during sustained braking — 2026-12-26
 

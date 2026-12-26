@@ -30,6 +30,16 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Physical playback and source tempo on 611a6f4
+
+2026-12-26, ARM64 macOS host. Verified the committed source export and runtime for 611a6f4. Native Debian 12 ARM64 passed 1,198 tests and the build validation suite. Bundle 464eef36269b26f2cdecd6071657de2ef7919482f0d6cea51ee2d8c93f91b360 verified on the physical GR-2, 513 payload files, 16 protected files and launcher metadata unchanged across installation.
+
+Physical isolated benchmark with synthetic input and the same alternating synchronous CPU test described below. Median per-block thread CPU time fell from 364.75 to 341.25 microseconds. The isolated process had low priority and no device streams. Dual-motor playback reported 858.9 microseconds in its separate timing counter versus 855.3 in the prior trial. No measured improvement in that counter.
+
+Physical FULL, EMBER, vertical left monitors, both decks FILE. The first 3,780 frames stayed below 20 ms, followed by 5,460 frames with one at 20.08 ms. Both motors ran 240.24 seconds at 59.943 FPS, peak 19.94 ms. Six Files cycles had two of 719 intervals above 20 ms and none over 33. Four dual 100 Hz scripted scratch trials at 2/4/7 Hz had one interval above 20 ms in 5,765 frames, peak 20.31 ms. Zero output underruns, recoveries or clips.
+
+Protocol releases at 75 mm with 8 ms reports. Exact 1× and 0.5× glides and brakes to 0× and 0.5× met targets in both directions within 2e-8. Adding one-pixel bounds produced magnitudes 0.753, 0.253, 1.082 and 1.557 versus 0.331, 0, 1.321 and 1.888 on ec1a129. Rounding projected points as well gave forward/reverse magnitudes 0.873/0.349, 0.379/0, 1.198/1.400 and 1.801/1.245. These scripted packets bypass the touch sensor. Focus changes, modal guards, hold labels and BPM and browser checks completed. Restored playback and controls. Removed test staging, confirmed absent diagnostics request, unchanged reports, ignored screenshot signal and advancing playback. No listening or owner acceptance inferred.
+
 ## Remove duplicate beat tracking from audio delivery
 
 2026-12-26, ARM64 macOS host. All 1,198 tests passed. Debian 12 ARM64 passed 279 focused tests plus session I/O, core, recovery, USB cue, diagnostics, timing, session pipeline and legacy beat comparisons. Across 160 variable-sized blocks, the assisted source-only path matched serial compatibility output, stereo cue and both stems byte for byte with signed scratching, partial commits, changing routes and diagnostic toggles. Native LIVE analysis state matched on both decks after 450 input blocks. Verified capture, direct routing, accepted and rejected restores, unchanged input and discarding history.
