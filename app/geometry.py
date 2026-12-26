@@ -107,6 +107,12 @@ class Geometry:
     pan_y:float=0.0
     record_angle:bool=False
     zoom_compensation:bool=None
+    def __copy__(self):
+        # Frame snapshots hold validated camera fields. Preserve temporary
+        # projection attributes without rebuilding the camera during input.
+        result=object.__new__(type(self))
+        result.__dict__=self.__dict__.copy()
+        return result
     @classmethod
     def from_preferences(cls,value):
         saved=dict(value) if isinstance(value,dict) else {}

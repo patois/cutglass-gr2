@@ -199,7 +199,9 @@ def draw_scene(d,c,s,angle):
     if v['scope_opacity']>0:
         # Latch the layout flags for both painting and copying. Input can
         # change the live controller while SDL switches render targets.
-        readouts=copy(c);readouts.values=dict(c.values)
+        if hasattr(c,'deck_feedback') and hasattr(c,'deck_index'):readouts=c
+        else:
+            readouts=copy(c);readouts.values=dict(c.values)
         opacity=getattr(d,'readout_opacity',None)
         with (opacity(v['scope_opacity'],readouts) if opacity else d.opacity(v['scope_opacity'])):draw_readouts(d,readouts,s,t)
     header=getattr(d,'header_cache',None)

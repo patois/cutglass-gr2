@@ -318,6 +318,41 @@ class FrameLayoutTests(unittest.TestCase):
             self.assertEqual((first.pads,first.rim,first.points,second.pads),(0,False,(),32))
         presenter.draw(c,following,None,direct=True)
 
+    def test_pitch_camera_and_monitor_edits_wait_until_next_frame(self):
+        from controls import Controls
+        from deck_scene import geometries
+        from test_controls import Audio
+        import weakref
+        decks=tuple(Controls(Audio(),lambda _:None) for i in range(2))
+        for index,c in enumerate(decks):
+            c.deck_index=index;c.monitor_decks=decks;c.scene_view=2
+            c.theme='EMBER';c.values.update(pitch=.01,scope_gain=1.)
+            c.combined_pan_x=0.;c.geometry.width_mm=154.
+        presenter=MenuPresentation(SimpleNamespace(renderer_info={'flags':0}),MenuMotion())
+        for selected in (0,1):
+            c=decks[selected];peer=decks[1-selected]
+            def sample(frame):
+                a,b=frame.monitor_decks
+                projected=geometries((a,b),selected)
+                return (frame.theme,frame.values['pitch'],frame.geometry.width_mm,
+                        tuple((d.theme,d.values['pitch'],d.values['scope_gain'],g.overview_project(0,0))
+                              for d,g in zip((a,b),projected)))
+            before=sample(c);refs=[]
+            def paint(frame):
+                refs.extend(weakref.ref(obj) for obj in (frame,*frame.monitor_decks))
+                c.values['pitch']+=.01;c.geometry.width_mm+=1
+                peer.combined_pan_x+=12;peer.values['scope_gain']+=1
+                for d in decks:d.theme='PAPER' if d.theme=='EMBER' else 'EMBER'
+                self.assertEqual(sample(frame),before)
+                self.assertIs(frame.theme_decks,frame.monitor_decks)
+                self.assertIs(frame.monitor_decks[selected].audio,c.audio)
+                self.assertIs(frame.monitor_decks[1-selected].audio,peer.audio)
+            presenter.draw(c,paint,None,direct=True)
+            self.assertTrue(all(ref() is None for ref in refs))
+            after=sample(c)
+            self.assertNotEqual(before,after)
+            presenter.draw(c,lambda frame:self.assertEqual(sample(frame),after),None,direct=True)
+
     def test_input_after_selection_changes_only_the_next_frame(self):
         from cutglass import draw
         for available in (False,True):

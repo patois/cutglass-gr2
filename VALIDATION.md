@@ -30,6 +30,12 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Keep both deck faces in sync with the frame header
+
+2026-12-26, ARM64 macOS host. 1,172 host tests passed. Before the fix a controlled mid-frame edit paired an EMBER header with PAPER decks and changed pitch, calibration, peer pan and monitor gain during paint. The regression now checks both focus directions, next-frame adoption, audio identity and prompt snapshot disposal. Debian 12 ARM64 passed 211 tests per software SDL and offscreen GLES backend including fader pixels, dialogs, readouts, control guide and multi-contact tracking, plus 60 monitor pixel cases. Fixture manual screens unchanged.
+
+Two 25,000-frame runs per version with no SDL drawing. ARM64 builder median lock section grew from 1.04 to 3.42–3.46 µs, p99 from 1.17 to 3.58–3.63 µs. Total CPU per selection including the readout copy where needed rose from 2.60–2.62 to 4.62–4.73 µs. Host medians were 1.25–1.29 and 4.00 µs. No physical timing claim.
+
 ## Reduce beat processing during capture and output
 
 2026-12-26, ARM64 macOS host. 1,171 host and 271 focused Debian 12 ARM64 tests passed, with native session, recovery, USB cue, diagnostics, I/O timing and session pipeline fixtures. The new native regression compares crossover state and band sums against indexed accumulation over 11,520 stereo frames. Synthetic capture and 45 RPM playback gave 90.03 and 121.58 BPM. Complete spectral analyzer bytes matched for 16 s each of noise, mono, opposite channels, left alone, right alone, quiet and silent PCM with whitening off and on on both systems.

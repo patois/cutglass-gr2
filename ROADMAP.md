@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Keep both deck faces in sync with the frame header — 2026-12-26
+
+**Implemented and validated in software.** The performance frame snapshots the two deck cameras, themes, control values and contact maps under the existing input lock. Monitors, encoder bank and lower readouts use those values. SDL drawing and native waveform reads remain outside the lock. [Regression and timing](VALIDATION.md#keep-both-deck-faces-in-sync-with-the-frame-header). There is a small increase in lock time. Compare physical frame tails, camera edits and input responsiveness in a later grouped update after 22cf511.
+
 ## Reduce beat processing during capture and output — 2026-12-26
 
 **Implemented and validated in software.** Three explicit band energy sums preserve stereo accumulation order and double precision. This reduces measured ARM64 work during accepted audio commits and most spectral input cases. [Benchmarks and checks](VALIDATION.md#reduce-beat-processing-during-capture-and-output). The isolated saving is small relative to full rendering. Hardware 22cf511 remains unchanged. Check playback in the next grouped run.

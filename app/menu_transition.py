@@ -249,6 +249,17 @@ class MenuPresentation:
                 # sample even when input advances during an SDL call.
                 left,right=frame.monitor_decks
                 frame.deck_feedback=contact_feedback(left),contact_feedback(right)
+                if hasattr(frame,'deck_index'):
+                    # The header and both projected decks must agree even
+                    # when a camera, theme or pitch edit arrives mid-draw.
+                    # Never put frame in its own tuple: that would retain
+                    # snapshots until the next cyclic collection.
+                    pair=deck_frame(left),deck_frame(right)
+                    frame.monitor_decks=frame.theme_decks=pair
+                    focused=pair[frame.deck_index]
+                    frame.geometry=focused.geometry
+                    frame.values=focused.values
+                    frame.contacts=focused.contacts
         if compose and self._compose(frame,view,positions,moving,shade,paint,performance,guide_key):
             return True
         if not direct:return False
@@ -309,6 +320,14 @@ class MenuPresentation:
         return True
     def _fail(self):
         self.available=False;self.motion.disable();return False
+
+
+def deck_frame(c):
+    deck=copy(c)
+    deck.geometry=copy(c.geometry)
+    deck.values=c.values.copy()
+    deck.contacts=c.contacts.copy()
+    return deck
 
 
 def performance_copy(c):
