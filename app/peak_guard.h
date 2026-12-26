@@ -35,10 +35,14 @@ static int peak_guard(PeakGuard *p,const double in[2],double out[2]){
   * full 65-slot ring needs only 64 bits of history. */
  if(p->pending || peak>PEAK_CEILING){
   uint64_t mask=p->pending;
+  int distance=slots;double previous=1;
   while(mask){
    int k=__builtin_ctzll(mask);
    int slot=first+k;if(slot>=slots)slot-=slots;
-   double deadline=(p->ceiling[slot]-p->gain)/(k+1);
+   /* Scan in time order. Retain the nearest predecessor of the new
+    * sample, even if it is due at this very output frame. */
+   distance=slots-1-k;previous=p->ceiling[slot];
+   double deadline=(previous-p->gain)/(k+1);
    if(deadline<step)step=deadline;
    mask&=mask-1;
   }
@@ -50,16 +54,21 @@ static int peak_guard(PeakGuard *p,const double in[2],double out[2]){
     * trajectory. Even 65 such steps cover less than 1/32 of the gap
     * to unity. Keep a margin for rounding and retain all closer peaks.
     * An intervening attack only lowers the release trajectory. */
-   if(ceiling<=p->gain+(1-p->gain)/32+1e-12){
+   /* With ceiling c due in n steps and incoming peak d steps later,
+    * the projected gain g+(n+d)*step cannot exceed either
+    * c+d*step or 1-(2400-n-d)*step. Their minimum peaks where
+    * step=(1-c)/(2400-n). This bound only tightens as n shrinks.
+    * After c leaves, recovery from c is slower still. Use the longest
+    * possible n and keep borderline cases. */
+   if(ceiling<=p->gain+(1-p->gain)/32+1e-12 &&
+      ceiling<=previous+(1-previous)*distance/(PEAK_RELEASE_FRAMES-PEAK_SLOTS)+1e-12){
     p->ceiling[write]=ceiling;
     double deadline=(ceiling-p->gain)/slots;
     if(deadline<step)step=deadline;
     uint64_t bit=UINT64_C(1)<<(slots-2);
-    /* During recovery, equal consecutive ceilings need only the later
-     * deadline. Its longer distance gives the smaller allowed increase
-     * and keeps gain at or below that ceiling while either is pending.
-     * During attack the earlier deadline is tighter. Keep both. */
-    if(ceiling>=p->gain && (p->pending&(bit>>1)) && p->ceiling[write?write-1:slots-1]==ceiling)
+    /* During recovery a later, equal or lower ceiling allows a smaller
+     * increase and keeps gain below both. Never drop an attack deadline. */
+    if(ceiling>=p->gain && distance==1 && previous>=ceiling)
      p->pending&=~(bit>>1);
     p->pending|=bit;
    }

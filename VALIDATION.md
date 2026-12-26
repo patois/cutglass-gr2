@@ -30,6 +30,28 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Reduce peak guard work during sustained overload
+
+2026-12-26, ARM64 macOS host. 1,209 tests passed. Address and undefined behavior sanitizers passed. The independent full-window calculation matched every gain and stereo output exactly for 32,768 frames at each delay from 1 to 64 (2,097,152 frames). Added narrow overload distributions, ramps, spacings 1 to 64 and near-boundary values. Explicit pending slot checks cover both attack and release. Tuned Debian 12 ARM64 passed the exact guard test, HF limiter, shared limiter, stem, session core, USB cue, mixer, recovery, diagnostics and session I/O tests.
+
+Physical GR-2, separate compute-only process on CPU 0 at nice 15, with Cutglass running and diagnostics off. Compared 35e8b09 and the changed header at release flags with the shared 60-frame guard delay. Four runs each in alternating order, 1,048,576 stereo frames per distribution. Median CPU nanoseconds per frame follow. All output sums matched.
+
+| Synthetic input | Previous | Revised |
+| --- | ---: | ---: |
+| Below threshold | 14.21 | 14.19 |
+| Peak every 137 frames | 26.61 | 26.50 |
+| Uniform 0 to 1.05 | 26.55 | 26.30 |
+| Uniform 0 to 1.8 | 49.17 | 40.95 |
+| Constant 1.4 | 37.92 | 38.23 |
+| Uniform 1 to 2 | 82.50 | 52.98 |
+| Uniform 1.40 to 1.41 | 748.03 | 205.63 |
+| 1.4 with 0.01 sine modulation | 686.30 | 371.53 |
+| Rising saw, 1.40 to 1.45 | 393.36 | 233.65 |
+| Falling saw, 1.45 to 1.40 | 666.57 | 506.41 |
+| Sine of amplitude 1.6 | 98.25 | 45.64 |
+
+The strongest savings concern sustained overload with changing peaks. Constant overload was slightly slower. These timings isolate guard work and say nothing about listening or output latency. Removed test programs and verified diagnostics stayed off.
+
 ## Keep listed folder navigation off storage
 
 2026-12-26, ARM64 macOS host. 1,209 tests passed. Debian 12 ARM64 passed 142 focused tests and two offscreen GLES Files regressions. Covered touch and Operator entry, parent navigation during a delayed lookup, selection retention, a replaced directory, changed ancestors, missing media, I/O errors, permissions and late scan cancellation. In 24 host entries per implementation with a synthetic 25 ms delay resolving the child path, median activation time fell from 32.02 ms on 0801a61 to 0.018 ms. Caller lookups fell from 24 to zero, with 24 worker lookups in both runs. Measures return to input only. Folder completion and real storage latency are separate. Revised manual page 5 visually checked after tightening the text to keep the bookmark instructions on the same page. The PDF has 41 pages, 35 figures and 61 outline entries with text bounds passing. No physical device or disconnection test in this study.

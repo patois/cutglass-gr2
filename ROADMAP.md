@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Reduce peak guard work during sustained overload — 2026-12-26
+
+**Implemented and validated in isolation.** Reuse the nearest pending ceiling to bound how far gain can recover. Drop a redundant preceding recovery deadline when the next ceiling is tighter. Guard delay and output are unchanged in exact comparisons. [Checks and GR-2 timings](VALIDATION.md#reduce-peak-guard-work-during-sustained-overload). Installed 083439e predates this change. Check combined playback, scratch and Files behavior in the next grouped test.
+
 ## Keep listed folder navigation off storage — 2026-12-26
 
 **Implemented and validated in software.** Opening a displayed directory or navigating up queues the already known path. The scan worker checks each component, rejects changed links and drops obsolete results. Files now offers recovery hints for missing, changed and unreadable folders. Updated [controls](CONTROLS.md) and [manual](docs/manual/MANUAL.md#load-a-playlist-and-choose-the-next-track). [Checks](VALIDATION.md#keep-listed-folder-navigation-off-storage). A blocked system call can still delay the next listing. Bookmark availability, target deck transfer and individual file selection still perform input-side checks. Physical timing awaits grouped testing. Installed 083439e predates this change.

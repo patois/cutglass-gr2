@@ -9,7 +9,7 @@ static void compare_scan(void){
   PeakGuard guard={.lookahead=delay};
   double history[PEAK_SLOTS][2]={{0}},gain=1;
   uint32_t seed=delay;
-  for(int n=0;n<16384;n++){
+  for(int n=0;n<32768;n++){
    int write=n%(delay+1),first=(n+1)%(delay+1);
    double *in=history[write],out[2];
    in[0]=n%239==0?2.1:.5;
@@ -36,6 +36,24 @@ static void compare_scan(void){
     else if(part<1664)in[0]=part%41==0?4.:1.01;
     else in[0]=0;
    }
+   /* Nearly flat runs previously kept most slots active. Also place
+    * pairs at varying spacings just across the projected gain bound. */
+   if(n>=16384){
+    int part=n%8192;
+    in[1]=0;
+    if(part<512)in[0]=1.4+.01*seed/4294967296.;
+    else if(part<1024)in[0]=1.4+.01*sin(n*.03);
+    else if(part<1536)in[0]=1.4+.05*(n%200)/200;
+    else if(part<2048)in[0]=1.4+.05*(200-n%200)/200;
+    else{
+     int spacing=1+(part-2048)/96;
+     int phase=(part-2048)%96;
+     double c=.68+.02*cos(spacing);
+     double bound=c+(1-c)*spacing/(PEAK_RELEASE_FRAMES-PEAK_SLOTS)+1e-12;
+     in[0]=phase==0?PEAK_CEILING/c:0;
+     if(phase==spacing)in[1]=-PEAK_CEILING/nextafter(bound,n>=24576?1.:0.);
+    }
+   }
    double step=(1-gain)/2400;
    for(int k=0;k<=delay;k++){
     double *v=history[(first+k)%(delay+1)];
@@ -52,6 +70,22 @@ static void compare_scan(void){
 }
 int main(void){
  compare_scan();
+ /* A second, slightly quieter overload cannot beat the first deadline.
+  * For a stronger one keep both while attacking. During recovery the
+  * later, tighter ceiling alone is enough. */
+ for(int recovering=0;recovering<=1;recovering++){
+  PeakGuard pair={.ready=1,.gain=recovering?.5:1,.lookahead=60};
+  double in[2]={PEAK_CEILING/.51,0},out[2];
+  peak_guard(&pair,in,out);
+  assert(pair.pending==(UINT64_C(1)<<59));
+  PeakGuard quieter=pair;
+  in[0]=PEAK_CEILING/.511;
+  peak_guard(&quieter,in,out);
+  assert(quieter.pending==(UINT64_C(1)<<58));
+  in[0]=PEAK_CEILING/.509;
+  peak_guard(&pair,in,out);
+  assert(pair.pending==((UINT64_C(1)<<59)|(recovering?0:UINT64_C(1)<<58)));
+ }
  PeakGuard p={0};double in[2],out[2],history[PEAK_SLOTS][2]={{0}};
  uint32_t random=37;double min_gain=1,max_change=0,previous=1;
  // A deterministic stereo stress stream includes isolated peaks, sustained
