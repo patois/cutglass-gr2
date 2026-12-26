@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Skip the unused neighboring filter on exact phases — 2026-12-26
+
+**Implemented and validated in software.** ARM64 contiguous 64-tap reads on an exact phase retain every weighted tap and omit the zero-weight neighbor. Fractional, wrapped and clamped reads keep their original arithmetic. [Results](VALIDATION.md#skip-the-unused-neighboring-filter-on-exact-phases). Measure combined physical performance. No estimate of how often real gestures hit this case.
+
 ## Wake beat counters when their setting changes — 2026-12-26
 
 **Implemented and validated in software.** Display changes signal the sampler to restore cached values or retire analysis without waiting for its usual half-second tick. After outstanding jobs retire, disabled counters sleep until signaled. [Thread checks](VALIDATION.md#wake-beat-counters-when-their-setting-changes). Verify physical response separately.

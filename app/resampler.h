@@ -48,6 +48,11 @@ static void filters_init(void){
 }
 static int filters_prepare(void){pthread_once(&filter_once,filters_init);return filters_ready;}
 
+#if defined(__aarch64__)
+static inline double filter_sum4(float32x4_t v){
+ return (double)vgetq_lane_f32(v,0)+vgetq_lane_f32(v,1)+vgetq_lane_f32(v,2)+vgetq_lane_f32(v,3);
+}
+#endif
 static inline void filter_contiguous(const float *samples,const float *a,const float *b,
  int count,double fraction,double *left,double *right){
  int i=0;
@@ -62,10 +67,10 @@ static inline void filter_contiguous(const float *samples,const float *a,const f
   al=vfmaq_f32(al,audio.val[0],av);ar=vfmaq_f32(ar,audio.val[1],av);
   bl=vfmaq_f32(bl,audio.val[0],bv);br=vfmaq_f32(br,audio.val[1],bv);
  }
- double la=(double)vgetq_lane_f32(al,0)+vgetq_lane_f32(al,1)+vgetq_lane_f32(al,2)+vgetq_lane_f32(al,3);
- double ra=(double)vgetq_lane_f32(ar,0)+vgetq_lane_f32(ar,1)+vgetq_lane_f32(ar,2)+vgetq_lane_f32(ar,3);
- double lb=(double)vgetq_lane_f32(bl,0)+vgetq_lane_f32(bl,1)+vgetq_lane_f32(bl,2)+vgetq_lane_f32(bl,3);
- double rb=(double)vgetq_lane_f32(br,0)+vgetq_lane_f32(br,1)+vgetq_lane_f32(br,2)+vgetq_lane_f32(br,3);
+ double la=filter_sum4(al);
+ double ra=filter_sum4(ar);
+ double lb=filter_sum4(bl);
+ double rb=filter_sum4(br);
  *left+=la+fraction*(lb-la);*right+=ra+fraction*(rb-ra);
  #endif
  for(;i<count;i++){
@@ -87,6 +92,21 @@ static void filter_bank_stereo(const FilterBank *bank,const float *ring,int capa
   // the wrapped window into contiguous spans; keep sample chronology and
   // the same double accumulators across the seam.
   int offset=(int)((uint64_t)start%(uint64_t)capacity),tap=0;
+  #if defined(__aarch64__)
+  // On the phase grid at normal speed the second kernel has zero weight.
+  // Keep the four independent tap chains and the same double reduction.
+  if(f==0 && bank->taps==FILTER_BASE_TAPS && capacity-offset>=FILTER_BASE_TAPS){
+   const float *samples=ring+(size_t)offset*2;
+   float32x4_t l=vdupq_n_f32(0),r=l;
+   for(int i=0;i<FILTER_BASE_TAPS;i+=4){
+    float32x4_t w=vld1q_f32(a+i);
+    float32x4x2_t audio=vld2q_f32(samples+i*2);
+    l=vfmaq_f32(l,audio.val[0],w);r=vfmaq_f32(r,audio.val[1],w);
+   }
+   result[0]=(float)filter_sum4(l);result[1]=(float)filter_sum4(r);
+   return;
+  }
+  #endif
   while(tap<bank->taps){
    int count=bank->taps-tap;if(count>capacity-offset)count=capacity-offset;
    const float *samples=ring+(size_t)offset*2;
@@ -139,9 +159,6 @@ static inline int filter_support(double velocity){
  return filter_band_support(filter_band(velocity));
 }
 #if defined(__aarch64__)
-static inline double filter_sum4(float32x4_t v){
- return (double)vgetq_lane_f32(v,0)+vgetq_lane_f32(v,1)+vgetq_lane_f32(v,2)+vgetq_lane_f32(v,3);
-}
 static inline float32x4_t filter_rotate(float32x4_t v,int shift){
  switch(shift){case 1:return vextq_f32(v,v,1);case 2:return vextq_f32(v,v,2);case 3:return vextq_f32(v,v,3);default:return v;}
 }

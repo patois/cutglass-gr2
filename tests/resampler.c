@@ -31,8 +31,34 @@ static void check_bands(void){
   }
  }
 }
+static void check_grid(float *ring,int capacity){
+ const FilterBank *bank=&filter_banks[0];
+ assert(bank->taps==64 && bank->phases==128);
+ const int offsets[]={0,1,3079,capacity-64};
+ for(int i=0;i<capacity*2;i++)ring[i]=(float)(sin(i*.093)+.1*cos(i*.147));
+ for(unsigned j=0;j<sizeof(offsets)/sizeof(offsets[0]);j++){
+  int start=offsets[j];
+  for(int p=0;p<bank->phases;p++){
+   double exact=start+31+p/128.;
+   double points[]={exact,nextafter(exact,INFINITY),nextafter(exact,-INFINITY)};
+   for(int point=0;point<3;point++){
+    double x=points[point];
+    if(floor(x)!=floor(exact))continue;
+    double phase=(x-floor(x))*bank->phases,l=0,r=0;
+    const float *a=bank->coeff+(int)phase*bank->taps;
+    filter_contiguous(ring+start*2,a,a+bank->taps,bank->taps,phase-floor(phase),&l,&r);
+    float expected[2]={(float)l,(float)r};
+    for(int sign=-1;sign<=1;sign+=2){
+     float out[2];filter_stereo(ring,capacity,0,capacity-1,x,sign,out);
+     assert(!memcmp(expected,out,sizeof out));
+    }
+   }
+  }
+ }
+}
 int main(void){
  assert(filters_prepare());check_bands();const int capacity=131072;float *ring=calloc(capacity*2,sizeof(float));assert(ring);
+ check_grid(ring,capacity);
  double pass=tone(ring,capacity,1,1000);assert(pass>.48 && pass<.51);
  for(int sign=-1;sign<=1;sign+=2)for(int rate=2;rate<=64;rate*=2){
   double speed=sign*rate;

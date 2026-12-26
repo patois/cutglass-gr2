@@ -30,6 +30,10 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Skip the unused neighboring filter on exact phases
+
+2026-12-26, ARM64 macOS host. 1,188 tests passed. Debian 12 ARM64 passed the resampler, pickup, transition, scratch, shared session and recovery checks. All 128 phases and adjacent representable positions at four offsets matched the two-kernel path byte for byte in both directions. 8,064 clamped comparisons passed. Both spectral sweeps passed 732 passband and 312 alias cases apiece. The existing dual-ring transition differed from separate reconstruction by at most one PCM unit on 13 of 98,304 samples. Two rounds of seven alternating warm measurements, 576,000 stereo reads each, matched sums across six trajectories. Median thread CPU cost at unity on integer positions fell from 31.67 to 21.65 ns in round two. At a 0.3213-frame offset it rose from 31.64 to 31.84 ns. The other fractional trajectories added about 0.2 ns each. Builder microbenchmark only.
+
 ## Wake beat counters when their setting changes
 
 2026-12-26, ARM64 macOS host. 1,188 tests passed. Debian 12 ARM64 passed 124 focused tests. With two simulated decks sharing a cached reading, a running sampler did one initial cleanup in 1.25 seconds disabled and handled 100 alternating display signals with correct readings and 101 total samples. Median signal-to-sample time on enabling was 0.058 ms, maximum 0.222 ms. Includes test instrumentation. Covers disabled file notifications, cleanup for retiring jobs, clearing stale capture age, and shutdown from sleep. Excludes real track analysis, display time and hardware input.
