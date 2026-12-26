@@ -37,6 +37,15 @@ the window and add one estimated RMS error. The same coordinates occur in
 both terms, so combine their coefficients before computing the error.
 This estimate uses the independent uniform cell model described below.
 
+When the first braking interval is slower than the lower bound on approach
+speed and the last movement fits within endpoint rounding, cross-check the
+projection. For a linear decline, twice the mean speed minus the approach
+speed estimates speed at release. Combine the two contributions of the
+shared endpoint before computing RMS error. Use the magnitude plus one
+RMS error so an implausibly large negative estimate weakens the correction.
+This check alone cannot cap speed below the original projection or more
+than one such error below the last measured speed.
+
 Limit the additional reduction to the supported drop from the approach
 to the final interval. This extra check cannot take the prediction below
 the lower edge of the final interval’s speed range. A real hand can slow

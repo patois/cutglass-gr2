@@ -139,6 +139,28 @@ class Tests(unittest.TestCase):
                         previous=speed
                     self.assertEqual(m.release(100+t+.04),0)
 
+    def test_rounded_brake_with_unresolved_final_step(self):
+        # Synthetic 75 mm radius-locked arcs at combined zoom. Speeds
+        # and cell half-widths relative to nominal travel in 8 ms.
+        for rates,widths in (
+            ((3.087,2.6225,3.1355,3.2713,2.1156,1.6304,.7000),
+             (.2602,.2824,.2996,.3180,.3346,.3438,.3500,.3525)),
+            ((3.0878,3.1338,3.1346,2.7785,2.5955,1.1609,.6986),
+             (.2602,.2809,.3014,.3195,.3336,.3448,.3493,.3518))):
+            for sign in (-1,1):
+                scale=.008*NOMINAL_OMEGA
+                m=Motion(0,10,widths[0]*scale)
+                for j,rate in enumerate(rates,1):
+                    dx=sign*rate*scale
+                    m.move(m.angle+dx,10+j*.008,dx,widths[j]*scale)
+                previous=.5
+                for gap in (0,.002,.006,.010,.016,.040):
+                    value=sign*m.release(10.056+gap,guard_lift=True)
+                    self.assertGreaterEqual(value,0)
+                    self.assertLessEqual(value,previous+1e-8)
+                    previous=value
+                self.assertAlmostEqual(previous,0)
+
     def test_easing_brake_keeps_the_glide_after_a_fast_drop(self):
         for sign in (-1,1):
             for cell in (0.,.003,.009):

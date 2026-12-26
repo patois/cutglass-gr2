@@ -30,6 +30,12 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Cross-check the last rounded step of a brake
+
+2026-12-26, ARM64 macOS host. 1,204 tests passed. Debian 12 ARM64 passed 85 motion tests, the tuned monitor checks and eight native audio studies including 156 controller releases. Against 083439e in software, replaying signed rounded 75 mm arcs at combined zoom gave +0.379 and −0.458× on stops versus +0.379 and −0.737×. Half-speed brakes and the two steady glides were unchanged. Across 32,400 rounded cases, the 7,200 brake lifts improved from 0.4263 to 0.4224× mean absolute error. No change in 6,144 step-downs or 10,800 exponential eases. Of 69,600 periodic strokes, 17 improved and three worsened with no new wrong signs.
+
+A separate randomized holdout varied radius, zoom, phase, speed, interval, release gap and slowdown length. In 25,000 cases per pattern, 379 linear brakes improved and nine worsened. Mean absolute error fell from 0.47083 to 0.46946×. Two glides worsened by at most 0.028×. Twelve exponential eases improved and 34 worsened (worst increase 0.276×, mean error 0.25510 to 0.25518×). Sixteen sinusoidal strokes improved and one worsened. These are synthetic inputs. Real finger behavior and listening remain open.
+
 ## Physical playback and early tempo on 083439e
 
 2026-12-26, ARM64 macOS host. Source export 083439e matched committed HEAD. Native Debian 12 ARM64 build passed 1,203 unit tests and the build validation suite. Verified 513 files, reproducible repack, reinstall preservation and bundle SHA-256 `6a42959649d6e40f7f2d7d3e4b7c85f2e86f9bd714fe198bed46835a9734910e`. Installed runtime identity `3b5e77657e3a7c18f28bbcd3e7a78ca367237b2d1a2a8a6574902f1cb3056f1f`. All 16 protected files and launcher metadata matched at installation.

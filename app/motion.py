@@ -272,7 +272,19 @@ class Motion:
         rms=math.hypot((ab-inv)*u,ab*v,cd*w,(inv+cd)*x)/math.sqrt(3)
         # A hand easing into a glide may stop braking before lift.
         loss=approach-last-e2
-        return min(current,max(0,projected+rms,last-e2,current-loss))
+        limit=projected+rms
+        if last<=e2 and first<approach:
+            # A final step within one cell might be a stop. For a linear
+            # brake the mean speed is halfway between entry and release.
+            # Cross-check using the whole approach and the net travel.
+            inv_entry=1/(ta-tp)
+            terminal=2*direction*(d-a)*inv-prior
+            # The join at a contributes to both measured speeds.
+            uncertainty=math.hypot(inv_entry*h,(2*inv+inv_entry)*u,2*inv*x)/math.sqrt(3)
+            # A negative projection is also evidence of disagreement.
+            # Keep the new cap within one RMS error of the last step.
+            limit=min(limit,max(projected,abs(terminal)+uncertainty,last-uncertainty))
+        return min(current,max(0,limit,last-e2,current-loss))
 
     def release(self,stamp=None,*,guard_lift=False):
         if self.suspended or len(self.samples)<3 or abs(self.last_step)<=1e-10:return 0

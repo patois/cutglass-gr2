@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Cross-check the last rounded step of a brake — 2026-12-26
+
+**Implemented and validated in software.** Limit residual spin after a steady approach when the final movement fits within endpoint rounding. [Method](SCRATCH_ENGINEERING.md#braking-after-a-steady-approach) and [validation](VALIDATION.md#cross-check-the-last-rounded-step-of-a-brake). The reverse 75 mm stop replay improved from 0.737× to 0.458× residual speed. Some easing strokes still slow too far. Check both directions at the next grouped instrument test. Installed 083439e predates this change.
+
 ## Physical playback and early tempo on 083439e — 2026-12-26
 
 **Installed and partially validated on the physical GR-2.** Both motors averaged 59.943 FPS over 14,404 frames, all under 20 ms. One interval over 20 ms in 5,764 scripted two-deck scratch frames. No output xruns, recoveries or clips. Synthetic beats yielded early readings in about half the native analysis CPU time. Rounded glides and brakes improved but some stops still drift. [Measurements](VALIDATION.md#physical-playback-and-early-tempo-on-083439e). Playback restored and diagnostics confirmed off. Next address residual release errors without losing slow glides. Finger feel, listening and real-track timing remain open.
