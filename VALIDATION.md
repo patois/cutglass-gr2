@@ -16774,3 +16774,34 @@ including About text bounds. Two additional tag tests passed for stable and
 pre-release classification, malformed tags and version mismatch. The source
 license check passed. These checks cover no new native build, installation,
 physical measurements or hosted workflow run.
+
+## Beta 2 deployment and draft
+
+2026-12-26. Tag v0.3.0-beta.2 at 17fdc99. The host and Debian 12
+ARM64 suites each passed 1,209 Python tests. The native application build
+passed its graphics, audio, gesture, decoder and session checks. It rebuilt
+the tempo worker with verified headers and reused the verified source-built
+ONNX Runtime and converted model from Beta 1, plus the decoder dependency
+cache. A fresh dependency rebuild remains outstanding. The runtime audit
+verified matching application sources, byte-identical repacks and fixture
+data preservation on reinstall.
+
+The physical GR-2 verified the package before controlled shutdown. The
+installer switched to
+`aac8b2d2ab15f4508836d456d3a7cdad18c48a1061dfebd8ffc0acb1c0905924`.
+All 513 installed file hashes matched. Preference and deck capture file
+inodes, sizes and modification times, data and userdata directory metadata
+and parsed launcher entry were unchanged across installation. Launcher
+selection reopened this release. Its ALSA output thread owned a RUNNING
+stream with hardware pointer advancing from 372080 to 530560. The status
+snapshot predated this launch. No current xrun count, listening, physical
+gesture or sustained playback result is claimed.
+
+The tag archive reproduced all 735 locked inputs. The 737-file export
+matched the commit. [GitHub Actions](https://github.com/patois/cutglass-gr2/actions/runs/51926513524)
+stopped compiling the artwork helper on Ubuntu with
+`-Werror=maybe-uninitialized` at `app/graphics.h:151`. The two loop passes
+write point pairs 0/1 and 3/2 before use. Review compiler portability before
+publishing. The manually prepared GitHub pre-release remains a draft.
+GitHub digests matched both the local checksum file and source archive
+(SHA-256 `35faeea68461c6dac7cd85e52d123a47a1b58294413ecc5140a3426e48fcd6e1`).

@@ -10,13 +10,18 @@ describe the signal and motion models. Historical detail also remains in Git.
 
 ## 0.3.0 Beta 2 — 2026-12-26
 
-**Release candidate prepared, awaiting validation and owner acceptance.**
-Main includes playback and scratch work through b8717c8. See
+**Installed and launch-verified on the physical GR-2. Draft prepared,
+publication and owner acceptance pending.** Main fast-forwarded through
+b8717c8. Tag v0.3.0-beta.2 points to 17fdc99, installed as aac8b2d2.
+This supersedes earlier installation statements below. The source archive
+and checksum were uploaded manually after Ubuntu CI stopped on a compiler
+warning. Resolve the host warning and repeat CI before publication.
+Keep the tag fixed and use a new version for source changes.
+[Validation](VALIDATION.md#beta-2-deployment-and-draft),
 [release notes](RELEASE_NOTES.md) and [controls](CONTROLS.md).
-The 083439e installation and measurements below describe the previous
-checkpoint. Verify the upgrade and launch separately. Repeat grouped playback,
-scratch and Files tests before attributing any performance change to Beta 2.
-Listening, touch feel, sustained load and LIVE USB reliability remain open.
+Repeat grouped playback, scratch and Files tests before attributing any
+performance change to Beta 2. Listening, touch feel, sustained load and
+LIVE USB reliability remain open.
 
 ## Reduce peak guard work during sustained overload — 2026-12-26
 
