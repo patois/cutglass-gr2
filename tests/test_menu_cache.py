@@ -160,6 +160,52 @@ class Tests(unittest.TestCase):
             c.button_popup=None;compare()
             self.assertEqual(len(backgrounds),30)
 
+    def test_files_exit_checks_last_displayed_rows_before_reusing_slide(self):
+        from menu_transition import MenuMotion,MenuPresentation,FILES
+        from cutglass import draw_scene
+        from file_browser import Entry
+        c=self.c;c.deck_index=0
+        with tempfile.TemporaryDirectory() as name:
+            folder=Path(name).resolve()
+            browser=c.browser=FileBrowser(folder,root=folder)
+            self.addCleanup(browser.close)
+            row=Entry(folder/'mix.wav',False)
+            def paint(d,frame,*args):
+                if frame.view==0:d.rect(0,0,1024,600,(3,4,5))
+                else:draw_scene(d,frame,*args)
+            motion=MenuMotion();self.d.menu_cache=self.cache
+            p=self.d.menu_presentation=MenuPresentation(self.d,motion)
+            def frame(now):
+                with patch('menu_transition.time.monotonic',return_value=now),patch('cutglass.draw_scene',side_effect=paint):
+                    return self.frame()
+            for i,change in enumerate(('none','scan','selection','overlay','deck','reclaimed')):
+                with self.subTest(change=change):
+                    start=10+i
+                    browser.entries=(browser.parent_entry(),row)
+                    browser.loading=False;browser.set_selection(())
+                    c.view=FILES;c.button_popup=None;c.deck_index=0
+                    motion.sync(FILES,start);frame(start+.12)
+                    if change=='scan':browser.entries+=(Entry(folder/'new.wav',False),)
+                    if change=='selection':browser.toggle(row.path)
+                    if change=='overlay':c.button_popup=('TITLE','VALUE',start+1)
+                    if change=='deck':c.deck_index=1
+                    frame(start+.25)
+                    if change=='reclaimed':
+                        p._paint(FILES,lambda:self.d.rect(0,0,1024,600,(255,0,0)))
+                        p.ready.discard(FILES)
+                    # The worker may finish another scan after the last
+                    # displayed frame. Exit still shows that frozen frame.
+                    browser.entries=(browser.parent_entry(),)
+                    c.view=0;motion.sync(0,start+.3)
+                    with patch.object(p,'_paint',wraps=p._paint) as targets:
+                        actual=frame(start+.34)
+                        self.assertEqual(targets.call_count,int(change!='none'))
+                        self.assertTrue(frame(start+.34)==actual)
+                        self.assertEqual(targets.call_count,int(change!='none'))
+                    p.ready.discard(FILES);p.files_key=None
+                    self.assertTrue(frame(start+.34)==actual)
+                    frame(start+.55)
+
     def test_presented_settings_snapshot_is_taken_once_per_frame(self):
         from menu_transition import MenuMotion,MenuPresentation
         self.d.menu_cache=self.cache

@@ -30,6 +30,12 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Reuse unchanged Files pixels on exit
+
+2026-12-26, ARM64 macOS host. 1,205 tests passed. Debian 12 ARM64 passed 124 focused tests and both moving Files tests on offscreen GLES. Exact RGB comparisons with forced redraws covered unchanged folders, scan completion, draft changes, overlays, deck changes, reclaimed storage and late worker publication. The initial wider GLES run lacked the two shaders in the temporary test directory. After staging both from source, Guide reuse and swaps passed on both decks across all palettes, with 218 vinyl comparisons and no large pixel differences.
+
+For the first exit frame with an unchanged six-row browser, cached menu body and plain synthetic backdrop, 50 alternating pairs after five warmups measured draw through flush without window presentation or readback. Median software SDL time on the host fell from 1.41 to 1.22 ms and on Debian ARM64 from 2.13 to 1.69 ms. No physical timing or audio claims from this comparison.
+
 ## Cross-check the last rounded step of a brake
 
 2026-12-26, ARM64 macOS host. 1,204 tests passed. Debian 12 ARM64 passed 85 motion tests, the tuned monitor checks and eight native audio studies including 156 controller releases. Against 083439e in software, replaying signed rounded 75 mm arcs at combined zoom gave +0.379 and −0.458× on stops versus +0.379 and −0.737×. Half-speed brakes and the two steady glides were unchanged. Across 32,400 rounded cases, the 7,200 brake lifts improved from 0.4263 to 0.4224× mean absolute error. No change in 6,144 step-downs or 10,800 exponential eases. Of 69,600 periodic strokes, 17 improved and three worsened with no new wrong signs.

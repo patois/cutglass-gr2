@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Reuse unchanged Files pixels on exit — 2026-12-26
+
+**Implemented and validated in software.** Check the last displayed folder against the retained entry image once when Files starts closing. Repaint on changes and invalidate when Guide reclaims storage. No extra textures. [Pixel tests and timings](VALIDATION.md#reuse-unchanged-files-pixels-on-exit). Compare repeated browser visits in the next grouped physical test. Installed 083439e predates this change. The two longer browser frames in that run remain unattributed.
+
 ## Cross-check the last rounded step of a brake — 2026-12-26
 
 **Implemented and validated in software.** Limit residual spin after a steady approach when the final movement fits within endpoint rounding. [Method](SCRATCH_ENGINEERING.md#braking-after-a-steady-approach) and [validation](VALIDATION.md#cross-check-the-last-rounded-step-of-a-brake). The reverse 75 mm stop replay improved from 0.737× to 0.458× residual speed. Some easing strokes still slow too far. Check both directions at the next grouped instrument test. Installed 083439e predates this change.

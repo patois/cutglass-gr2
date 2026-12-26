@@ -162,10 +162,12 @@ def check_guide_pixels(d):
         for view,hidden,rgb,ink in ((FILES,SETTINGS,(10,40,130),0x0a2882),
                                    (SETTINGS,FILES,(183,14,9),0xb70e09)):
             c.view=view;c.help=False
+            if hidden==FILES:presentation.files_key=('prior rows',)
             with patch.object(presentation.motion,'snapshot',
                               return_value=(view,((view,.5),(hidden,1.),(GUIDE,1.)),True,.5)):
                 assert presentation.draw(c,lambda _:d.rect(0,0,1024,600,rgb),lambda _:d.clear())
             assert presentation.spare_slot==hidden and presentation.spare_key is not None
+            assert presentation.files_key is None
             assert view in presentation.ready and hidden not in presentation.ready
             check_solid(view,ink)
             c.view=0;c.help=True;c.shift=True
@@ -177,7 +179,9 @@ def check_guide_pixels(d):
         # With both menus visible the outgoing target must remain intact.
         presentation._reserve_menu(FILES,((SETTINGS,.25),(FILES,.5),(GUIDE,1.)))
         assert presentation.spare_slot==FILES
+        presentation.files_key=('prior rows',)
         presentation.prepare_guide(c,unpublished=True)
+        assert presentation.files_key is None
         assert presentation.spare_key is not None
         assert presentation._paint(FILES,lambda:d.rect(0,0,1024,600,(10,40,130)))
         assert presentation.spare_key is None

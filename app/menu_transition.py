@@ -163,6 +163,7 @@ class MenuPresentation:
                     self.spare_slot not in self.ready and not self.d.s.SDL_GetRenderTarget(self.d.renderer)):
                 preview.shift=False
                 self.spare_key=None
+                if self.spare_slot==FILES:self.files_key=None
                 draw(self.d,preview)
                 if self.capture(self.textures[self.spare_slot]):self.spare_key=guide_signature(preview)
             if start is not None:self.d.renderer_info['guide_prepare_ms']=(time.perf_counter()-start)*1000
@@ -206,12 +207,14 @@ class MenuPresentation:
         other=SETTINGS if view==FILES else FILES
         if other not in self.rgba or dict(positions)[other]<1:return
         self.ready.discard(other)
+        self.files_key=None
         self.textures[view],self.textures[other]=self.textures[other],self.textures[view]
         self.spare_slot=other
     def _swap_guide(self):
         # Always recheck the signature after a swap.
         if self.spare_key is None:return
         slot=self.spare_slot
+        if slot==FILES:self.files_key=None
         self.textures[GUIDE],self.textures[slot]=self.textures[slot],self.textures[GUIDE]
         self.guide_key,self.spare_key=self.spare_key,self.guide_key if GUIDE in self.ready else None
         self.window_guide=not self.window_guide
@@ -317,7 +320,15 @@ class MenuPresentation:
             if fraction>=1:continue
             if layer not in self.ready:
                 if layer not in self.saved:continue
-                if not self._paint(layer,lambda layer=layer:paint(self.saved[layer])):return self._fail()
+                # Settled menus draw to the window. Check the last displayed
+                # browser just once on exit, while the entry texture still
+                # holds the previous rows. Other panels may have reclaimed it.
+                saved=self.saved[layer]
+                files=files_signature(saved) if layer==FILES else None
+                if files is not None and files==self.files_key:
+                    self.ready.add(FILES)
+                elif not self._paint(layer,lambda:paint(saved)):return self._fail()
+                if layer==FILES:self.files_key=files
                 if layer==GUIDE:
                     self.guide_key=guide_key(self.saved[layer]) if guide_key is not None else None
                     if getattr(self.d,'profile',{}) is not None:self.d.renderer_info['guide_transition_cache_misses']+=1
