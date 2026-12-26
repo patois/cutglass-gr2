@@ -276,6 +276,53 @@ class Tests(unittest.TestCase):
         self.assertEqual(self.browser.snapshot()['offset'],2)
         captured=self.browser.current();self.browser.activate(captured,remove=True)
         self.browser.activate(captured);self.assertTrue(self.browser.snapshot()['favourites'])
+    def test_hint_follows_operator_selection_and_shift_without_edits(self):
+        from file_browser import browser_hint
+        path=self.a/'01.wav';path.touch()
+        self.browser.open();self.loaded();self.browser.navigate(1)
+        state=self.browser.snapshot()
+        self.assertIn('SELECT AS 001',browser_hint(state,False))
+        self.assertIn('GO UP',browser_hint(state,True))
+        self.browser.toggle(path);state=self.browser.snapshot()
+        self.assertIn('DESELECT 001',browser_hint(state,False))
+        load=dict(state,action='LOAD')
+        self.assertIn('REPLACE',browser_hint(load,False))
+        self.assertIn('APPEND',browser_hint(load,True))
+        self.assertIn('AT LEAST ONE',browser_hint(dict(load,selected=()),True))
+        self.assertIn('TOP FOLDER',browser_hint(dict(state,path=self.root),True))
+        self.assertIn('PLAYLIST STAYS',browser_hint(dict(state,action='CLEAR SELECTION'),False))
+        self.assertIn('GO UP',browser_hint(dict(state,action='CLEAR SELECTION'),True))
+        self.assertEqual(browser_hint(dict(state,error='NOT READY'),False),'NOT READY')
+        self.assertEqual(browser_hint(dict(state,loading=True),False),'READING FOLDER...')
+        self.bookmarks.add(self.b);self.browser.show_favourites();state=self.browser.snapshot()
+        self.assertIn('OPEN FOLDER',browser_hint(state,False))
+        self.assertIn('REMOVAL',browser_hint(state,True))
+        self.assertIn('OPEN FOLDER',browser_hint(dict(state,action='OPEN'),True))
+        self.assertIn('REMOVAL',browser_hint(dict(state,action='DELETE BOOKMARK'),False))
+        self.assertEqual(self.browser.snapshot()['selected'],(path,))
+        self.assertEqual(self.bookmarks.snapshot()[1],(self.b,))
+
+    def test_operator_stripe_and_long_policy_fit_for_both_lists(self):
+        from file_browser import ROW_RECTS
+        from file_timeline import TRACK_MODES
+        class Drawing:
+            def __init__(self):self.words=[];self.rects=[]
+            def text(self,x,y,label,color,scale):self.words.append((x,y,x+len(label)*6*scale))
+            def rect(self,*v):self.rects.append(v)
+            def line(self,*args):pass
+        theme={k:k for k in ('ink','text','dim','accent','panel','active','raised')}
+        self.bookmarks.add(self.b)
+        for favourites in (False,True):
+            if favourites:self.browser.show_favourites()
+            for shift in (False,True):
+                for policy in TRACK_MODES:
+                    d=Drawing();draw_browser(d,self.browser,theme,shift=shift,order_label=policy+' / ERROR')
+                    x,y,_,h=ROW_RECTS[0]
+                    self.assertIn((x,y,5,h,'accent'),d.rects)
+                    self.assertTrue(all(x>=0 and end<=1000 for x,y,end in d.words))
+                    hints=[(x,end) for x,y,end in d.words if y==82]
+                    self.assertLess(hints[0][1],hints[1][0])
+
     def test_header_navigation_fit_and_held_feedback(self):
         class Drawing:
             def __init__(self):self.words=[];self.rects=[]
@@ -285,7 +332,7 @@ class Tests(unittest.TestCase):
         t={k:k for k in ('ink','text','dim','accent','panel','active','raised','vinyl')}
         self.bookmarks.add(self.b);self.header('BOOKMARKS');self.browser.set_selection([self.a/'one.wav',self.a/'two.wav']);self.browser.press(1,'BOOKMARKS')
         d=Drawing();draw_browser(d,self.browser,t,shift=True)
-        self.assertIn('1 BOOKMARKS',[label for _,_,label in d.words])
+        self.assertIn('1 BOOKMARK',[label for _,_,label in d.words])
         self.assertNotIn('2 SELECTED',[label for _,_,label in d.words])
         self.assertIn((*HEADER_ACTIONS[1][:4],'raised'),d.rects)
         for name in ('FILES','BOOKMARKS'):

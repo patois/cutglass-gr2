@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Clearer Operator focus and hints in Files — 2026-12-26
+
+**Implemented and validated in software.** A stripe marks the focused row. Larger hints explain the next Operator push, including selection number, playlist replacement or append, and bookmark removal. The illustrated manual and control reference cover these actions. Mappings are unchanged. Physical checks remain pending on the next grouped build. Installed e8aa4bb is unchanged.
+
 ## Keep repeat buffer writes outside the audio lock — 2026-12-26
 
 **Implemented and validated in software.** Repeat reads now use the same 512-frame temporary buffer as tempo reads. A new destination can fault in its own pages after unlocking. Each cell still checks source identity and retained bounds. [Tests and timing](VALIDATION.md#keep-repeat-buffer-writes-outside-the-audio-lock) show shorter lock holds at the cost of a small increase in total copy time. Pending grouped deployment after e8aa4bb.

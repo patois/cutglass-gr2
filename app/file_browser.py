@@ -302,14 +302,51 @@ def entry_label(entry,favourites):
     text=entry.name.upper()
     return text if len(text)<=71 else text[:43]+'...'+text[-25:]
 
+def browser_hint(state,shift):
+    """Describe the next Operator push using the same snapshot as the rows."""
+    if state['error']:return state['error'].upper()[:110]
+    if state['loading']:return 'READING FOLDER...'
+    action=state['action'];favourites=state['favourites']
+    if action=='FILES':return 'PUSH TO RETURN TO FILES' if favourites else 'FILES OPEN'
+    if action=='BOOKMARK':
+        if shift:return 'PUSH TO REVIEW REMOVAL' if state['bookmarked'] else 'FOLDER NOT BOOKMARKED'
+        return 'FOLDER ALREADY BOOKMARKED' if state['bookmarked'] else 'PUSH TO BOOKMARK THIS FOLDER'
+    if favourites:
+        if not state['entries']:return 'NO BOOKMARKS / CHOOSE FILES TO ADD ONE'
+        if action=='DELETE BOOKMARK' or shift and action!='OPEN':
+            return 'PUSH TO REVIEW REMOVAL / FILES STAY ON DISK'
+        if action=='BOOKMARKS':return 'BOOKMARKS SHARED BY BOTH DECKS'
+        return 'PUSH TO OPEN FOLDER / SELECTION STAYS'
+    if action=='BOOKMARKS':return 'PUSH TO OPEN BOOKMARKS'
+    count=len(state['selected'])
+    if action=='LOAD':
+        if not count:return 'SELECT AT LEAST ONE FILE FIRST'
+        return 'PUSH TO APPEND TO PLAYLIST' if shift else 'PUSH TO REPLACE PLAYLIST / SHIFT TO APPEND'
+    parent='AT TOP FOLDER' if state.get('root')==state['path'] else 'PUSH TO GO UP A FOLDER'
+    if shift or action=='PARENT':return parent
+    if action=='SELECT ALL':return 'PUSH TO ADD UNSELECTED FILES IN THIS FOLDER'
+    if action=='CLEAR SELECTION':return 'PUSH TO CLEAR SELECTION / PLAYLIST STAYS'
+    if action=='CLOSE':return 'PUSH TO CLOSE AND DISCARD SELECTION'
+    entries=state['entries'];cursor=state['cursor']
+    if not 0<=cursor<len(entries):return ''
+    entry=entries[cursor]
+    if entry.parent and len(entries)==1:return 'NO SUPPORTED AUDIO FILES / CHECK DRIVE' if state.get('root')==state['path'] else 'NO SUPPORTED AUDIO FILES / PUSH TO GO UP'
+    if entry.directory:return parent if entry.parent else 'PUSH TO OPEN FOLDER'
+    number=state['selection'].get(entry.path)
+    if number:return f'PUSH TO DESELECT {number:03d} / PRESET TO LOAD'
+    return f'PUSH TO SELECT AS {count+1:03d}'
+
+
 def draw_browser(d,browser,theme,*,shift=False,order_label=None,state=None):
     s=browser.snapshot() if state is None else state;ink=theme['ink'];text=theme['text'];dim=theme['dim'];accent=theme['accent'];panel=theme['panel']
     d.rect(0,0,1024,600,ink);d.text(24,22,'BROWSER',text,3)
     d.rect(190,6,338,50,theme['raised'])
-    d.text(24,62,str(s['path']).upper()[-115:],dim,1)
-    d.text(24,82,'SELECT A FOLDER / OPEN TO VISIT / DELETE BOOKMARK ASKS FIRST' if s['favourites'] else 'OP: SELECT / PUSH: OPEN / SHIFT+PUSH: PARENT / PRESET: LOAD',dim,1)
-    if order_label is not None:d.text(620,82,'SHIFT+MAC: '+order_label,dim,1)
-    count=len(s['selected']);label=str(s['bookmark_count'])+' BOOKMARKS' if s['favourites'] else str(count)+' SELECTED';d.text(1000-len(label)*12,66,label,accent,2)
+    folder=str(s['path']).upper()[-115:]
+    d.text(24,62,folder,dim,1.5 if len(folder)<=78 else 1)
+    hint='TURN OPERATOR TO MOVE / PUSH TO OPEN / SHIFT+PUSH TO REMOVE' if s['favourites'] else 'TURN OPERATOR TO MOVE / PRESET TO LOAD / SHIFT+PRESET TO APPEND'
+    d.text(24,82,hint,dim,1.5)
+    if order_label is not None:d.text(620,82,'SHIFT+MAC  '+order_label,dim,1.5)
+    count=len(s['selected']);label=str(s['bookmark_count'])+(' BOOKMARK' if s['bookmark_count']==1 else ' BOOKMARKS') if s['favourites'] else str(count)+' SELECTED';d.text(1000-len(label)*12,66,label,accent,2)
     if s['favourites'] and not s['entries']:d.text(40,150,'NO BOOKMARKS / CHOOSE FILES THEN ADD BOOKMARK',dim,2)
     for i,rect in enumerate(ROW_RECTS):
         index=s['offset']+i
@@ -317,13 +354,15 @@ def draw_browser(d,browser,theme,*,shift=False,order_label=None,state=None):
         entry=s['entries'][index];x,y,w,h=rect;active=index==s['cursor'] or s['favourites'] and entry.path==s['bookmark'];chosen=s['selection'].get(entry.path)
         d.rect(x,y,w,h,theme['raised'] if entry.path in s['pressed'] else theme['active'] if active else panel)
         prefix='BMK' if s['favourites'] else 'UP ' if entry.parent else 'DIR' if entry.directory else f'{chosen:03d}' if chosen else ' + '
+        if index==s['cursor']:d.rect(x,y,5,h,accent)
         if entry.path in s['pressed']:d.rect(x,y,w,3,accent)
         d.text(x+14,y+18,prefix,accent if chosen or entry.directory else dim,2)
         d.text(x+78,y+18,entry_label(entry,s['favourites']),text,2)
-    if s['entries']:
-        d.text(24,489,f'{min(s["cursor"]+1,len(s["entries"]))} / {len(s["entries"])}',dim,1)
-    footer=s['error'][:110] if s['error'] else 'READING FOLDER...' if s['loading'] else 'BOOKMARKS SHARED BY BOTH DECKS' if s['favourites'] else 'NO SUPPORTED AUDIO FILES / OPEN A FOLDER' if len(s['entries'])==1 and s['entries'][0].parent else 'SELECTION ORDER = CONTINUOUS RECORD ORDER'
-    d.text(170,489,footer,dim,1)
+    if s['entries'] and not s['action']:
+        position=f'{s["cursor"]+1} / {len(s["entries"])}'
+        d.text(24,487,position,dim,1.5 if len(position)<=14 else 1)
+    footer=browser_hint(s,shift)
+    if footer:d.text(170,485,footer,text,2 if len(footer)<=69 else 1)
     for x,y,w,h,name in s['actions']:
         selected=(name=='FILES' and not s['favourites']) or (name=='BOOKMARKS' and s['favourites'])
         d.rect(x,y,w,h,theme['raised'] if name in s['pressed'] else theme['active'] if selected or name=='LOAD' and count else panel)

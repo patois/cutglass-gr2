@@ -376,16 +376,14 @@ for next time. If the beat stays unclear, the field can remain blank.
 
 ## Settings: GLOBAL, DECK 1 and DECK 2
 
-SETTINGS opens the full-screen settings menu. The three header tabs select
-GLOBAL preferences or the explicit DECK 1 / DECK 2 editing target. Global
-preferences have their own category list and cards; they never appear among
-a deck's VINYL setup. Every card also identifies its scope. Changing the deck
-target never copies settings. Hold SETTINGS and press WIN or FIL to open or
-retarget Deck 1 or Deck 2 settings. Deck pages keep their cursor and edit level.
-From GLOBAL this opens the deck area. Releasing SETTINGS leaves the menu open. Shift+WIN / Shift+FIL retains its existing focus
-switch, keeping category/cursor/edit context; when viewing a global category
-this changes encoder focus without changing global values. Header deck tabs
-explicitly return to the deck category area. GLOBAL retains deck focus.
+Press **Menu** to open Settings. Tap GLOBAL for shared preferences or DECK 1
+or DECK 2 for that deck's categories. Each card shows what it affects.
+GLOBAL keeps deck focus. Changing decks never copies settings.
+
+Hold Menu and press WIN or FIL to open that deck's settings. From GLOBAL this
+opens the deck area. From a deck page it keeps your cursor and edit level.
+Release Menu to leave Settings open. Shift+WIN or Shift+FIL keeps the current
+category, cursor and edit level, even in GLOBAL, where only encoder focus changes.
 
 | Navigation | Action |
 | --- | --- |
@@ -398,12 +396,10 @@ explicitly return to the deck category area. GLOBAL retains deck focus.
 | Shift+push | Return one level: Value editing → Items → Categories → performance. |
 | Touch | Tap header/category/choice/action cards; drag numeric cards horizontally. A card's ? opens help. |
 
-Preferences autosave. Audio buffering applies on reopening; file adoption and
-marker selection retain their existing staging. Copy setup has its own review.
-Master/Phones remain shared listening controls. Existing physical performance
-encoders retain their assignments and focused deck; hiding overlays or entering
-Settings does not remap them. Physical fader pickup remains active and must not
-steal menu focus. Performance bars are absent from Settings.
+Preferences save automatically. Reopen Cutglass to apply AUDIO BUFFER.
+Review COPY VINYL SETUP before applying it. Settings hides performance bars.
+The top and right encoders keep their assignments and deck focus. The fader
+keeps pickup and leaves the menu cursor alone. Master and Phones stay active.
 
 ### GLOBAL categories
 
@@ -640,13 +636,18 @@ row ownership are captured at press time, including if Shift is released first.
 These controls only act while the browser is active; performance panel mappings
 and the load-confirmation modal retain their existing rules.
 
+The stripe on the left marks the row under Operator control. Read the hint
+below the list before pushing. Hold Shift to see what the next Shift+push
+will do. A number beside a file shows when you selected it. REVERSE and
+RANDOM can play those files in a different order.
+
 Long names show both ends so you can distinguish takes and mixes. Links
 to the same file or folder appear once per folder under the target name.
 If you move to a footer action while a folder loads, it stays focused when
 the rows appear.
 
-SELECT ALL selects supported files in the current folder in their displayed
-order. CLEAR SELECTION deselects pending files without changing the existing
+SELECT ALL keeps your existing choices and adds the remaining supported files
+in this folder in the order shown. CLEAR SELECTION deselects pending files without changing the existing
 playlist, its pending decode/queue, playback or captured history. LOAD replaces
 this deck's playlist with the selected files. Hold Shift to change the button
 label to APPEND and add the selected files to the existing playlist instead,
@@ -1139,10 +1140,7 @@ Master changes the onboard main mix. The onboard headphones still follow
 that mix. The USB device's own volume also matters. If Cutglass loses the
 launcher's volume reading, USB cue mutes.
 
-Cutglass checks for USB devices once a second. Moving a device to another
-port creates a new choice. A hub can add more outputs. On reconnect, fresh
-audio fades in. Source changes blend and peak protection stays active.
-
-USB headphones can lag the main output in LIVE and FILE. Listening to both
-together can sound hollow or produce an echo. See [USB cue setup](USB_HEADPHONE_CUE.md)
-for details and [validation notes](VALIDATION.md) for physical checks.
+Cutglass checks USB ports every second. A different port creates a new choice.
+Hubs can add outputs. Reconnecting fades audio in. Source changes blend with
+peak protection active. USB audio can lag main in LIVE and FILE. Hearing both
+can produce an echo. See [USB cue setup](USB_HEADPHONE_CUE.md) and [physical checks](VALIDATION.md).

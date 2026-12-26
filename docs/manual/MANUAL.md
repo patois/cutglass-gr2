@@ -16,7 +16,7 @@ Deck 2 starts stopped. Operator is the large knob beside the fader.
 2. **Load a file.** Press **MAC**. Turn Operator to browse, push to open a
    folder or select a file. Press **Preset** to load. Choose **YES** if asked.
 
-![Check DECK 1 at the top right. 001 marks INTRO.WAV as the first selection. Long names keep the mix and file extension visible.](assets/browser.png)
+![DECK 1 is the target. The left stripe marks INTRO.WAV, your first selection. The hint below the list tells you that pushing Operator again would deselect it.](assets/browser.png)
 
 3. **Check the motor.** If the bottom left says MOTOR OFF, press **Play**.
    If it says MOTOR ON, let it run. Bring up Master slowly.
@@ -71,7 +71,8 @@ Press **MAC** or **Shift+Preset** to browse `/media` while playing. Push
 Operator to open a folder. Choose **..** to go up one level.
 
 1. Push Operator or press Record to select a file. Repeat to deselect.
-   Numbers show your selection order. SELECT ALL uses the order on screen.
+   Numbers show selection order. REVERSE or RANDOM can change playback order.
+   SELECT ALL adds the remaining files in the order shown.
    CLEAR SELECTION drops the draft and keeps the playing list.
 2. Check the deck. Press **Preset** or tap **LOAD** to replace the list.
    Hold Shift with either action to add files to the end.
