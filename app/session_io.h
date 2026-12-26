@@ -277,6 +277,13 @@ void *session_open(int capacity,const char *analog,const char *usb){
  return s;
  bad:if(s->a.lib)dlclose(s->a.lib);session_core_close(s->core);pthread_mutex_destroy(&s->cue.lock);pthread_mutex_destroy(&s->lock);free(s);return NULL;
 }
+/* Select once before publishing the borrowed deck handles. The ordinary
+ * session_open ABI retains deck_beat_features and deck_tempo histories. */
+void *session_open_performance(int capacity,const char *analog,const char *usb){
+ SessionIO *s=session_open(capacity,analog,usb);
+ if(s)for(int i=0;i<2;i++)s->core->deck[i]->source_tempo_only=1;
+ return s;
+}
 #include "cue_io.h"
 /* ProcessingLayout reserves the first allowed CPU for background work
  * and the fourth for output. Only use the former when a FIFO helper

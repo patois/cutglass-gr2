@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Remove duplicate beat tracking from audio delivery — 2026-12-26
+
+**Implemented and validated in software.** The app leaves source BPM analysis to the worker. Native compatibility sessions retain their separate input and vinyl feature streams. Capture changes, including two-deck restores, now establish an explicit boundary for LIVE BPM history. [Checks and timing](VALIDATION.md#remove-duplicate-beat-tracking-from-audio-delivery). Next compare the grouped build on the physical instrument, including frame tails, audio counters and rounded releases. ec1a129 remains installed.
+
 ## Scratch releases with rounded touch coordinates — 2026-12-26
 
 **Implemented and validated in software.** Check cumulative travel after a sharp slowdown and resolve braking over three intervals when individual speed drops are ambiguous. Explicit stops and delayed-lift guards remain. The small-record replay still undershoots half-speed and overestimates some brakes. [Comparisons](VALIDATION.md#scratch-releases-with-rounded-touch-coordinates). Repeat the signed protocol cases in a grouped physical build. Hand feel and listening remain open. Installed version remains ec1a129 with diagnostics off.

@@ -90,7 +90,29 @@ See the [performance controls](CONTROLS.md#performance-deck-1-deck-2-and-combine
 
 Touch pressure is unavailable, so downforce, finger friction, stylus skipping and detailed cartridge response are not identified by this model. Their absence must not be hidden behind authenticity claims.
 
-SIGUSR2 requests a short diagnostic snapshot without changing transport. A bounded four-second RAM tap records delivered, pre-Master PCM together with read position, velocity, gain, and raw interpolated ring samples; recent source input events accompany it. Motion tags and the premixer vinyl beat stream share the protection delay so that they describe the corresponding delivered samples. Files are created only on request under `/tmp/cutglass-diagnostics`. This is a software signal trace, not a post-DAC capture or an end-to-end finger-to-sound latency measurement. Diagnostic recordings contain user audio and must not be included in source commits or redistribution.
+## Tempo and diagnostic signals
+
+The two-deck app estimates LIVE tempo from the floating-point capture ring
+and FILE tempo from decoded source audio. These workers run outside audio
+delivery. A capture route change marks the first sample of the new source,
+including when restoring both routes together. The analyzer drops earlier
+evidence at that boundary. A rejected route change preserves the current
+analysis. This leaves the recording and playback head intact.
+
+The app uses `session_open_performance`. It skips the separate energy
+trackers for quantized input and delivered vinyl. Their historical
+`deck_beat_features` and `deck_tempo` interfaces remain available through
+`session_open` and standalone decks. The two-deck BPM display uses neither
+interface.
+
+Diagnostics are off by default. During an explicitly enabled test,
+SIGUSR2 requests up to four seconds of delivered pre-Master audio and
+aligned motion tags for the selected deck. The trace includes source
+events and transition data. Its files live in a timestamped directory
+under the app data folder at `work/runtime/diagnostics`. This measures
+software output before conversion to analog. Measuring finger-to-sound
+latency requires a separate physical test. Keep recordings out of source
+commits and releases.
 
 ## Reconstruction bandwidth and cost
 

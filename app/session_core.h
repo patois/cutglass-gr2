@@ -138,7 +138,9 @@ int session_core_restore(DeckSession *s,const DeckRouting *routes){
   if((e->held && routes->file[i]!=e->file_mode) || (routes->file[i] && (!e->files.capacity || e->files.end<=e->files.first)))ok=0;
  }
  if(ok){
-  for(int i=0;i<2;i++)if(s->routing.capture[i]!=routes->capture[i])s->deck[i]->source_jump_pending=0;
+  for(int i=0;i<2;i++)if(s->routing.capture[i]!=routes->capture[i]){
+   s->deck[i]->source_jump_pending=0;reset_capture_tempo(s->deck[i]);
+  }
   __atomic_store_n(&s->routing_word,deck_routing_pack(routes),__ATOMIC_RELEASE);
   s->routing=*routes;
   for(int i=0;i<2;i++){source_mode_locked(s->deck[i],routes->file[i]);s->deck[i]->vinyl_pending=0;}
@@ -155,7 +157,7 @@ int session_core_route(DeckSession *s,int deck,int capture,int file){
  if(ok){
   ok=!(e->held && file!=e->file_mode) && (!file || (e->files.capacity && e->files.end>e->files.first)) && deck_routing_change(&s->routing_word,deck,capture,file,&next);
   if(ok){
-   if(s->routing.capture[deck]!=capture)e->source_jump_pending=0;
+   if(s->routing.capture[deck]!=capture){e->source_jump_pending=0;reset_capture_tempo(e);}
    s->routing=next;source_mode_apply_locked(e,file);e->vinyl_pending=0;publish_panel(e);
   }
  }
@@ -175,7 +177,7 @@ int session_core_capture_flags(DeckSession *s,int deck,int capture,int jump_live
   if(s->routing.capture[deck]!=capture){
    Engine *e=deck==0?s->deck[0]:s->deck[1];pthread_mutex_lock(&e->lock);
    e->source_jump_pending=jump_live!=0;e->source_jump_epoch=e->written;
-   memset(&e->live_beats,0,sizeof(e->live_beats));pthread_mutex_unlock(&e->lock);
+   reset_capture_tempo(e);pthread_mutex_unlock(&e->lock);
   }
   s->routing=next;
  }
@@ -267,7 +269,7 @@ int session_core_render(DeckSession *s,int16_t *out,int frames){
   for(int deck=0;deck<2;deck++){
    Engine *e=s->deck[deck];
    if(!e->diagnostics_off){e->rendered[i]=s->tags[deck][delivered];e->rendered[i].left=out[i*2];e->rendered[i].right=out[i*2+1];}
-   for(int ch=0;ch<2;ch++)e->rendered_vinyl[i*2+ch]=s->delayed[deck][delivered][ch];
+   if(!e->source_tempo_only)for(int ch=0;ch<2;ch++)e->rendered_vinyl[i*2+ch]=s->delayed[deck][delivered][ch];
   }
  }
  s->rendered+=(uint64_t)frames;

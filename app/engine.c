@@ -120,6 +120,9 @@ typedef struct {
  uint64_t transition_id,transition_clock;
  unsigned *routing_state;int routing_deck;
  double source_position[2],source_cue[2];int source_ready[2],source_cue_set[2];
+ /* The performance session estimates source BPM on its own worker.
+  * Legacy users can still request callback-generated feature streams. */
+ uint64_t tempo_epoch;int source_tempo_only;
  Alsa a; Mechanics mechanics;PlatterGesture platter;BeatFeatures live_beats,vinyl_beats; char input[128],error[256];
  float wave_snapshot[2][(HIST+2)*2];
  float *groove;PhonoFilter encoder,decoder;int cartridge;double phono_wet,phono_gain;
@@ -778,6 +781,10 @@ static void capture_groove(Engine *e,int count){
  }
  memmove(e->phase_history,e->phase_history+count,(PHONO_PHASE_TAPS-1)*sizeof(e->phase_history[0]));
 }
+static void reset_capture_tempo(Engine *e){
+ e->tempo_epoch=e->written;
+ if(!e->source_tempo_only)memset(&e->live_beats,0,sizeof(e->live_beats));
+}
 static void deck_append_internal(Engine *e,const int16_t *data,const float *floating,int frames){
  if(frames>0){if(e->render_clock>e->capture_render_clock)e->capture_clock_ready=1;e->capture_render_clock=e->render_clock;}
  for(int i=0;i<frames;i++){
@@ -791,7 +798,7 @@ static void deck_append_internal(Engine *e,const int16_t *data,const float *floa
    if(e->groove)e->phase_history[PHONO_PHASE_TAPS-1+n][ch]=(float)phono_step(&e->encoder,ch,s,1);
    e->history[e->hpos*2+ch]=(int16_t)lrint(clamp(s*32768,-32768,32767));
   }
-  beat_sample(&e->live_beats,e->history[e->hpos*2]/32768.0,e->history[e->hpos*2+1]/32768.0);
+  if(!e->source_tempo_only)beat_sample(&e->live_beats,e->history[e->hpos*2]/32768.0,e->history[e->hpos*2+1]/32768.0);
   e->hpos=(e->hpos+1)%HIST;e->written++;
   if(e->groove && (n+1==BLOCK || i+1==frames))capture_groove(e,n+1);
  }
@@ -841,8 +848,9 @@ static void *capture(void *v){
  done:pcm_clear(e,1);pthread_mutex_lock(&e->lock);e->recording=0;pthread_mutex_unlock(&e->lock);e->a.close(p);return NULL;
 }
 static void output_diagnostics(Engine *e,int offset,int count){
+ if(e->source_tempo_only && e->diagnostics_off)return;
  for(int i=0;i<count;i++){
-  beat_sample(&e->vinyl_beats,e->rendered_vinyl[(offset+i)*2],e->rendered_vinyl[(offset+i)*2+1]);
+  if(!e->source_tempo_only)beat_sample(&e->vinyl_beats,e->rendered_vinyl[(offset+i)*2],e->rendered_vinyl[(offset+i)*2+1]);
   if(e->diagnostics_off)continue;
   DiagnosticFrame frame=e->rendered[offset+i];
   e->playback_history[e->playback_hpos*2]=frame.left;e->playback_history[e->playback_hpos*2+1]=frame.right;
@@ -1613,7 +1621,7 @@ int deck_frame_status(Engine *e,Status *s,FileStatus *file,int immediate){
 }
 void deck_source(Engine *e,const char *input){
  __atomic_store_n(&e->capture_stop,1,__ATOMIC_RELAXED);if(e->ct)pthread_join(e->capture,NULL);
- pthread_mutex_lock(&e->lock);snprintf(e->input,128,"%s",input);memset(&e->live_beats,0,sizeof(e->live_beats));e->error[0]=0;pthread_mutex_unlock(&e->lock);
+ pthread_mutex_lock(&e->lock);snprintf(e->input,128,"%s",input);reset_capture_tempo(e);e->error[0]=0;pthread_mutex_unlock(&e->lock);
  __atomic_store_n(&e->capture_stop,0,__ATOMIC_RELAXED);e->ct=pthread_create(&e->capture,NULL,capture,e)==0;
 }
 /* Callers hold the engine lock and validate the retained range.
@@ -1933,7 +1941,7 @@ int deck_tempo_model_snapshot(SpectralTempo *s,float *out,int frames){
 int deck_tempo_discard(Engine *e,SpectralTempo *s,uint64_t *cursor){
  if(!e || !s || !cursor)return 0;
  pthread_mutex_lock(&e->lock);
- uint64_t end=e->written,epoch=end-e->live_beats.ticks*BEAT_HOP-e->live_beats.samples;
+ uint64_t end=e->written,epoch=e->tempo_epoch;
  pthread_mutex_unlock(&e->lock);
  spectral_reset(s);cursor[0]=end;cursor[1]=epoch;return 1;
 }
@@ -1950,7 +1958,7 @@ int deck_tempo_result(SpectralTempo *s,double *rows,double *summary){
 int deck_tempo_capture(Engine *e,SpectralTempo *s,uint64_t *cursor){
  if(!e || !s || !cursor)return 0;
  pthread_mutex_lock(&e->lock);
- uint64_t end=e->written,epoch=end-e->live_beats.ticks*BEAT_HOP-e->live_beats.samples;
+ uint64_t end=e->written,epoch=e->tempo_epoch;
  uint64_t first=oldest(e);if(first<epoch)first=epoch;
  if(end-first>RATE*16)first=end-RATE*16;
  pthread_mutex_unlock(&e->lock);
@@ -1958,7 +1966,7 @@ int deck_tempo_capture(Engine *e,SpectralTempo *s,uint64_t *cursor){
  while(cursor[0]<end){
   float pcm[BLOCK*2];int count=(int)fmin(BLOCK,end-cursor[0]);
   pthread_mutex_lock(&e->lock);
-  uint64_t current_epoch=e->written-e->live_beats.ticks*BEAT_HOP-e->live_beats.samples;
+  uint64_t current_epoch=e->tempo_epoch;
   if(current_epoch!=epoch || cursor[0]<oldest(e)){pthread_mutex_unlock(&e->lock);spectral_reset(s);return 0;}
   copy_live_block(e,cursor[0],pcm,count);
   pthread_mutex_unlock(&e->lock);

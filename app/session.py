@@ -43,7 +43,7 @@ class DualAudio:
         ptr=C.c_void_p;i=C.c_int;d=C.c_double
         for name,args,result in (
             ('session_cue_profile',[ptr,i],i),('session_cue_config',[ptr,C.c_char_p,i,d],i),('session_cue_status',[ptr,C.POINTER(CueStatus)],None),('session_cue_status_size',[],C.c_uint),
-            ('session_open',[i,C.c_char_p,C.c_char_p],ptr),('session_close',[ptr],None),('session_start',[ptr],i),('session_diagnostics',[ptr,i],None),
+            ('session_open_performance',[i,C.c_char_p,C.c_char_p],ptr),('session_close',[ptr],None),('session_start',[ptr],i),('session_diagnostics',[ptr,i],None),
             ('session_deck',[ptr,i],ptr),('session_capture_source',[ptr,i,i],i),('session_route',[ptr,i,i,i],i),
             ('session_capture_source_flags',[ptr,i,i,i],i),
             ('session_restore',[ptr,C.POINTER(Routes)],i),('session_routes',[ptr,C.POINTER(Routes)],i),
@@ -57,7 +57,7 @@ class DualAudio:
         if self.lib.session_cue_status_size()!=C.sizeof(CueStatus):raise RuntimeError('Cue status ABI mismatch')
         if self.lib.session_status_size()!=C.sizeof(SessionStatus):raise RuntimeError('Session status ABI mismatch')
         if self.lib.session_timing_size()!=C.sizeof(SessionTiming):raise RuntimeError('Session timing ABI mismatch')
-        self.handle=self.lib.session_open(p['history_frames_per_deck'],Audio.device('analog'),Audio.device('usb'))
+        self.handle=self.lib.session_open_performance(p['history_frames_per_deck'],Audio.device('analog'),Audio.device('usb'))
         if not self.handle:raise RuntimeError('Cannot allocate the two-deck session or load audio support')
         self.mix=0.;self.sharp=False;self.lag=1.;self.decks=()
         try:self.decks=(Audio('analog',_session=self,_deck=0),Audio('usb',_session=self,_deck=1))

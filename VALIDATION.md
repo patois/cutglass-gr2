@@ -30,6 +30,12 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Remove duplicate beat tracking from audio delivery
+
+2026-12-26, ARM64 macOS host. All 1,198 tests passed. Debian 12 ARM64 passed 279 focused tests plus session I/O, core, recovery, USB cue, diagnostics, timing, session pipeline and legacy beat comparisons. Across 160 variable-sized blocks, the assisted source-only path matched serial compatibility output, stereo cue and both stems byte for byte with signed scratching, partial commits, changing routes and diagnostic toggles. Native LIVE analysis state matched on both decks after 450 input blocks. Verified capture, direct routing, accepted and rejected restores, unchanged input and discarding history.
+
+In the ARM64 builder, alternated six runs per mode, each 2,000 dual-deck 128-frame blocks, using thread CPU time around both input appends, synchronous rendering and delivery. At -O2 -mtune=cortex-a72 the median of run means fell from 60.02 to 54.62 microseconds. The actual GR-2 uses different scheduling and may render in parallel. No hardware deadline or audio fidelity inference.
+
 ## Scratch releases with rounded touch coordinates
 
 2026-12-26, ARM64 macOS host. 1,198 tests passed. Compared with ec1a129 using rounded projected 75 mm arcs at 17% zoom, 120 starting angles, 8 ms reports. Mean absolute release error in nominal speeds fell from 0.674 to 0.186 for 6× to 1× and 0.500 to 0.324 for 6× to 0.5×. The 2.5/1.5/0.5 brake to rest improved from 1.314 to 0.922. Explicit stops and 1/0.5/0.1 tails after a hard slowdown stayed at zero. Revised two uncertainty fixtures to distinguish unresolved total movement from resolved multi-step evidence. Retained the original widths as positive cases.

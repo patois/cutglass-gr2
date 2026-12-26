@@ -53,12 +53,50 @@ static void check_diagnostics(void){
  }
  assert(audible);session_close(plain);session_close(test);
 }
-static void check_stem_worker(void){
+static void check_source_tempo(void){
+ SessionIO *session=session_open_performance(65536,"analog","usb");assert(session);
+ DeckSession *s=session->core;
+ Engine *e=s->deck[0];assert(e->source_tempo_only && s->deck[1]->source_tempo_only);
+ SpectralTempo *t=deck_tempo_open(0);assert(t);
+ uint64_t cursor[2]={0};
+ for(int n=0;n<10;n++)input_block(s,n);
+ assert(deck_tempo_capture(e,t,cursor) && t->frames==10*BLOCK && !cursor[1]);
+ assert(session_core_capture(s,0,DECK_INPUT_ANALOG));
+ input_block(s,10);
+ assert(deck_tempo_capture(e,t,cursor) && t->frames==11*BLOCK && !cursor[1]);
+ assert(session_core_route(s,0,DECK_INPUT_USB,0));
+ input_block(s,11);
+ assert(deck_tempo_capture(e,t,cursor) && t->frames==BLOCK && cursor[1]==11*BLOCK);
+ DeckRouting routes={{DECK_INPUT_ANALOG,DECK_INPUT_USB},{0,1}};
+ assert(!session_core_restore(s,&routes));
+ input_block(s,12);
+ assert(deck_tempo_capture(e,t,cursor) && t->frames==2*BLOCK && cursor[1]==11*BLOCK);
+ routes.file[1]=0;assert(session_core_restore(s,&routes));
+ input_block(s,13);
+ assert(deck_tempo_capture(e,t,cursor) && t->frames==BLOCK && cursor[1]==13*BLOCK);
+ assert(session_core_capture(s,0,DECK_INPUT_USB));
+ input_block(s,14);
+ assert(deck_tempo_capture(e,t,cursor) && t->frames==BLOCK && cursor[1]==14*BLOCK);
+ assert(deck_tempo_discard(e,t,cursor) && cursor[0]==15*BLOCK && cursor[1]==14*BLOCK);
+ input_block(s,15);
+ assert(deck_tempo_capture(e,t,cursor) && t->frames==BLOCK && cursor[1]==14*BLOCK);
+ assert(!e->live_beats.samples && !e->live_beats.ticks);
+ deck_tempo_close(t);session_close(session);
+}
+static void check_stem_worker(int source_only){
  SessionIO *serial=session_allocate(65536,"analog","usb"),*split=session_allocate(65536,"analog","usb");
  assert(serial && split);
  DeckSession *a=serial->core,*b=split->core;
+ for(int d=0;d<2;d++)b->deck[d]->source_tempo_only=source_only;
  assert(!stem_worker_start(b,INT_MAX,0) && !b->helper);
  for(int n=0;n<450;n++){input_block(a,n);input_block(b,n);}
+ for(int d=0;d<2;d++){
+  SpectralTempo *x=deck_tempo_open(0),*y=deck_tempo_open(0);assert(x && y);
+  uint64_t cx[2]={0},cy[2]={0};
+  assert(deck_tempo_capture(a->deck[d],x,cx) && deck_tempo_capture(b->deck[d],y,cy));
+  assert(x->ticks && !memcmp(cx,cy,sizeof(cx)) && !memcmp(x,y,sizeof(*x)));
+  deck_tempo_close(x);deck_tempo_close(y);
+ }
  for(int j=0;j<2;j++){
   DeckSession *s=j?b:a;
   steady(s);session_core_mix(s,.45,1,.6);
@@ -106,7 +144,10 @@ static void check_stem_worker(void){
   for(int d=0;d<2;d++){
    Engine *x=a->deck[d],*y=b->deck[d];
    assert(!memcmp(a->stem[d],b->stem[d],frames*2*sizeof(float)));
-   assert(!memcmp(x->rendered_vinyl,y->rendered_vinyl,frames*2*sizeof(float)));
+   if(source_only){
+    assert(!y->vinyl_beats.ticks && !y->vinyl_beats.samples && !y->live_beats.ticks && !y->live_beats.samples);
+    assert(x->live_beats.ticks || n>=60);
+   }else assert(!memcmp(x->rendered_vinyl,y->rendered_vinyl,frames*2*sizeof(float)));
    assert(x->position==y->position && x->written==y->written && x->played==y->played);
    assert(x->render_clock==y->render_clock && x->diagnostics_written==y->diagnostics_written);
   }
@@ -117,7 +158,7 @@ static void check_stem_worker(void){
  puts("PASS: serial and assisted PCM, EQ, cue, taps, route changes, partial commits and synchronous reclaim");
 }
 int main(void){
- check_stem_worker();check_diagnostics();
+ check_source_tempo();check_stem_worker(0);check_stem_worker(1);check_diagnostics();
  DeckSession *s=session_core_open(65536);assert(s);
  assert(deck_panel_bits(s->deck[0])==1 && !deck_panel_bits(s->deck[1]));
  DeckRouting initial,observed;session_core_routes(s,&initial);
