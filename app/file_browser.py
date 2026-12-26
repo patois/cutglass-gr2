@@ -2,6 +2,7 @@
 """Full-screen, asynchronous directory browser with ordered multi-selection."""
 from contextlib import contextmanager
 from dataclasses import dataclass
+import errno
 import heapq
 import os
 from pathlib import Path
@@ -116,10 +117,12 @@ class FileBrowser:
     def parent_entry(self,path=None):
         # The loading row only needs the stored canonical path. Resolving
         # each ancestor here would block input on storage every time Files
-        # reopens. Activation and the worker's final row both revalidate it.
+        # reopens. The worker pins every component before reading the folder.
         if path is None:
             parent=self.path.parent if self.path!=self.root else self.root
-        else:parent=self.safe_path(path.parent) or self.root
+        else:
+            parent=path.parent
+            if self.safe_path(parent)!=parent:parent=self.root
         return Entry(parent,True,True)
     def press(self,token,target=None):
         with self.lock:
@@ -127,11 +130,18 @@ class FileBrowser:
             else:self.held[token]=target
     def clear_pressed(self):
         with self.lock:self.held.clear()
+    def _queue_folder(self,path):
+        # Called under the browser lock with an already resolved folder.
+        # Leave storage access to scan_folder, including after a row has
+        # been replaced by a link since the last scan.
+        self.path=path if path.is_relative_to(self.root) and '..' not in path.parts else self.root
+        self.sequence+=1;self.favourites=False;self.loading=True;self.error=''
+        self.entries=(self.parent_entry(),);self.cursor=self.offset=0
+        self.event.set()
     def open(self,path=None):
+        if path is not None:path=self.safe_path(path) or self.root
         with self.lock:
-            if path is not None:self.path=self.safe_path(path) or self.root
-            self.sequence+=1;self.favourites=False;self.loading=True;self.error='';self.entries=(self.parent_entry(),);self.cursor=self.offset=0
-            self.event.set()
+            self._queue_folder(self.path if path is None else path)
     def _refresh_favourites(self):
         version,paths=self.bookmarks.snapshot()
         if self.favourites and version!=self.bookmark_version:
@@ -195,7 +205,8 @@ class FileBrowser:
     def _index_selection(self):
         self.selection=MappingProxyType({path:i+1 for i,path in enumerate(self.selected)});self.ordered=tuple(self.selected)
     def set_selection(self,paths):
-        with self.lock:self.selected=list(dict.fromkeys(q for p in paths if (q:=self.safe_path(p)) is not None));self._index_selection()
+        selected=list(dict.fromkeys(q for p in paths if (q:=self.safe_path(p)) is not None))
+        with self.lock:self.selected=selected;self._index_selection()
     def toggle(self,path):
         path=self.safe_path(path)
         if path is None:return
@@ -217,6 +228,9 @@ class FileBrowser:
                 except ValueError:return False
             favourites=self.favourites
             if favourites:self.bookmark_focus=entry.path
+            elif entry.directory:
+                self._queue_folder(entry.path)
+                return False
         if favourites:
             if remove:
                 changed=self.bookmarks.remove(entry.path)
@@ -228,14 +242,14 @@ class FileBrowser:
             if not available:
                 with self.lock:self.error='BOOKMARK UNAVAILABLE / CONNECT DRIVE OR DELETE BOOKMARK'
                 return False
-            self.open(path)
-        elif entry.directory:self.open(entry.path)
+            with self.lock:self._queue_folder(path)
         else:self.toggle(entry.path)
         return False
     def action(self,name):
         if name=='PARENT':
-            with self.lock:path=self.path if self.favourites else self.path.parent
-            self.open(path)
+            with self.lock:
+                parent=self.entries[0] if self.entries and self.entries[0].parent else self.parent_entry()
+                self._queue_folder(self.path if self.favourites else parent.path)
         elif name in ('SELECT ALL','ALL HERE'):
             with self.lock:
                 self.selected.extend(e.path for e in self.entries if not e.directory and e.path not in self.selection)
@@ -280,10 +294,20 @@ class FileBrowser:
                 seen.clear()
                 entries=_sort_entries(entries,lambda:self.stop.wait(.0001) or sequence!=self.sequence)
                 if entries is None:continue
-                if self.safe_path(path)!=path:raise OSError('FOLDER CHANGED / REOPEN FILES')
+                if self.safe_path(path)!=path:raise OSError('FOLDER CHANGED / CHOOSE PARENT AND OPEN AGAIN')
                 error=''
-            except OSError as err:entries=[];error=str(err)
+            except OSError as err:
+                entries=[]
+                if err.errno in (errno.ENOENT,errno.ENODEV,errno.EIO,errno.ESTALE):
+                    error='FOLDER UNAVAILABLE / CHECK DRIVE OR CHOOSE PARENT'
+                elif err.errno in (errno.ENOTDIR,errno.ELOOP):
+                    error='FOLDER CHANGED / CHOOSE PARENT AND OPEN AGAIN'
+                elif err.errno in (errno.EACCES,errno.EPERM):
+                    error='ACCESS DENIED / CHOOSE PARENT'
+                else:error=str(err)
             finally:del seen
+            if self.stop.is_set():return
+            if sequence!=self.sequence:continue
             entries.insert(0,self.parent_entry(path))
             published=tuple(entries)
             del entries

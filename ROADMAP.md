@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Keep listed folder navigation off storage — 2026-12-26
+
+**Implemented and validated in software.** Opening a displayed directory or navigating up queues the already known path. The scan worker checks each component, rejects changed links and drops obsolete results. Files now offers recovery hints for missing, changed and unreadable folders. Updated [controls](CONTROLS.md) and [manual](docs/manual/MANUAL.md#load-a-playlist-and-choose-the-next-track). [Checks](VALIDATION.md#keep-listed-folder-navigation-off-storage). A blocked system call can still delay the next listing. Bookmark availability, target deck transfer and individual file selection still perform input-side checks. Physical timing awaits grouped testing. Installed 083439e predates this change.
+
 ## Reuse unchanged Files pixels on exit — 2026-12-26
 
 **Implemented and validated in software.** Check the last displayed folder against the retained entry image once when Files starts closing. Repaint on changes and invalidate when Guide reclaims storage. No extra textures. [Pixel tests and timings](VALIDATION.md#reuse-unchanged-files-pixels-on-exit). Compare repeated browser visits in the next grouped physical test. Installed 083439e predates this change. The two longer browser frames in that run remain unattributed.

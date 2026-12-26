@@ -575,6 +575,11 @@ empty, loading or unreadable folders; it is never selected by SELECT ALL and
 does not appear in BOOKMARKS. This is the application's browser boundary, not an
 OS sandbox.
 
+While **READING FOLDER** is visible, **PARENT** or **..** can take you back
+without clearing your selection. If you see **FOLDER UNAVAILABLE**, check
+the drive. For **FOLDER CHANGED**, go up and choose the folder again from
+the refreshed list. **ACCESS DENIED** means you need a readable folder.
+
 | Control | Function |
 | --- | --- |
 | Operator turn | Move through entries, then the visible footer/header actions: in FILES, PARENT / SELECT ALL / CLEAR SELECTION / LOAD / CLOSE / FILES / BOOKMARKS / ADD BOOKMARK; in BOOKMARKS, OPEN / DELETE BOOKMARK / FILES / BOOKMARKS; stop at list ends. |

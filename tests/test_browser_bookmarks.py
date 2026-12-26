@@ -228,6 +228,81 @@ class Tests(unittest.TestCase):
             self.assertTrue(state['error'])
             self.assertEqual([e.name for e in state['entries']],['..'])
             self.assertEqual(state['current'].path,self.root)
+            self.browser.action('PARENT');self.loaded()
+            self.assertEqual(self.browser.path,self.root)
+
+    def test_enter_and_parent_do_not_resolve_on_input_even_during_scan(self):
+        child=self.a/'disc';child.mkdir()
+        (child/'slow.wav').touch()
+        (self.a/'next.wav').touch()
+        self.browser.open();self.loaded()
+        entered=threading.Event();resume=threading.Event()
+        caller=threading.get_ident();checks=[]
+        resolve=self.browser.safe_path
+        def delayed(path):
+            checks.append((threading.get_ident(),path))
+            if path==child and threading.get_ident()!=caller:
+                entered.set();resume.wait(2)
+            return resolve(path)
+        try:
+            with patch.object(self.browser,'safe_path',delayed):
+                self.row(1)
+                self.assertTrue(entered.wait(2))
+                self.assertTrue(self.browser.snapshot()['loading'])
+                self.footer('PARENT')
+                self.assertEqual(self.browser.saved_path(),self.a)
+                resume.set();self.loaded()
+                # The abandoned child must skip its parent lookup. Only
+                # the new scan should resolve the parent folder itself.
+                self.assertEqual([p for _,p in checks],[child,self.a,self.root])
+                self.assertEqual([e.name for e in self.browser.snapshot()['entries']],['..','disc','next.wav'])
+                self.browser.navigate(1)
+                self.c.button('OP_PUSH',True);self.c.button('OP_PUSH',False);self.loaded()
+                self.assertEqual(self.browser.path,child)
+                self.row(0);self.loaded()
+                self.assertEqual(self.browser.path,self.a)
+        finally:resume.set()
+        self.assertTrue(checks)
+        self.assertTrue(all(thread!=caller for thread,_ in checks),checks)
+
+    def test_replaced_directory_cannot_redirect_a_displayed_row(self):
+        child=self.a/'disc';child.mkdir()
+        (self.b/'other.wav').touch()
+        self.browser.open();self.loaded()
+        child.rmdir();child.symlink_to(self.b,target_is_directory=True)
+        self.row(1);self.loaded()
+        state=self.browser.snapshot()
+        self.assertIn('FOLDER CHANGED',state['error'])
+        self.assertEqual(state['entries'],(Entry(self.a,True,True),))
+        self.footer('PARENT');self.loaded()
+        self.assertEqual(self.browser.path,self.a)
+        self.assertFalse(self.browser.snapshot()['error'])
+
+    def test_missing_folder_keeps_draft_and_parent_recovery(self):
+        child=self.a/'disc';child.mkdir()
+        draft=self.a/'keep.wav';draft.touch()
+        self.browser.set_selection((draft,))
+        self.browser.open();self.loaded()
+        child.rmdir()
+        self.row(1);self.loaded()
+        state=self.browser.snapshot()
+        self.assertEqual(state['error'],'FOLDER UNAVAILABLE / CHECK DRIVE OR CHOOSE PARENT')
+        self.assertEqual(state['selected'],(draft,))
+        self.row(0);self.loaded()
+        self.assertEqual(self.browser.saved_path(),self.a)
+        self.assertFalse(self.browser.snapshot()['error'])
+        self.assertEqual(self.browser.snapshot()['selected'],(draft,))
+
+    def test_folder_read_errors_have_actionable_hints(self):
+        import errno
+        from file_browser import browser_hint
+        for code,hint in ((errno.EIO,'FOLDER UNAVAILABLE / CHECK DRIVE OR CHOOSE PARENT'),
+                          (errno.EACCES,'ACCESS DENIED / CHOOSE PARENT')):
+            with patch('file_browser.os.scandir',side_effect=OSError(code,'failed')):
+                self.browser.open();self.loaded()
+            state=self.browser.snapshot()
+            self.assertEqual(browser_hint(state,False),hint)
+            self.assertEqual(state['entries'],(Entry(self.root,True,True),))
 
     def test_panel_feedback_and_selection_share_one_cursor_read(self):
         path=self.a/'one.wav';path.touch()

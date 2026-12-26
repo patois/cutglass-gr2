@@ -67,18 +67,16 @@ The guide opens with that switch off each time. Master and Phones always work.
 
 ## Load a playlist and choose the next track
 
-Press **MAC** or **Shift+Preset** to browse `/media` while playing. Push
-Operator to open a folder. Choose **..** to go up one level. Drag up or down
-to scroll without selecting. Tap a file to select or deselect it.
+Press **MAC** or **Shift+Preset** to browse `/media` during playback.
+Drag to scroll. Push Operator to open a folder. **..** or **PARENT** takes
+you back one level and keeps your selection, even if a folder won’t open.
 
-1. Push Operator or press Record to select a file. Repeat to deselect.
-   Numbers show selection order. REVERSE or RANDOM can change playback order.
-   SELECT ALL adds the remaining files in the order shown.
-   CLEAR SELECTION drops the draft and keeps the playing list.
-2. Check the deck. Press **Preset** or tap **LOAD** to replace the list.
-   Hold Shift with either action to add files to the end.
+1. Tap a file, push Operator or press Record to select it. Repeat to deselect.
+   Numbers show selection order. SELECT ALL adds remaining files in order.
+   CLEAR SELECTION clears the draft and keeps the playing list.
+2. Check the deck. Press **Preset** or tap **LOAD** to replace the list. Hold Shift to append.
 3. Choose **YES** if asked. NO cancels. CLOSE discards the draft.
-   Find ASK BEFORE LOAD in GLOBAL / WORKFLOW.
+   Set ASK BEFORE LOAD in GLOBAL / WORKFLOW.
 
 Release the record to finish loading. A running deck plays the new list
 immediately. To cue it silently, stop the motor before you lift your finger.
@@ -87,9 +85,9 @@ If loading fails, the old list stays in place.
 ![GLOBAL / FILES. To try the example below, change TRACK SELECT ACTION from LOAD NOW to QUEUE NEXT.](assets/files.png)
 
 **Change tracks in FILE.** Turn Operator to preview a track. Push to LOAD NOW
-or QUEUE NEXT. Your latest confirmation replaces a pending track change on
-that deck. When the fader bar says NEXT, it names the queued track.
-Preset or the timeout cancels a preview. With no preview, a push switches LIVE/FILE.
+or QUEUE NEXT. The last confirmed choice replaces that deck’s pending change.
+The fader bar shows the queued track after NEXT. Press Preset or wait to cancel the preview.
+With no preview, a push switches LIVE/FILE.
 
 ![With QUEUE NEXT selected, INTRO.WAV is still playing. Push to queue BREAK.WAV or press Preset to cancel.](assets/tracks.png)
 

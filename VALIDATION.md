@@ -30,6 +30,10 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Keep listed folder navigation off storage
+
+2026-12-26, ARM64 macOS host. 1,209 tests passed. Debian 12 ARM64 passed 142 focused tests and two offscreen GLES Files regressions. Covered touch and Operator entry, parent navigation during a delayed lookup, selection retention, a replaced directory, changed ancestors, missing media, I/O errors, permissions and late scan cancellation. In 24 host entries per implementation with a synthetic 25 ms delay resolving the child path, median activation time fell from 32.02 ms on 0801a61 to 0.018 ms. Caller lookups fell from 24 to zero, with 24 worker lookups in both runs. Measures return to input only. Folder completion and real storage latency are separate. Revised manual page 5 visually checked after tightening the text to keep the bookmark instructions on the same page. The PDF has 41 pages, 35 figures and 61 outline entries with text bounds passing. No physical device or disconnection test in this study.
+
 ## Reuse unchanged Files pixels on exit
 
 2026-12-26, ARM64 macOS host. 1,205 tests passed. Debian 12 ARM64 passed 124 focused tests and both moving Files tests on offscreen GLES. Exact RGB comparisons with forced redraws covered unchanged folders, scan completion, draft changes, overlays, deck changes, reclaimed storage and late worker publication. The initial wider GLES run lacked the two shaders in the temporary test directory. After staging both from source, Guide reuse and swaps passed on both decks across all palettes, with 218 vinyl comparisons and no large pixel differences.
