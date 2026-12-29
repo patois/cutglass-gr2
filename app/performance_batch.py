@@ -9,6 +9,17 @@ from functools import lru_cache
 from ui_batch import UiBatch,CAPACITY,VERTEX_BYTES,rectangle
 
 
+# Register US keyboard punctuation before Display creates the shared font atlas
+# and before ink_table caches the accelerated text coordinates.
+GLYPHS.update({
+'!':'04040404040004','"':'0A0A0A00000000','#':'0A0A1F0A1F0A0A',
+'$':'040F140E051E04','&':'0C12140815120D','*':'000A041F040A00',
+'@':'0E11171517100E','\\':'10080402010000','^':'040A1100000000',
+'`':'08040200000000','{':'03040408040403','|':'04040404040404',
+'}':'18040402040418','~':'00000916000000',
+})
+
+
 class PerformanceDisplay(Display):
     """Keep the interpreter available to input during consecutive SDL calls."""
     record_layers=None

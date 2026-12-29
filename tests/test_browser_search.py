@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
 from controls import Controls
-from display import GLYPHS
+from performance_batch import GLYPHS
 from file_browser import FileBrowser, KEYBOARDS, browser_hint, draw_browser
 from menu_cache import browser_key
 from test_controls import Audio
