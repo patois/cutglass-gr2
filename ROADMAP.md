@@ -8,22 +8,45 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
-## FILE track selection — 2026-12-29
+## Folder search and FILE track selection — 2026-12-29
 
-**Implemented in source.** Plain Operator turns in FILE playback wrap the
-track preview in both directions. The popup shows wrapped neighbors without
-duplicating short lists. Confirmation, automatic playback order, repeat and
-browser navigation are unchanged. ARM64 and physical checks pending.
+**Installed on the physical GR-2. Scripted checks passed.** Source `c6894a5`
+supersedes the original search installation below. Development runtime
+`918d8dc65ec8255fa24db5fd2be69f45c0118c5a024920705bcfc2fd920cffb6`.
+All 513 installed files verified. The 18 protected file hashes and launcher
+entry were unchanged. The public release was not updated.
 
-## Current-folder search — 2026-12-29
+SEARCH visits the current folder and its descendants. The keyboard shows
+the starting path. Open `/media` to search across drives. Plain Operator
+turns in FILE playback wrap the track preview in both directions. The popup
+shows wrapped neighbors without duplicating short lists. Browser navigation
+stops at the ends. Confirmation, automatic playback and repeat are unchanged.
+See [controls](CONTROLS.md#ordered-file-browser).
 
-**Implemented in source.** SEARCH now scans only the open folder and its
-descendants. The keyboard shows the starting path. Open `/media` to search
-across drives. ARM64 build and physical verification pending.
+All 1,222 Python tests passed on the host and Debian 12 ARM64. The final
+ARM64 build passed the native and graphics checks with verified reuse of
+the unchanged source-built tempo runtime and model. The tempo worker was
+rebuilt. A synthetic USB cue FIFO timing assertion failed intermittently
+during an earlier build. Three consecutive single-CPU reruns and the final
+single-CPU build passed without changing the assertion. This does not
+establish USB audio reliability.
 
-## Browser search — 2026-12-29
+On the GR-2, separate scripted checks exercised the installed modules
+offscreen without taking over audio or input. A `.wav` query under
+`/media/internal` found 4,754 matches without visiting the USB root.
+The mounted USB drive and a nested test folder each returned just the
+temporary silent WAV. Searching `/media` returned 4,764 matches including
+the fixture. USB cancellation passed. Removed the fixture and verified
+the original USB inventory and file sizes. Synthetic Operator events passed
+324 preview cases across all nine playback policies and six list lengths,
+including single-track and 63-track lists. Browser navigation remained bounded.
 
-**Installed on the physical GR-2. Hands-on acceptance pending.** SEARCH scans supported
+Pending live application startup, hands-on touch and Operator checks and
+playback continuity during a scan.
+
+## Original browser search — 2026-12-29
+
+**Previous installation.** The original SEARCH scanned supported
 audio filenames across `/media`, including internal storage and mounted USB
 drives. The US QWERTY touch keyboard submits a case-insensitive substring.
 The temporary folder shows source directories and retains ordered selections
@@ -38,7 +61,7 @@ and package verification passed. Accelerated keyboard rendering passed on
 both symbol layers. The browser now uses integer source rectangles on SDL
 software renderers to prevent clipped text, including a missing underscore.
 
-Installed development runtime
+Previously installed development runtime
 `b52009668e9435ad54fac4f9687d2a3a26be889022b6ab78949d5081119ef558`.
 Both saved playlists passed the pre-update file check. All 513 installed
 files verified. Hashes of 18 protected files and the launcher entry matched
@@ -52,8 +75,7 @@ in 0.36 ms in one trial, measuring handler return only. A subsequent
 Selection survived returning to Files. A later scripted test on the physical GR-2
 found a temporary silent WAV on a mounted USB drive alongside 4,754 internal
 matches. Cancellation after reaching USB and ordered selection across drives
-passed. Removed the fixture and verified the original USB inventory and sizes. Verify the running app, finger alignment,
-USB search and cancellation, and playback continuity during scans.
+passed. Removed the fixture and verified the original USB inventory and sizes.
 
 ## Beta 2 ARM64 downloads — 2026-12-29
 
