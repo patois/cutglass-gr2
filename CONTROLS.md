@@ -2,12 +2,13 @@
 <!-- Copyright (c) 2026 sdkboi -->
 # Cutglass control reference
 
-For a first mix, start with the [illustrated walkthrough](docs/manual/MANUAL.md).
-Use this reference to check what a control does on each screen. See
-[validation status](ROADMAP.md) for what has been tested on the instrument.
+Start with the [illustrated manual](docs/manual/MANUAL.md), [optional profile](PROFILE.md)
+or [validation status](ROADMAP.md).
 
-Updates keep your saved preferences. The optional [Starting point profile](PROFILE.md)
-prepares a separate settings file. You choose whether to apply it.
+Jump to [performance](#performance-deck-1-deck-2-and-combined-view),
+[Settings](#settings-global-deck-1-and-deck-2), [Files](#ordered-file-browser),
+[load confirmation](#load-confirmation-dialog), [guide](#contextual-performance-control-guide),
+[scratch response](#scratch-response-and-zoom-compensation) or [USB cue](#usb-headphone-cue).
 
 ## Panel layout and common rules
 
@@ -22,11 +23,10 @@ The right encoders form four rows. EQ starts lit: the DJ EQ bank is active.
 | 3 | RIGHT5: Low | RIGHT6: Low |
 | 4 | RIGHT7: Trim | RIGHT8: Trim |
 
-Shift gives fine adjustment on all eight EQ controls, with acceleration disabled. All six band controls land exactly at 0 dB when a turn crosses neutral, in normal or fine mode. The shared two-click hold below applies; trim holds at unity. Deck ownership follows
-the columns, independent of selected deck/view. EQ toggles to the utility
-bank below and turns its lamp off; normal and Shift utility assignments return
-unchanged. A touch-through legend shows the active bank, labels and EQ values.
-The selected bank and parameter positions persist when reopening. New settings default to DJ EQ.
+Shift gives fine adjustment without acceleration on all eight EQ encoders.
+Bands hold at 0 dB and trim at unity for two extra clicks, even in fine mode.
+Each column keeps its deck regardless of focus. EQ switches to utility and
+turns the lamp off. The bank and values persist. New settings default to DJ EQ.
 
 In MIX, the focused deck has a filled badge and colored corners. The
 corners stay visible when you zoom past the badge. With beat counters on,
@@ -796,8 +796,8 @@ eligible as the remembered Settings shortcut. The table shows seconds.
 | Errors needing explanation | 2 | 3 | 5 |
 | FILE track browsing preview | 3 | 5 | 8 |
 
-The 400 ms Settings hold threshold stays fixed. Source-route timed application The popup setting
-leaves source changes and Operator confirmation timing alone.
+POPUP TIME leaves the 400 ms Settings hold threshold, source changes and
+Operator confirmation timing unchanged.
 
 ## Contextual performance control guide
 

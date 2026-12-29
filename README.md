@@ -40,6 +40,9 @@ that deck again. See [Save a live passage](docs/manual/MANUAL.md#save-a-live-pas
 
 [Take the screenshot tour](TOUR.md) · [Read the user manual](docs/manual/MANUAL.md) · [Look up a control](CONTROLS.md)
 
+The instructions above describe the current source. The [Beta 2 downloads](https://github.com/patois/cutglass-gr2/releases/tag/v0.3.0-beta.2)
+predate folder search and wrapping track previews. See the [release notes](RELEASE_NOTES.md).
+
 ## Get started
 
 Build Cutglass on a **Debian 12 ARM64** machine. Follow the [build and installation guide](BUILDING.md)
@@ -65,6 +68,8 @@ buffer size and output XRUN count. Settings save automatically. The [starting-po
 a setup for your first session.
 
 ## Project details
+
+[Browse all documentation](docs/README.md) by task, from initial setup to development and testing.
 
 - [Technical notes](REFERENCE.md) cover recording limits, scratch response, audio and display behavior.
 - [Roadmap](ROADMAP.md) and [validation results](VALIDATION.md) track outstanding work, including physical scratch testing.

@@ -1,10 +1,10 @@
-## Cutglass 0.3.0 Beta 2 for GR-2
+# Cutglass 0.3.0 Beta 2 for GR-2
 
 Scratch two independent decks, capture live input into rolling buffers, play
 files as a continuous record and mix with the hardware crossfader. Check
 **Settings → Global → About** for your version and build ID.
 
-### Changes since Beta 1
+## Changes since Beta 1
 
 - Scratch releases use the last part of the stroke to distinguish a slow glide
   from a deliberate stop. Some rounded stops can still drift.
@@ -16,9 +16,13 @@ files as a continuous record and mix with the hardware crossfader. Check
   The illustrated manual now walks through playing, mixing and troubleshooting.
 - Playback, waveform drawing and the stereo peak guard do less repeated work.
 
-### Build and install
+## Build and install
 
-Download both `cutglass-gr2-source.tar.gz` and its `.sha256` file. On a
+For the ready-to-install ARM64 bundle, follow the installer and checksum
+instructions on the [Beta 2 release page](https://github.com/patois/cutglass-gr2/releases/tag/v0.3.0-beta.2).
+Keep your existing data directory when upgrading.
+
+To build from source, download both `cutglass-gr2-source.tar.gz` and its `.sha256` file. On a
 dedicated Debian 12 ARM64 builder, run the following in the download directory.
 
 ```sh
@@ -28,9 +32,8 @@ cd cutglass-gr2
 ```
 
 Follow BUILDING.md for dependencies, compilation, verification and installation.
-This beta ships as source only. Keep the existing data directory when upgrading.
 
-### Testing and feedback
+## Testing and feedback
 
 Scratch feel, touch latency, live USB input reliability and sustained operation
 under heavy load still need evaluation. Please include the version, build ID,

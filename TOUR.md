@@ -47,6 +47,6 @@ Press **Menu** for settings or **Shift + MIX** for the [interactive control guid
 | [![Global Audio with Phones Source set to Deck 2 and USB Phones Output off](docs/screenshots/usb-cue.png)](docs/screenshots/usb-cue.png) | [![Screen saver set to Bouncing Vinyl after three minutes with low LED brightness](docs/screenshots/saver.png)](docs/screenshots/saver.png) |
 | In **Global → Audio → USB Phones Output**, choose a USB-A audio device. Set **Phones Source** to **Deck 2** to hear it after EQ even with the fader fully on Deck 1. Plug headphones into the USB device. The example shows output still **OFF**. | In **Global → Display → Screen Saver**, set the idle time and LED brightness. Choose **Blank**, [**Bouncing Vinyl**](docs/screenshots/vinyl-saver.png) or [**Game of Life**](docs/screenshots/life.png). Audio keeps playing. Touch the screen or use a panel control to wake it. |
 
-USB headphones can lag the main mix. Some instruments can also experience a [USB-C input stall](VALIDATION.md#usb-headphone-cue-implementation--2026-12-17).
+USB headphones can lag the main mix. Some instruments can also experience a [USB-C input stall](docs/validation/sources.md#usb-headphone-cue-implementation--2026-12-17).
 
 See the [user manual](docs/manual/MANUAL.md) for a guided first session and the [control reference](CONTROLS.md) for all shortcuts.

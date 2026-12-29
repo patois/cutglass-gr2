@@ -67,16 +67,17 @@ The guide opens with that switch off each time. Master and Phones always work.
 
 ## Load a playlist and choose the next track
 
-Press **MAC** or **Shift+Preset** to browse `/media` during playback.
-Drag to scroll. Push Operator to open a folder. **..** or **PARENT** takes
-you back one level and keeps your selection, even if a folder won’t open.
+Press **MAC** or **Shift+Preset** to browse. Drag to scroll, push Operator
+to open a folder and use PARENT or `..` to go up without losing your selection.
 
-1. Tap a file, push Operator or press Record to select it. Repeat to deselect.
-   Numbers show selection order. SELECT ALL adds remaining files in order.
-   CLEAR SELECTION clears the draft and keeps the playing list.
+**Find a file.** Tap SEARCH, type part of a filename and tap ENTER.
+Search covers this folder and its subfolders. Start at `/media` for all drives.
+Return with CANCEL SEARCH during a scan or FILES afterward.
+
+1. Tap a file, push Operator or press Record to select or deselect it.
+   Numbers show order. SELECT ALL adds the rest. CLEAR SELECTION clears only the draft.
 2. Check the deck. Press **Preset** or tap **LOAD** to replace the list. Hold Shift to append.
 3. Choose **YES** if asked. NO cancels. CLOSE discards the draft.
-   Set ASK BEFORE LOAD in GLOBAL / WORKFLOW.
 
 Release the record to finish loading. A running deck plays the new list
 immediately. To cue it silently, stop the motor before you lift your finger.
@@ -84,16 +85,16 @@ If loading fails, the old list stays in place.
 
 ![GLOBAL / FILES. To try the example below, change TRACK SELECT ACTION from LOAD NOW to QUEUE NEXT.](assets/files.png)
 
-**Change tracks in FILE.** Turn Operator to preview a track. Push to LOAD NOW
+**Change tracks in FILE.** Turn Operator to preview a track. Turn past either end
+to wrap around, even with repeat off. Push to LOAD NOW
 or QUEUE NEXT. The last confirmed choice replaces that deck’s pending change.
 The fader bar shows the queued track after NEXT. Press Preset or wait to cancel the preview.
 With no preview, a push switches LIVE/FILE.
 
 ![With QUEUE NEXT selected, INTRO.WAV is still playing. Push to queue BREAK.WAV or press Preset to cancel.](assets/tracks.png)
 
-**Repeat or shuffle.** Shift+MAC cycles nine PLAYBACK POLICY choices for
-both decks. Combine forward, reverse or random track order with playing once,
-repeating a track or repeating the list. Reverse changes only the order.
+**Repeat or shuffle.** Shift+MAC combines forward, reverse or random order
+with playing once, repeating a track or looping the list on both decks.
 
 **Save a folder.** Choose ADD BOOKMARK. Return via BOOKMARKS and OPEN.
 Keep the folder highlighted until you release Operator. Deleting a shortcut keeps the files.

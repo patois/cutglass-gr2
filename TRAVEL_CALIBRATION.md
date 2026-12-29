@@ -4,7 +4,7 @@ Task 6 currently uses a mathematical reference: calibrated screen distances,
 circle geometry and the application's declared source-coordinate units.
 A reference turntable is not required for these checks. This establishes
 software consistency; it does not establish sensor accuracy or turntable feel.
-See [validation](VALIDATION.md#scratch-travel-calibration-audit--2026-12-14)
+See [validation](docs/validation/calibration.md#scratch-travel-calibration-audit--2026-12-14)
 and the [roadmap](ROADMAP.md#remaining-work-index) for acceptance status.
 
 ## Scratch response and compensation
@@ -60,7 +60,7 @@ strokes on 7/10/12-inch records followed in both directions without a reported
 jump. The 7/12-inch strokes have valid native-position traces; the 10-inch stroke
 has visual confirmation only. A stationary finger also remained steady while
 zoom changed from 100% to about 232% and back. See the
-[physical evidence](VALIDATION.md#physical-travel-markers-and-finger-checks--2026-12-14).
+[physical evidence](docs/validation/calibration.md#physical-travel-markers-and-finger-checks--2026-12-14).
 
 Earlier 7-inch attempts hit the start of available history and could only move
 forward on the return. Those attempts are excluded from travel acceptance.

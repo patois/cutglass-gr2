@@ -1,0 +1,3048 @@
+# Early application and hardware checks
+
+[Validation index](../../VALIDATION.md) · [Current status](../../ROADMAP.md)
+
+Historical evidence in original log order. Build identities, procedures and
+open questions apply to the individual checkpoints. Use the current
+[development rules](../../AGENTS.md) for all new work.
+
+Development checkpoint, not a physical acceptance or fidelity claim.
+
+Source checks cover independent five-contact ownership, cancellation/input-loss reset, reserved transport chords, encoder direction/fine arithmetic, and fader pickup with slow movement. Motion tests exercise forward/backward releases, acceleration, angular wrap, stale-motion rejection and bounded jitter. Native engine checks verify the implemented motor ramp, nominal pitch/RPM arithmetic, stationary hold, exact reverse scratch displacement, release-direction continuity, brake convergence and ring overwrite boundaries. These prove software invariants only; they do not prove equivalence to a Technics deck or instrument behavior.
+
+Physical acceptance is in progress on the owner-authorized physical session: display fit/touch alignment, five simultaneous gestures and handoff, audio input/output and long-run stability, measured latency, release momentum and motor feel, both encoder directions/fine mode, fader pickup/endpoints, shared volume, dialogs, saved capture persistence, return and reopening. The observations below are the current physical evidence; they do not establish full acceptance.
+
+Continuous-history checks cover total-memory tier selection without querying free pages, capture advancing during stationary hold, signed scratch release without resetting the capture head, chronological snapshot export across ring wrap, explicit oldest/live limits, and cue placement without clearing recorded audio. These are deterministic software checks, not audio timing or physical acceptance measurements.
+
+Resampler checks retain the synthetic passband tone and reject the specific synthetic out-of-band tones by more than 50 dB at signed rates 2, 4, 8, 16, 32 and 64. They also check stereo independence, the cyclic storage seam, and retained-history bounds using invalid cells outside the readable range. These checks do not establish whole-band frequency response, runtime deadlines or physical audio quality. Source-time ramp checks preserve the same read-head displacement at 10 and 20 ms intervals; spindle-crossing checks prevent artificial jumps and release flings. Artwork caching and label rotation require visual review and physical touch alignment remains unverified.
+
+Physical session started 2026-12-12 with source commit 4bc5860 and locally built runtime identity dc3d7d093ddde05209b800f36af85ea2a06b95625534b98e0fc76b732a66c826. Installation verified the bundle and preserved the app ID and existing data paths. Cutglass opened through the launcher after its readiness announcement. The physical display reports 1024×600, and an on-device screenshot shows the complete panel and scope. This establishes rendered fit, not finger alignment.
+
+The physical unit reported 8,189,259,776 bytes of total memory; the app selected 5,040 seconds of history and a 1,935,360,000-byte ring. Analog capture and playback PCM streams were RUNNING. At a sampled 45.4 seconds of captured input, the app reported no audio errors or xruns, and one real touch contact with negative scratch velocity while the capture counter continued advancing. This is a limited observation of ongoing capture and a single scratch gesture, not a long-run stability, audio quality or latency measurement. Owner assessment of scratch feel, touch alignment and the remaining physical controls is pending.
+
+The owner described the first physical scratch prototype as feeling “alright”, while later reporting that scratch audio lacked fidelity. This is qualitative feedback, not a match to a reference turntable. A physical concurrent-input probe subsequently showed both analog and USB capture hardware pointers advancing while USB was streaming; the analog stream remained running after the USB probe closed. This establishes simultaneous capture feasibility only, not two-deck DSP/mixing acceptance.
+
+The new source-time cubic path is compared with the former constant-speed segments on a synthetic 1 kHz source and 4 Hz scratch, including the production motion estimator and an 800×480 coordinate-quantization test lattice mapped into physical-size geometry. The modeled quantized case reduced RMS error from 0.4541 to 0.2775; the continuous-coordinate case reduced it from 0.4055 to 0.07185. These are narrow synthetic comparisons, not measured physical sound quality or a claim of reference-deck equivalence. Geometry checks verify physical arc/radius scaling, unequal pixel spacing, RIAA diameters, full-width top-card hit regions and contact cancellation across view changes. Physical ruler calibration and listening acceptance of this update are pending.
+
+The owner confirmed that the physical calibration bars measure the displayed 50 mm horizontally and 20 mm vertically. The same feedback rejected the scratch audio as poor, requested a vertical vinyl layout, and subsequently reported crackle without a reliable volume correlation. Physical sound quality therefore remains an open failure, not an accepted or completed requirement.
+
+The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
+
+## Responsiveness and control checkpoint
+
+The owner confirmed that a physical two-finger hold stays engaged after the first finger is released, until the remaining finger lifts. This confirms that specific handoff; it does not establish all five-contact and cancellation cases. The owner subsequently reported scratch sound as still unacceptable, so sound-quality acceptance remains open despite earlier crackle improvement.
+
+Frame instrumentation on the physical instrument reported a 60 Hz display with the OpenGL ES 2 renderer. Before optimization, sampled Overview playback measured approximately 18.4–18.6 fps, 46–47 ms average draw time, around 27–29 ms for Python waveform drawing, and roughly 166 ms 95th-percentile frame intervals. After native waveform geometry/artwork/tempo analysis, batched glyph geometry and removal of the extra presentation delay, sampled Overview, Vinyl and Settings runs measured approximately 59.94 fps. Typical 95th-percentile intervals were about 16.7–16.75 ms; the largest sampled transition interval was about 19.8 ms. Beat counters were enabled and sampled audio xruns remained zero. Views were selected through the application's input protocol on the physical instrument; this is rendering evidence, not proof of manual button identity, end-to-end touch latency or long-run frame stability.
+
+The live input panel now returns to a full recent oscilloscope window without a playhead or ruler, in a distinct blue palette. The vinyl panel retains source-follow scrolling, a fixed centre marker, ruler and offset. A physical screenshot after native rendering confirmed visible text, artwork and both panels.
+
+Additional native checks cover bounded delayed-event recovery, actual read-head/graphic phase agreement at a retained-history edge, and early high-speed fading based on reconstruction support. The native beat estimator agrees with the Python reference on the synthetic capture/output pipeline. The Python suite now has 40 checks, including batched glyph geometry and Shift + Play live-jump routing with press-time Shift retention and recovery-chord suppression. The new combo still requires manual physical acceptance.
+
+## Mixer and trajectory correction checkpoint
+
+The fader is reassigned to live-input/vinyl crossfade, with source recording kept unmixed. Native tests verify both endpoints, the midpoint, gain slew, independent continuous live read position under burst capture, live playback while vinyl is held, and live-jump alignment. In the half-second burst test, live read travel stayed approximately 0.99991146–0.99999752 source frames per rendered frame, without block repetition or head jumps. These checks are software signal-path evidence, pending physical endpoint/routing acceptance.
+
+Monotone trajectory regressions reproduce and correct fit-induced reverse motion in strictly ordered source positions. For a known steady signed stroke, the 1 kHz PCM test has approximately 0.00001074 RMS signal error after startup. A separate short-first-interval regression corrects repeated artificial slowing during steady subsequent movement. A held-gap test checks that old stationary time cannot dilute a new stroke or contaminate release history. These do not establish overall sound quality or end-to-end latency.
+
+The Python suite now has 43 checks, including old CUT-fader preference migration, retained modern mixer values, pickup/endpoints, focused Operator behavior, Shift + Play and source timing. The Operator nudge experiment was withdrawn before deployment; POD retains focused editing.
+
+The owner described the corrected scratch build as improved but still needing work. A physical mixed-playback sample with the fader near 46% and the vinyl under touch reported approximately 59.94 fps, no xruns, and a live read reserve near 20.7 ms. The latter is internal source buffering, not measured input-to-output latency.
+
+The follow-up fader curve now retains both branches at unity at the centre, with native audio checks at 0/25/50/75/100% and separate centre tests for each branch. The on-screen indicator includes A/B assignment, branch percentages, a physical-pickup ghost and a touch edit path. Actual output overload has a CLIP indication. Theme selection adds three palettes; monitors retain their original positions. The Python suite has 45 checks. Status-structure size is checked against the native library before the engine opens. This checkpoint still needs physical rendering, control and listening validation.
+
+The centre-unity/CLUB build was installed on the physical instrument. Its screen showed the full fader rail, A/LIVE and B/VINYL assignment, source-gain percentages, position percentage and the two monitors in their original positions. A sampled full-live run measured approximately 59.98 fps with no xruns. The output clip counter continued increasing at full-live gain, so output overshoot protection is a separate open issue; centre gain must not be silently reduced as a workaround.
+
+## Linked stereo peak protection
+
+The full Debian 12 ARM64 build passes 45 Python checks and the native suite, including a new three-second deterministic linked-stereo stress test, isolated overload, exact 64-frame delay, unity below the ceiling and release recovery. The peak guard also passes host AddressSanitizer/UndefinedBehaviorSanitizer. Existing PCM trajectory checks compensate for the known output delay rather than comparing different times. Both the motion diagnostic and premixer vinyl beat stream are delayed with their matching output frames.
+
+The update was installed on the physical GR-2. An initial full-live sample reported zero post-protection clips, zero xruns and approximately 60 fps; gain reduction was active on source/reconstruction peaks. This contrasts with the preceding physical run’s increasing clip counter. It establishes sampled pre-Master output protection and runtime operation, not post-DAC capture quality, reference-turntable fidelity or listening acceptance.
+
+## Overview physical-distance mapping
+
+The full native ARM64 build passes 49 Python checks and the native suite. New deterministic checks compare integrated angular travel with an independent millimetre polyline-length reference across three record sizes, three contact radii, both directions, multiple clock positions and angle wrap. They check report subdivision consistency, radial holds, scaled release velocity, Settings/Operator selection and safe capture cancellation. The life-size mapping remains unchanged. This establishes implementation consistency with the documented kinematic model; physical equal-distance gesture and listening acceptance remain open.
+
+The distance-mapping build was installed on the physical instrument. Its captured Settings screen shows the saved REAL MM option, both scopes in the requested order and the full fader rail. Sampled steady views measured approximately 59.94 fps with zero xruns. The first uncached life-size artwork transition produced a roughly 130 ms frame; a requested diagnostic screenshot separately caused a roughly 797 ms stall. These are identified rendering/diagnostic costs, not evidence of touch or audio latency. Physical equal-distance gesture comparison remains open.
+
+## First-open and diagnostic rendering costs
+
+Both current camera textures are now prepared before performance input starts, and Settings skips artwork hidden by its opaque panel. Screenshot encoding uses bulk byte-plane copies and atomic replacement instead of per-pixel Python iteration. The full ARM64 build passes 50 Python checks and the native suite; the new screenshot check verifies RGB ordering, complete dimensions and replacement of an existing capture.
+
+On the physical GR-2, the first sampled Overview → Vinyl → Settings → Overview sequence after reopening remained approximately 59.94 fps; the largest sampled transition interval was below 19 ms. The requested diagnostic screenshot separately produced a roughly 75 ms maximum frame interval, compared with about 797 ms before the encoding change. Sampled output clips and audio xruns remained zero. Geometry changes that generate new camera artwork may still incur a preparation cost; this optimization covers the two initial cameras, not every possible calibration/record-size combination. These are rendering measurements, not end-to-end gesture/audio latency.
+
+## Source coordinate fractions
+
+A read-only physical capability query reports touch axes 0–799/0–479 and five kernel slots, separately from prior owner gesture checks. The new optional launcher message field retains unrounded coordinates and source timestamps through queued frames, independent contact releases, cancellation, rotation and clamping. Legacy integer event coordinates remain available. Launcher validation passes 147 checks on the host (13 platform skips) and Debian 12 ARM64 (2 platform skips). Cutglass passes 52 Python checks and the native suite, including malformed-field fallback and actual angle/displacement use. Both integration patches apply in order to the pinned launcher base and reproduce the tested integration sources. The quantified synthetic benefit and its limitations are recorded in SCRATCH_ENGINEERING.md. Physical installation and real-contact receipt still require separate evidence.
+
+The updated app and launcher integration were installed on the physical GR-2; installed integration checksums match the tested source bundle. Saved settings/source were retained and Cutglass reopened on USB. A subsequent sampled run reported approximately 59.94 fps, zero xruns and zero post-protection clips. No real touch contact had yet arrived in that sample, so physical receipt of the new coordinate field and listening/feel acceptance remain open. The patch-chain check also exposed and repaired a malformed new-test-file path in the earlier timestamp patch; reconstructing the pinned source with both patches now reproduces and passes the 147-check launcher suite on the host.
+
+## Wider-band reconstruction and ARM64 cost
+
+The full native build passes 52 Python checks and the native suite. New checks cover 228 signed-rate passband cases through 20 kHz (worst absolute gain error 0.1325 dB, worst fitted-tone residual −89.11 dBr) and 74 out-of-band tone cases (worst output power −89.71 dB relative to the source tone). Scalar-reference comparisons cover interior windows, physical ring wrap and clamped history boundaries on a non-power-of-two ring capacity. The bandwidth/reference checks also pass AddressSanitizer and UndefinedBehaviorSanitizer on the ARM64 development host. These are finite digital signal tests, not post-DAC or listening measurements.
+
+A compute-only benchmark was built natively and run on the physical GR-2 while the existing app continued playback. The final implementation combines a 64-tap base kernel, wider cutoff, contiguous ring spans and ARM64 stereo SIMD. The coefficient allocation is 32,635,968 bytes, compared with 16,339,656 previously. The output block has a 2.667 ms duration.
+
+| Signed speed magnitude | Previous mean ms/block | Updated mean ms/block |
+| --- | --- | --- |
+| 1.00× | 0.1850–0.1960 | 0.1520–0.1612 |
+| 3.83× | 0.4320–0.4339 | 0.3247–0.3279 |
+| 11.73× | 1.1872–1.1922 | 0.8346–0.8347 |
+| 31.71× | 2.6848–2.6857 | 1.8400–1.8551 |
+| 63.83× | 4.8923–4.9457 | 3.3238–3.3611 |
+
+The updated integer 12× case measured about 0.573–0.576 ms/block. The fractional 31.71× sampled maximum was about 2.50 ms; fractional 63.83× still exceeded the block budget, with sampled maxima around 4.00 ms. This identifies an extreme sustained-rate limitation rather than establishing a universal real-time guarantee. This probe opens no ALSA or input devices; it excludes capture/output/sensor latency and actual control-gesture acceptance. Its source and reproduction command are provided in tests/render_benchmark.c and BUILDING.md.
+
+The final build was installed on the physical instrument and reopened with its saved source/settings. A sampled USB/full-live run reported approximately 59.94 fps, zero xruns and zero post-protection clips. No new physical scratch/listening acceptance was obtained; the production quantized-gesture error remains a broader unresolved issue.
+
+## PCM queue measurements and saved buffer control
+
+Physical kernel inspection established a 576-frame / 144-frame-period output buffer under the former 12 ms request. In 40 samples taken 20 ms apart, queued output ranged from 424 to 576 frames, with a median of 488 frames (10.17 ms). USB capture used a 1920-frame buffer and 240-frame periods; one snapshot had only 48 unread frames. This rules out equating the 40 ms capture capacity with a fixed 40 ms capture delay.
+
+The 6 ms output request was accepted by the physical instrument as 288 frames / 72-frame periods. A matched 40-sample kernel-status run observed 192–280 queued output frames, median 244 frames (5.08 ms). The median queue reduction is about 5.08 ms; this is not a measured finger-to-sound improvement. The engine now reports actual PCM geometry, synchronized delay/availability and separate validity flags, sampled by each stream's owner. Its new native regression checks independent capture/output state, failed/optional queries, clearing on shutdown and bounded buffer requests. The query/regression also passes host AddressSanitizer/UndefinedBehaviorSanitizer.
+
+A physical run with the 6 ms request continued USB playback while views were selected through the input protocol and an independent compute-only render stress process ran. Sampled audio xruns and output clips remained zero. Under that added CPU load the rendered rate temporarily ranged about 56–60 fps; steady playback returned to approximately 59.94 fps. This is measured buffering/rendering stability, not manual panel/touch or listening acceptance.
+
+The source exposes saved 6/12/20 ms output choices in Settings, marked REOPEN TO APPLY when pending. Software checks verify deferred application, discrete Operator adjustment including non-preset values, preference validation and retained running-buffer state. The full ARM64 build passes 53 Python checks and the native suite. Physical persistence/reopening and final rendered control inspection are checked separately below.
+
+The final buffer-settings build was installed on the physical instrument. Through its input protocol, selecting 12 ms saved the pending choice while the running PCM retained the 6 ms request. After controlled closing/reopening, actual ALSA geometry changed to 576/144 frames and the requested value to 12000 microseconds. The test then restored 6 ms and reopened, recovering 288/72 frames with the saved USB source and original view. Both reopen checks reported zero xruns. A physical screenshot shows AUDIO BUFFER / 6 MS in Settings without overlapping the existing controls or monitors. This confirms application wiring, persistence, PCM configuration and rendering on the instrument; it is not manual touch/encoder or listening acceptance.
+
+A separate reopening check applied the 20 ms choice on the physical instrument, producing 960-frame buffers with 240-frame periods and zero sampled xruns. The test restored and reopened the 6 ms choice afterward, preserving USB input and the original view. All three exposed choices have therefore been exercised through the application and actual PCM configuration; manual encoder/touch feel and complete end-to-end latency remain unverified.
+
+## Stop-before-lift release inference
+
+A production-estimator regression reproduced retained ±1× release after 40 ms with no new movement. Another produced approximately −0.317× after three explicitly stationary reports following forward travel. The estimator now distinguishes those stops from a fresh release: the last stationary angular report gives zero momentum, and missing movement reports smoothly reduce the old velocity/acceleration prediction between one and two recent report intervals. Fresh signed movement, resumed movement after a stop, spindle suspension and reordered timestamps are checked separately.
+
+The full native build passes 57 Python checks and the native suite. New control wiring checks confirm that a radial stop followed by lift sends zero release momentum. Diagnostic status retains the last release decision and its source-time age/cadence. These tests establish the documented inference policy, not exact fingertip velocity within a sensor scan. Fresh contradictory endpoint derivatives and broader quantization errors remain open parts of the trajectory audit.
+
+The release update was installed on the physical instrument. Protocol-driven gestures used a persistent feed connection and source timestamps with approximately 12.1–12.2 ms report cadence. In both directions, a 40 ms stopped interval produced zero release speed; fresh lifts about 1.2–1.3 ms after the final movement retained approximately −0.313× and +0.307×; a final radial move followed by lift produced zero. The test restored the live position and original view. Subsequent status reported approximately 59.94 fps, zero xruns and zero output clips. The script exercised the actual application/controller/audio path on the instrument while monitoring live input; it bypassed the physical touch sensor and does not establish manual gesture feel, source-coordinate precision receipt, listening acceptance or end-to-end latency.
+
+## Same-direction fresh-release path
+
+A native repro exposed a different release artifact: a forward 48-source-frame endpoint over 12 ms with a forward 1× terminal tangent moved about 51.8398 frames backward and reached about −0.225× before reaching the endpoint. A bounded rational fallback is now selected only for a final pending-release segment whose same-direction polynomial would reverse. The repro now has zero backward excursion, the same exact endpoint and the same 1× release momentum.
+
+The full ARM64 build passes 57 Python checks and the native suite. New coverage sweeps 288 signed shape cases, checks endpoint derivatives and monotonicity, and runs 12 actual engine scenarios with ±1/4/12× releases requested before movement or during a segment. They verify the 48-frame endpoint, preserved release momentum, genuine opposing tangent support, and 1 kHz PCM phase against the corresponding delayed diagnostic head. The release suite also passes AddressSanitizer and UndefinedBehaviorSanitizer on the ARM64 development host.
+
+An initially broader application of the new curve failed the existing quantized-motion continuity gate. The final implementation retains the established interpolation for ongoing strokes and applies the fallback to final release segments. All established continuous/quantized motion checks pass with their prior results. This fixes a reproduced control-path artifact, without establishing exact hand-velocity estimates, all reversal cases, physical listening quality or reference-deck equivalence.
+
+The release-only build was installed on the physical instrument and reopened with its saved USB source, 6 ms buffer choice and monitor/fader layout. A subsequent sampled run reported approximately 59.94 fps, zero xruns and zero output clips. This checks installation and ongoing capture/playback operation; the specific bounded-release trajectories are native software regressions and have not received new manual listening or finger-feel acceptance.
+
+## Optional velocity pickup / phono comparison
+
+The full ARM64 source build passes 59 Python checks and the native suite. The new phono regression independently compares the equalizer with the analog 3180/318/75 us magnitude target over 2001 frequencies (worst error 0.325850 dB), checks that both encode/decode roots are stable, and measures a nominal forward inverse residual of −139.43 dBr after float groove storage. Thirty-four actual engine cases cover signed speeds from ±0.25× through ±8×, source frequencies 100/1000/4000 Hz and output frequencies up to 16 kHz. Their worst relative RMS residual against the specified digital complex transfer is 0.001134, including 16-bit source quantization and reconstruction. These are digital transfer checks, not cartridge measurements. The continuous-time phase mismatch remains explicit in MODEL.md.
+
+The suite also checks rest-state decay to silence, independent opposite-polarity stereo, bounded reversible mode crossfade, unchanged raw WAV export, bit-identical live-only output while switching the vinyl model, and matching raw/groove epochs across a non-power-of-two cyclic seam. Host AddressSanitizer and UndefinedBehaviorSanitizer pass. Memory-policy tests verify total-page tier selection and the complete two-history allocation: 967,680,000 / 1,935,360,000 / 3,870,720,000 bytes for the 2/4/8 GiB tiers. Only the 8 GiB instrument has been exercised physically; the lower-tier figures are arithmetic and software policy validation, not device tests.
+
+A compute-only benchmark on the physical CPU measured settled PHONO render means of 0.168–0.184 ms/block at ±1×, 0.368–0.371 ms at ±3.83× and 0.875–0.876 ms at ±11.73×. The 128-frame deadline is 2.667 ms. The extreme ±63.83× cases still took 3.445–3.487 ms on average, above that deadline. This benchmark uses prepared synthetic histories, opens no audio/input devices and excludes capture/output/sensor timing. Mode transitions briefly run both reconstruction paths and are not represented by these settled-mode figures.
+
+The final build was installed on the physical GR-2. Protocol-driven Settings actions selected SOUND, enabled PHONO and confirmed native wet state 1.0; controlled reopening retained the mode. Six sampled seconds showed advancing capture/playback, approximately 59.20–59.94 fps, zero xruns, zero output clips and no engine error. The initial sampling includes a requested screenshot; this is not a continuous worst-case timing guarantee. A physical screenshot confirms the Sound page fits, shows the model and Operator focus, and retains LIVE left / VINYL right. The test restored DIGITAL, General settings page, original view, saved USB source, 6 ms buffer and all sound values. Fader remained at its original live-only position throughout, so this is integration/persistence/rendering evidence, not new phono listening or manual touch/panel acceptance. Reference-deck sound and feel remain open.
+
+## Queued reversal timing, sparse reports and source-clock conservation
+
+The full native Debian 12 ARM64 build passes 59 Python checks, the established native suite, 1134 nonuniform node-derivative cases, and 24 complete controller/audio scenarios. The new replay harness runs Controls, Geometry, Motion and the native queued renderer together while synthetic capture continues. Eight cases use continuous coordinates, eight quantized coordinates at every nominal report, and eight quantized change-only reports. Coverage includes both directions, 2/3/4/7 Hz gestures, 250/1000/4000 Hz source tones, irregular intervals, four orientations, three record sizes and ±4 ms delivery variation. Head/PCM comparisons use the existing declared timeline and protection delay, without optimizing alignment against the reference.
+
+Matched source comparisons with c05e043 identify the correction and its limits. For the continuous 4 Hz outer-radius case, head RMS error changes from approximately 3.465 to 0.0446 source frames; delivered PCM RMS error from 0.1473 to 0.0210 full scale. Quantized fixed-report PCM changes from about 0.2430 to 0.2124. With change-only reports, the negative-direction head error changes from about 15.02 to 5.51 frames and the 7 Hz case from 21.83 to 6.51. The small inner-radius change-only case exposes repeated startup delay: its head error changes from about 534.76 to 32.22 frames after preserving endpoint deadlines and accepting late continuations. Its PCM error remains about 0.5323; spatial uncertainty and broader audio fidelity remain unresolved. Some fixed-report quantized cases are slightly worse, as detailed in SCRATCH_ENGINEERING.md. These finite fixtures do not establish perceptual acceptance or sensor accuracy.
+
+Additional native checks verify arbitrary monotone measured paths with contradictory derivative hints, real sharp turns, stationary spans, fresh/reset history, a 30 ms starved continuation, a late tangent update with no immediate head/velocity jump, and retained endpoint times. A 2000-report 12.2 ms source-cadence run checks cumulative fractional-sample timing; maximum head error is approximately 0.009484 source frames. Independent per-report rounding would accumulate 800 clock frames in that run. Sampled-trajectory and selected complete-path cases, including sparse inner-radius input, pass host AddressSanitizer and UndefinedBehaviorSanitizer.
+
+The final build was installed on the physical GR-2. A protocol-driven, quantized coordinate sequence delivered 196 down/move reports through the application's normal controller path and observed 12 native late-tangent updates. A separate refreshed-status run with deliberately spaced 40 ms movement reports observed 11 additional starved resumes, with the cumulative counter changing from 11 to 22. In both tests sampled rendering stayed approximately 59.94 fps, with zero reported xruns, zero output clips and no engine error. The tests restored the original overview, USB source, DIGITAL pickup mode, geometry and every sound value. Fader stayed live-only. Injected fractional coordinates bypass the physical touch sensor; their receipt and resulting precision flag do not establish manual touch precision. These checks confirm installed control/audio integration and ongoing capture/playback, not scratch listening acceptance, physical input timing or reference-turntable equivalence.
+
+The repository now includes AGENTS.md to retain the distinction between physical-device validation and non-authoritative software checks, while keeping private operational details and personal audio outside project deliverables.
+
+## Encoded-cell touch stabilization
+
+The full native Debian 12 ARM64 build passes 62 Python checks and the expanded native suite. Geometry tests propagate encoded grid width through calibrated radius/distance conversion and check mapped bounds against dense cell samples. Controller checks require valid source fractions and grid metadata, preserve legacy fallback, exercise the saved DIRECT/STABILIZED setting and Operator behavior, cancel a gesture safely on setting changes, and reset tracking on contact handoff.
+
+The native tracker suite checks noiseless polynomial scale, 18,000 numerical/bound cases across variable intervals and noise scales, independent bounds on past emitted nodes, signed monotone trajectories with irregular steps, held silence and explicit zero movement. DIRECT with grid metadata is bit-identical to the legacy API in its native comparison. Sampled model corrections cannot pull an active monotone endpoint backward through already played audio; measured turns retain their separate interpolation policy. Host AddressSanitizer/UndefinedBehaviorSanitizer pass the tracker suite and selected full-controller scenarios, including sparse inner-radius input.
+
+All 24 previous controller/audio scenarios remain. Sixteen additional stabilized quantized scenarios are paired with their actual direct counterparts; each passes the declared head-error and PCM-error improvement gates. In the ARM64 build, the positive 4 Hz outer-radius case changes from about 4.8192 to 3.3912 source frames RMS, and PCM error from 0.2124 to 0.1520 full scale. The sparse inner-radius case changes from about 32.2195 to 26.0949 frames, but PCM error remains about 0.4881. The 2 Hz/4 kHz case remains around 0.4970. These finite modeled comparisons do not establish authentic sound, physical touch precision or reference-deck equivalence.
+
+The launcher source suite passes 149 checks on the host (13 platform skips) and native Debian ARM64 (two skips). All three integration patches apply in order to the pinned base, reproduce the selected touch/supervisor/format/test sources and pass the combined suite. Grid metadata is derived from ranges rather than hardcoded into Cutglass. The producer's legacy contact APIs are unchanged; actual physical-contact receipt of the new field has not yet been observed in this session.
+
+The verified launcher integration and sampler build were installed on the physical instrument. Protocol-driven Settings actions selected DIRECT, verified persistence through controlled reopening, restored STABILIZED, and confirmed the Sound page fits without covering either monitor or the top parameter cards. A subsequent quantized movement sequence supplied explicit grid metadata and delivered 196 down/move reports: native tracking processed 195 movements and performed 159 tracking replans, with zero reported numerical failures. Sampled rendering stayed approximately 59.94 fps, with zero xruns, zero output clips and no engine error. The test restored overview, USB input, DIGITAL pickup mode, geometry and every sound value. Fader stayed live-only, so this is integration/performance evidence rather than new scratch listening acceptance. The injected metadata also does not establish physical sensor receipt or accuracy. Private operational helpers and captures remain outside source deliverables.
+
+## Late-continuation flutter and terminal stopping
+
+The full native Debian 12 ARM64 build passes 62 Python checks, the established native suite and all 40 full-controller scenarios with their existing quality bounds. A new continuation regression checks 54 backward nonuniform cubic derivatives and steady signed strokes with 12 ms source intervals and alternating 0/8 ms delivery delay. It compares delivered 1 kHz PCM at the fixed declared source timeline and protection delay, without optimizing alignment.
+
+Against source revision 0b33c3f, the steady-stroke PCM RMS error changes from approximately 0.246279 to 0.000008952 full scale. The old evaluated signed speed range was about 0.611112–1.111109; the corrected run stays at 0.833333 in both directions. Startup and the intentional final stop are excluded from that steady-motion error metric. Independent checks require exact final held position, zero final speed, bounded direction-consistent provisional estimates, and exercise the deferred terminal stop. Explicit release and existing signed-momentum checks continue to pass. Host AddressSanitizer and UndefinedBehaviorSanitizer pass the new regression.
+
+The same compute-only regression executable passes on the physical GR-2 CPU with the same reported RMS and speed ranges. It opens no audio or physical input devices; this verifies target numeric behavior, not physical output fidelity or sensor timing.
+
+The verified runtime was installed on the physical instrument. A protocol-driven quantized coordinate sequence delivered 196 down/move reports, with 195 native tracked movements and zero reported tracking numerical failures. Holding after the last movement exercised three deferred terminal stops and confirmed the instrument application's held state with zero read-head velocity. Subsequent release and restoration returned to the original overview and live position. Saved USB input, DIGITAL pickup mode, geometry, sound values, STABILIZED preference and the live-only fader position were preserved. Sampled rendering was approximately 59.69 fps, with zero audio xruns, zero output clips and no engine error. This integration run bypassed the physical touch sensor and kept the fader live-only; it is not new scratch listening/gesture acceptance.
+
+The source scheduling policy remains 28 ms minimum with at least 12 ms initial reserve. Shorter-delay candidates produced substantially larger jitter-dependent errors in the evaluated fixtures and were not enabled. The final change corrects premature braking under late continuation without claiming lower end-to-end gesture latency, measured hand-force behavior or complete scratching authenticity.
+
+## Speed-scaled reconstruction tables and ARM64 convolution
+
+The full native Debian 12 ARM64 build passes 62 Python checks, all native suites and all 40 complete controller/audio scenarios without changing their quality gates. The expanded spectral regression measures 732 signed passband cases, including fractional rates on both sides of every adjacent speed-band pair, and 312 alias-tone cases. Worst absolute gain error remains approximately 0.1325 dB through 20 kHz; worst fitted-tone residual is −89.11 dBr and worst alias-tone power −89.71 dB. Contiguous, cyclic-seam and clamped-history convolution still match the scalar reference within the existing tolerance. The expanded regression also passes host AddressSanitizer/UndefinedBehaviorSanitizer and the same executable passes on the physical GR-2 CPU. These are digital numerical checks, not analog or cartridge response measurements.
+
+The high-speed coefficient grid now scales with its source bandwidth, while the tap lengths, Blackman window and normalized cutoff stay unchanged. Coefficient storage falls from 32,635,968 to 4,389,888 bytes. ARM64 separately accumulates the adjacent phase kernels and interpolates their outputs, with double-precision lane reduction. This uses the linearity of convolution to avoid forming and duplicating every interpolated stereo weight. The revised phase grids are not bit-identical to the former high-speed grids; the unchanged spectral limits and expanded fractional-rate coverage establish the measured quality bounds.
+
+Compute-only probes ran on the physical instrument while the app continued playback. With the previous code, settled DIGITAL ±63.83× averaged about 3.34–3.40 ms per 128-frame block. The updated path measures about 1.96–1.99 ms; sampled maxima are approximately 2.19 ms against the 2.667 ms block duration. Settled PHONO with a simultaneous unity live branch takes about 2.10–2.14 ms at those rates, with sampled maxima up to 2.37 ms. The benchmark now explicitly exercises the live reconstruction branch against retained synthetic input throughout the run rather than allowing its finite history to expire.
+
+The DIGITAL/PHONO midpoint transition runs both reconstruction paths. With live mixing, its ±63.83× means remain about 3.97–4.06 ms and sampled maxima reach 4.30 ms, beyond the block duration. At ±31.71× the transition probe means are about 2.26–2.32 ms with sampled maxima up to 2.49 ms. Extreme-rate mode transitions remain a real-time limitation. The probes open no ALSA or physical input devices; they exclude actual capture/output scheduling, sensor latency and physical audio fidelity, and their finite maxima are not universal timing guarantees.
+
+The verified runtime was installed on the physical GR-2. Five subsequent one-second status samples showed capture and playback advancing, approximately 59.94 fps, zero xruns, zero output clips, no held contacts and no engine error. All saved preferences compare equal before/after installation, including USB source, DIGITAL pickup mode, STABILIZED tracking, 6 ms buffer, geometry, original overview, custom startup/brake values and live-only fader. This run establishes installation, preference preservation and ordinary ongoing playback/rendering; it does not establish physical extreme-rate output behavior, manual scratch feel or new listening acceptance. LIVE remains left and VINYL right.
+
+## Optional sharp crossfader contour and cut lag
+
+The full native Debian 12 ARM64 build passes 64 Python checks, all native suites and all 40 complete controller/audio scenarios with unchanged quality gates. The new native crossfader regression checks independent nominal millimetre anchors, actual rendered PCM and exposed branch gains, monotonic/range behavior over both contours and eleven dead-space settings, exact center unity, unchanged source history, both endpoints and mode/lag/position transitions. It bounds sharp/mode-transition gain travel to 1/48 per output frame and checks bounded PCM steps on the synthetic constant-signal fixture. Existing BLEND mixer endpoint, center-level, peak-guard, held-vinyl and capture-clock checks remain passing. The new suite also passes host AddressSanitizer/UndefinedBehaviorSanitizer. These are digital transfer and transition checks, not measured physical mixer response or proof of inaudibility on arbitrary material.
+
+Python checks cover Settings hit regions, contour toggling, Operator direction and push, normal 0.1 mm and Shift-fine 0.05 mm cut-lag steps, center unity, saved values, invalid preference fallback and legacy defaults. Default BLEND, live-left/vinyl-right assignment, the existing mixer schema and Operator's focused-parameter role remain. The native status/ctypes ABI is checked before audio opens and exposes curve, configured dead space and current branch gains.
+
+The verified runtime was installed on the physical GR-2. Protocol-driven application checks selected SHARP on the Sound page, edited cut lag to 1.10 mm with Operator and 1.15 mm with Shift-fine adjustment, and confirmed the matching native status and saved preferences. Controlled app reopening retained SHARP/1.15 mm. A screenshot from the physical display confirms both new cards, the 1.15 mm value, selected contour on the strip, complete screen fit and unchanged LIVE-left/VINYL-right scopes. These injected events bypass the physical panel and touch sensor; their successful handling is not manual encoder/fader/touch acceptance.
+
+The check restored BLEND, 1.00 mm nominal cut lag, the original overview and General settings page. Every pre-test sound value, geometry, USB source, DIGITAL pickup and live-only mix position compares equal. Final sampled status reports approximately 59.94 fps, zero xruns, zero output clips and no engine error, with no held contacts. The fader remained live-only throughout these integration checks; rapid physical cuts, cut-in calibration, scratching/fader coordination and listening remain open. No new professional scratch-fidelity claim follows from the added contour.
+
+## Collapsed tracked spans and false return motion
+
+The full native Debian 12 ARM64 build passes 64 Python checks, all native suites and all 40 complete controller/audio scenarios with unchanged quality gates. The new flat-span suite constructs 30 zero-distance streamed intervals across both signs, 2–50 ms periods and 0.03/0.5/2× incoming rates. It checks fixed source position and PCM, preserved genuine opposing turns between equal endpoints, and signed release handoff after a stationary final interval. A separate 8,000-report numerical stress test varies monotone increments, signs, source periods and encoded-cell scales through the real tracker and streamed planner. Gain is zero in that larger stress run; the smaller cases independently render a 1 kHz source through the delivered PCM path.
+
+A report-only comparison against c56124d measures up to 711.111111 source frames of artificial excursion in the extreme constructed flat interval and worst fixed-position PCM RMS error 0.280560 full scale. The corrected run has zero excursion and worst PCM RMS error approximately 0.000004577, compared against the fixed source position with matching delivered gain. In the 8,000-report monotone case the prior source shows up to 47.495665 frames of reverse excursion and 0.051607× reverse rate; the corrected run measures zero for both. These fixtures isolate the collapsed-span defect rather than establish general gesture fidelity or perceptual acceptance. Opposing turns and explicit signed release remain independently checked. The suite passes host AddressSanitizer/UndefinedBehaviorSanitizer; its compute-only executable also passes on the physical GR-2 CPU with the same reported values, opening no audio or input devices.
+
+The verified runtime was installed on the physical instrument, including the matching checked native/Python status ABI and new `trajectory.flat_holds` counter. A protocol-driven, quantized coordinate sequence delivered 196 down/move reports, with 195 tracked movements, 162 tracking replans and zero reported numerical failures. Holding after the last movement confirmed zero read-head velocity while capture continued. The specific gesture encountered no collapsed spans (`flat_holds` remained zero); it verifies installed control/audio integration, while the dedicated regression verifies the corrected numerical case. Injected coordinates/metadata bypass the physical touch sensor and must not be presented as manual sensor or performance acceptance.
+
+After release the check restored overview/live alignment. Saved preferences compare equal before/after, including USB input, DIGITAL pickup, STABILIZED tracking, BLEND contour, 1 mm cut lag, 6 ms buffer, custom startup/brake, geometry and every sound value. Sampled rendering stayed approximately 59.94 fps, with zero xruns, zero output clips and no engine error. Fader stayed live-only, so this is not new scratch listening acceptance. The 28 ms minimum source-timeline policy and initial reserve remain unchanged. Candidate interval-observation, multiple-model and higher-order trackers were not enabled because their checked improvements were inconsistent; the final change addresses a demonstrated defect in the existing planner.
+
+## Release momentum after a fresh reversal
+
+The full native Debian 12 ARM64 build passes 68 Python checks, all existing native suites, all 40 held-gesture controller/audio scenarios and 76 new full-controller release scenarios. No established quality bounds were relaxed. New unit checks cover one/two/three-report fresh reversals in both directions, encoded-cell wobble that must not establish a new direction, sub-cell motion with no established direction, acceleration extrapolation without an observed reverse, and bound/history alignment through resets, long gaps, reordered timestamps and spindle suspension. Existing acceleration, signed momentum, stationary/radial stop, freshness and input-loss safeguards remain passing.
+
+The constructed six-forward-report / one-reverse-report case formerly released at approximately +0.166902× despite the final −1× stroke; it now releases at −1×. Two/three reverse-report variants, previously about −0.809052×/−1.485149×, also return −1×, with signed mirror cases checked. The updated estimator selects the latest directional run only after movement exceeds both endpoint-cell bounds, then applies the existing fit and freshness limits. The bound is an encoded-coordinate model, not calibrated touch-centroid accuracy. The unchanged six-millisecond fit minimum and short-run linear fallback remain explicit limitations on fine release inference.
+
+The new release suite runs real Controls, Geometry and Motion into queued native rendering, continued synthetic capture and the mechanical handoff. Coverage includes both signs, 0.5/1/2× nominal strokes, 8/10/16 ms report periods, all four orientations, 7/12-inch geometries, quantized cells, final motion supplied only on lift, and stopped-before-lift cases. The native handoff receives the estimated signed speed exactly and reaches the queued endpoint without a position jump. Rate tolerances against the constructed stroke derive from two endpoint-cell bounds with an explicit finite margin. Worst delivered 1 kHz PCM RMS error is approximately 0.000008501 full scale against the native source position and gain; that reference verifies signal transfer, not independent finger trajectory, motor timing or reference-deck fidelity. Selected continuous, quantized final-on-lift and stopped cases pass host AddressSanitizer/UndefinedBehaviorSanitizer.
+
+All 76 cases also pass on the physical GR-2 CPU using the installed production Python classes and the compute-only native harness, with the same reported worst PCM RMS. These checks open no audio or physical input devices; they verify target numeric behavior and transfer, not instrument audio output or sensor timing.
+
+The verified runtime was installed on the physical instrument. Protocol-driven quantized gestures produced reported release decisions of about −1.04157× after a +1× / −1× reversal and +1.04182× for its signed mirror. A third gesture, with its reverse movement supplied only in the lift event, reported about −1.04157×. These are control-path decisions under injected coordinates/metadata; they bypass the physical touch sensor and do not establish measured fingertip speed or manual release feel. The live-only fader position was retained, so this is not new scratch listening acceptance.
+
+After the checks the app returned to its original overview and live alignment. Saved preferences compare equal before/after, including USB input, DIGITAL pickup, STABILIZED tracking, BLEND contour, 1 mm cut lag, 6 ms buffer, geometry, custom startup/brake and every sound value. Sampled rendering stayed approximately 59.94 fps, with zero xruns, zero output clips and no engine error. Held drag positions, scheduling reserve, motor/slip response, monitor sides and Operator mappings are unchanged. Physical lift timing, pressure and scratch sound/feel remain open.
+
+## Navigation press response and touch feedback
+
+The full native Debian 12 ARM64 build passes 71 Python checks, all native suites, all 40 held-gesture controller/audio scenarios and all 76 release/handoff scenarios. New controller checks require WIN to change view before release, suppress repeated held presses and release retriggers, recover after input reset, and close calibration before switching. Touch checks cover immediate inside/outside feedback state, drag-away cancellation, re-entry and release activation, and cancelling one of two independent UI contacts without clearing the other. Existing recovery/modifier, multitouch, parameter, fader and sound tests remain passing. The rendering path snapshots contacts rather than iterating a mutable live dictionary across native drawing calls.
+
+The first response build is running on the physical instrument. Passive observation during instrument use reported approximately 59.94 fps, zero xruns, zero output clips and no engine error, with one active held contact. The real input path supplied source fractions and grid metadata; native status reported tracking nodes/replans without numerical failures and exercised the existing collapsed-span correction. This establishes receipt and ongoing target integration during actual activity; it is not manual acceptance of every mapping, all five contacts, sensor precision, physical timing or scratch sound.
+
+The final build additionally places feedback above calibration controls. It is staged for the next normal launch, with the existing running process verified unchanged during staging. Automated WIN/touch-outline checks were not run on the instrument during this iteration. Exact press-to-display timing, the new outline's physical appearance and independent manual navigation/cancellation acceptance remain open. No audio filter, source timing, memory policy or sound parameter was changed by this update.
+
+## Compact controls, grouped Settings and monitor layouts
+
+The pinned native Debian 12 ARM64 build passes 73 Python checks, all native DSP/graphics suites, 40 held-gesture controller/audio scenarios, 76 release/handoff scenarios and the independent capture/vinyl beat-pipeline checks. Added controller checks cover saved monitor layouts, visible scope input routing, exposed overview scratch area, safe invalid preferences, and cancellation of a numeric drag when its Settings page changes. Settings contains no crossfade-position control. The header is 32 pixels tall and retains the five encoder centers; artwork extends without changing the calibrated coordinate geometry.
+
+This build also includes the separately committed pickup phase correction. Numerical gates retain the magnitude and signed-speed checks, add a 0.65-degree phase bound over 20 Hz–20 kHz against the declared analog model, and verify 64-frame mixed PCM/tag/beat alignment. The finite inverse test reports about −136.40 dBr after its declared settling prefix. These are digital-model properties, not physical cartridge or scratch listening acceptance.
+
+The runtime was installed and reopened on the physical GR-2. Display captures show the compact strip, four full-screen Settings categories and each monitor placement. Protocol-driven application checks exercised category/layout navigation, visible scope capture/cancel and the expanded overview scratch area, then restored overview, horizontal monitors and the previous Settings category. Sound values, source, geometry, pickup and fader contour compare equal before/after. One initial check used a point outside the physical-size record; it correctly produced no record hold, and the corrected overview fixture passed. These injected checks bypass physical switches and the touch sensor; manual alignment, feel and independent contact acceptance remain open. Sampled rendering was about 59.4–59.94 fps. Two underruns accumulated during the validation interval, with no output clips or persistent engine error; their cause is unestablished. This is not new scratch listening acceptance.
+
+## Direct view buttons, vertical waveform axes and independent bars
+
+The final pinned native Debian 12 ARM64 build passes 76 Python checks, all native DSP/graphics suites and the existing 40 held-gesture/76 release-handoff scenarios. Native graphics checks require vertical waveform points to transpose the horizontal time/amplitude coordinates exactly, including stereo selection and amplitude clipping. Controller checks cover vertical time/horizontal amplitude dragging, both independent status-bar preferences, reclaimed geometry, continued physical-fader event handling with its strip hidden, invalid preference defaults, and MAC/WIN press/release/repeat behavior. The screen navigation row is removed; WIN selects the two performance views and MAC opens/closes Settings, with Shift+MAC retaining Help. Settings closure restores its previous performance view. Record geometry is unchanged.
+
+The runtime was installed and reopened on the physical GR-2. Protocol-driven application checks exercised all four monitor layouts, all four independent bar combinations, WIN's immediate two-view toggle with duplicate press suppression, and MAC Settings navigation. Physical display captures show side-by-side vertical time axes with a horizontal center marker only on vinyl, and the recovered area with both status bars hidden. Pre-check sound values, source, record geometry, pickup and contour compare equal after restoring the original layout, bars, category and view. Final sampled status reports about 59.94 fps, zero xruns, zero output clips, no engine error and no held contacts; individual layout samples range about 59.45–59.94 fps. This finite integration run does not explain the two earlier underruns or establish continuous underrun-free operation. Injected panel/touch events bypass physical switches and the touch sensor; manual control and scratch sound/feel acceptance remain open.
+
+## Slim full-height edge monitors
+
+The pinned native Debian 12 ARM64 build passes 77 Python checks and all native/control-audio suites. Vertical lanes now occupy 60 pixels each, 120 together, at x=0/60 or x=904/964 and y=0..600. Their background reaches the side border and both screen ends; readable header/footer text reserves space within the lanes. Top parameter text retains its encoder centers above the lane background. Physical-size geometry and source DSP are unchanged. Shared draw/hit helpers shift the adjacent record controls and visual fader track clear of the dock; Settings retains its complete screen width. Controller regressions check that a bottom-edge scope touch cannot operate the moved fader, that the moved fader still sets center mix, that a shifted record-size button works, and that Settings restores the unshifted readout geometry.
+
+The runtime was installed and reopened on the physical GR-2. Physical display captures were inspected for both edge layouts with both status bars visible and both hidden. Four protocol-driven layout samples report approximately 59.94 fps, zero xruns and no engine error. Captured/cancelled UI contacts did not hold the record. The original monitor choice and bar preferences were restored before the owner resumed a physical touch during final view restoration. The guard stopped further scripted control actions; the script's final equality assertions were not reached. The owned synthetic WIN press was released without triggering an action. This run therefore establishes the sampled layout/display/integration checks, not a complete final state-equality audit, manual touch alignment, physical fader acceptance or scratch fidelity.
+
+## Reproducible queue-policy rejection
+
+The production default and explicit 24 ms / 20 ms candidates were compiled and measured across 40 controller/audio cases each, with each candidate's declared reference phase and the existing 64-frame transport. The default has no failed existing gates. The 24 ms candidate fails two stabilized-position improvement checks. The 20 ms candidate additionally fails one smooth-gesture position check, a quantized modulation check, and both stabilized-position/PCM improvement checks in the 7 Hz cases. Quality thresholds are now shared by the normal controller suite and comparison tool, rather than duplicated or relaxed. A subsequent full pinned native Debian 12 ARM64 build passes 77 Python checks, all native DSP/graphics suites and the existing complete-controller/release/beat checks. Production timing constants and the running instrument are unchanged; no shorter-delay candidate was installed. See SCRATCH_ENGINEERING.md for the finite physical timing observation and numeric comparisons, and BUILDING.md for reproduction.
+
+## Fine-mode neutral detents
+
+The 79 Python checks pass after adding fine-mode landing on crossed neutral values. New controller cases start pitch at positive and negative touch offsets, require exact zero, verify the next step leaves zero, and compare grouped versus separate relative events. Further cases require exact input unity, center mix, scope unity, a standard scope window and a zero endpoint; zero-valued turn events remain inert. The canonical acceleration gain and fine travel are retained. Physical feel/step acceptance for this change remains pending installation and separate owner operation.
+
+## Read-only overlays, opacity and readable parameter feedback
+
+The full pinned native Debian 12 ARM64 build passes 84 Python checks plus all native DSP/graphics and controller/release/beat suites. Monitor and fader gesture capture has been removed. Regressions require touches in those areas to reach retained record geometry, leave mix/scope values unchanged, preserve independent multi-contact holding, and keep Settings touches modal. RIGHT5 now controls common monitor opacity; TOP5 retains vinyl trim. Software SDL tests verify whole-layer alpha compositing without doubled opacity at overlapping primitives, unchanged pixels outside the layer, and canvas restoration after an interrupted draw. The SDL software test dependency is installed only in the builder.
+
+Settings uses large grouped label/value cards across the complete canvas, with no performance top/status/fader strips. The owner rejected the virtual-encoder prototype; it is not the final interface. Right-bank turns create a brief, semi-transparent popup showing only the parameter label and current value. The popup adds no input region. Physical display captures confirm the restored cards and label-only opacity popup; a visual-only right-encoder roundtrip retained the original opacity. Sampled target rendering was approximately 59.45–59.94 fps, with zero xruns, zero output clips and no engine error. A broader touch-integration probe was deliberately skipped when its idle/live-only precondition did not hold, so these captures are not a complete manual touch/encoder acceptance test. The incremental caption-only build reran all 84 Python checks in the native builder; the native DSP sources were unchanged.
+
+## Shared vinyl camera and lower overlay opacity
+
+Software checks cover both inverse camera projections across 7/10/12-inch records, four orientation presets and 0.25×/1×/4× zoom, including radius-dependent travel, encoded-cell scaling and held-contact reanchoring. All 88 Python checks pass on the development host; native artwork checks confirm transparent world-texture corners and opaque deck metal. Software SDL rendering checks exercise camera framing and grouped opacity; they do not establish instrument feel or performance. Right-bank mapping is now pan X/pan Y, opacity/zoom; mass and slipmat friction remain Settings-only. TOP5 remains vinyl trim.
+
+The full pinned native Debian 12 ARM64 build passes all 88 Python checks and the native DSP/graphics, complete controller, release and beat suites. The update was installed on the physical GR-2. Protocol-driven camera roundtrips changed zoom and both pan axes, restored the starting geometry within floating-point tolerance and left sound parameter values equal. Physical captures show zoom feedback and the record framing in both performance views. Sampled rendering was approximately 58.96 fps in Overview and 59.20 fps in Vinyl, with zero reported xruns, zero output clips and no engine error. The original page was restored. These are integration/display observations, not manual encoder-direction, multi-finger camera acceptance or scratch-fidelity acceptance.
+
+## Continuous-file decoding and bounded cache foundations
+
+The source-built audio-only FFmpeg 9.1 decoder passes the standalone native Debian 12 ARM64 synthetic-file checks. The upstream release signature was verified against fingerprint FCF986EA15E6E293A5644F10B4322F04D67658D8, and the archive SHA-256 is pinned. Decoder executables depend only on the system C/math runtime; their FFmpeg libraries are compiled from the pinned source, not copied from an installed codec package. Build-time capability checks reject missing demuxers, encoders, raw output or required filters before packaging.
+
+Checks cover PCM WAV at 8/44.1/48/96/192/384 kHz, AIFF, FLAC, CBR/VBR/untagged MP3, gapless MP3 sample counts, unity mono duplication, short-file resampler draining, changed-file rejection and cancellation. Windows crossing every generated track boundary reproduce adjacent continuous-decoding samples without an inserted gap or fade. Whole-file versus split/seek read PCM RMS error is zero in these synthetic cases; a 30 kHz tone sampled at 96 kHz and converted to 48 kHz has residual RMS approximately 8.33e-6 after excluding edge transients. These characterize generated decoder fixtures, not a physical turntable or the complete playback pipeline.
+
+Native cache checks cover forward/backward retention and eviction, a ten-billion-frame virtual timeline without proportional allocation, epoch rejection of stale work, rejection of non-finite data without altering retained cells, and the actual signed-rate interpolator reading across a cache wrap. Cache and independent contiguous-reference output compare equal on the development host; memory/undefined-behavior sanitizer checks run separately. The file-cache budget is derived from total-memory tiers and preserves the existing live-history allocation. Engine source selection, cache-worker integration, file browsing, Operator track selection and physical listening/performance verification are still required. The installed performance application continues to use its existing live source.
+
+The complete pinned native build passes 93 Python checks, all native DSP/graphics/mechanics/cache suites, complete controller/release/beat checks and the generated-file decoder suite. The file-cache test also passes on the physical GR-2 at low process priority, with zero wrapped-convolution difference from its independent reference. That compute-only test opens no audio, touchscreen or panel devices and is not file-playback, latency or scratch-feel acceptance. Host cache AddressSanitizer/UndefinedBehaviorSanitizer checks pass. No performance-app restart was needed for these unused backend foundations.
+
+## Native file-source engine path
+
+The native engine now has separate file-cache and live-capture source contexts, with remembered positions/cues, bounded publication chunks and epoch invalidation. File scratch targets use the virtual record's timeline rather than the live write head. Cache misses produce a loading boundary while preserving the record clock; the independent live monitor keeps its capture clock and ring bounds. Source waveforms use the selected record cache while the live waveform remains capture-based. Background groove encoding retains the live model's phase-advance source alignment.
+
+The new native file-engine test compares signed DIGITAL and PHONO playback against the established retained-source render path, including a generated track join; PCM agrees within one output LSB. It also checks held-position capture, source waveform agreement, cache-miss clock preservation, stale work rejection, source bookmarks and jump-live behavior. Both the ordinary host test and AddressSanitizer/UndefinedBehaviorSanitizer pass. The worker, bindings/browser, Operator mapping and complete file-playback physical verification remain unfinished; these APIs are not exposed in the installed app yet.
+
+## Rotation-rate observation
+
+With no touches, the physical GR-2 app was set to 33⅓ RPM and zero pitch offset. Eleven status samples covered 484224 output frames (10.088 seconds at the configured 48 kHz rate) and 5.604444649 record revolutions, yielding 33.33333455 RPM. Read-time wall-clock sampling gave about 33.343 RPM with 25 ms polling resolution. Source inspection confirms the display angle is this record rotation multiplied by 2π, rather than a separate animation speed. This is application telemetry and source evidence, not an external optical measurement of displayed motion. The sepia-label request is recorded in ROADMAP.md.
+
+The full pinned native build passes with the file-source engine path: 93 Python checks, all existing native render/control/mechanical suites, the new file-cache/file-engine suites and generated-file decoding. The file-engine test also passes on the physical GR-2 as a low-priority compute-only process, without opening audio, panel or touch devices. It verifies target-CPU numerical behavior of these synthetic cases; real file playback and listening remain pending.
+
+## Single Overview, actual-size zoom and integrated file workflow
+
+Overview is now the sole vinyl performance view. WIN resets its framing; the retired physical-size page and toolbar are no longer reachable. Zoom is displayed as an actual-size percentage, with 100% mapping to calibrated record dimensions. The camera provides reset and 100% actions in Settings, alongside zoom, pan and record size. An independent ruler/arc reference checks X/Y physical scale, radius dependence, inverse zoom, radial motion and signed source travel. The old extra miniature-distance multiplier has been removed from REAL MM; the optional pixel-angle response remains separately selectable. Existing source-interval controller and release fixtures now exercise Overview at life size on comparable world regions.
+
+The full native source build passes the integrated decoder/worker/cache workflow and 99 Python checks before the additional inner/outer regression. The latter brings the Python count to 100 and verifies the actual Overview Controls path: equal arcs at 50 mm and 100 mm radius produce exactly a 2:1 source-displacement ratio and a 2:1 release-speed ratio in REAL MM. Synthetic tests also cover multi-file selection order, browser modal touch, Operator direction and discrete track selection, modifier release order and suppression of accidental load after a consumed transport chord.
+
+The physical GR-2 is running the single-view/file-workflow update. Its low-priority, device-free pipeline check passes on the target CPU with actual decoding and native cache/render calls; it opens no ALSA, panel or touch devices. The live application continued running separately. One cumulative audio underrun was observed during an interval containing background testing and owner scratching; the cause was not isolated. A repeated pipeline check with explicitly bounded decoder filter threading added no underruns (counter 1 before and after), with no output clips or engine error. Sampled display rate during these observations varied from approximately 50 to 60 fps. This does not establish clean physical file playback or scratch-feel acceptance. The many individual platter-marker draws at smaller camera scales were identified as a rendering bottleneck; native batching and world-size marker scaling are being validated separately.
+
+Native platter-marker batching is installed on the physical GR-2. A sampled four-second rendering window reports approximately 59.94 fps, with artwork preparation around 0.48 ms and mean draw time around 6.55 ms. This is a sampled observation, not an all-zoom/all-workload benchmark. Marker vertices use the same world-sized camera scale and platter phase; software graphics checks cover rotation, bounds and ABI, and sanitizer checks pass. The cumulative audio-underrun counter was 1 at this observation; that does not establish an underrun-free session or isolate its cause.
+
+The next source build adds Shift+Operator press for LIVE/FILE switching using the press-time Shift state. The independent FX analog/USB action is retained. The two-deck native routing foundation checks all capture/FILE-mode combinations, rejects reciprocal dependencies without changing valid state, supplies a topological render order and identifies hardware-reader fanout. Total-memory two-deck budget checks preserve the previous aggregate history/cache budgets. The shared two-deck audio session, pre-crossfader tap integration, deck selection/mixer UI and corresponding physical verification remain implementation work; the helper tests alone do not prove these features complete. Track-transition cues, their toggle/lead setting, and repeat/order options are queued on that architecture as requested.
+
+The complete reviewed native build now passes 102 Python checks, all native DSP/graphics/mechanics/controller/release/decoder/worker suites and the native two-deck routing foundation checks. Shift+Operator source-switch logic is covered for press-time modifiers without triggering quartz reset or cue recall. Native two-deck audio integration and its physical acceptance remain pending; track cues, looping/order controls and deck selection will be implemented on that shared session.
+
+## Shared two-deck engine and control-routing foundation
+
+The full pinned native Debian 12 ARM64 build passes 108 Python checks and all native DSP/graphics/mechanics/controller/release/decoder/file-worker suites, including the new render-stem, session-core, session-I/O and two-deck file-pipeline checks. This revision retains the existing single-deck performance entry point; the shared session is not yet exposed by the installed application.
+
+The float-stem fixture compares DIGITAL/PHONO output through one shared guard with the legacy integer renderer, including held motion and signed release; differences stay within one output LSB and source position/rotation agree. The shared-core fixture checks independent held decks, actual endpoint/center PCM mixing, the 64-frame fixed DSP transport budget, independent capture gains, hardware-reader fanout, both one-way pre-fader recording directions, reciprocal rejection and atomic restore failure without state changes.
+
+A fake nonblocking PCM implementation exercises the real adapter worker loops: one output owner, at most one reader per subscribed hardware input, repeated start, partial writes, EAGAIN, recoverable underruns, failed recovery/reopen, route-driven capture shutdown/restart, exact accepted-frame accounting and joined shutdown. Per-stream counters distinguish xruns from other recovery attempts. This protocol fixture establishes no hardware timing, latency or compatibility claim. ThreadSanitizer reports no races for the checked concurrent adapter scenario.
+
+The two-deck pipeline uses the actual Python bindings, source-built decoder, independent file workers and native cache/render calls without opening PCM devices. It checks split cache allocation, shared crossfade state, independent held file adoption, decoded source cells, latent feedback rejection while both decks play files and an atomic one-way route swap. Selected-deck input-router checks preserve source timestamps, press-time deck/modifier ownership, independent contacts across deck changes, global fader pickup and suppression of a transport recovery chord across decks, including a fresh gesture after consumed release events. Display integration and physical shared-session verification remain open.
+
+## Integrated two-deck performance application
+
+The full pinned native Debian 12 ARM64 source build passes 112 Python checks plus all native DSP/graphics/mechanics/controller/release/decoder/file-worker and shared-session suites. The entry point now starts one shared audio session, prepares all three record-size textures before opening PCM streams, routes controls through selected-deck ownership and draws both deck source windows around their playheads. Updated Python cases retain five contacts across deck changes. The device-free native/Python application pipeline additionally checks legacy migration, independent deck parameters, calibrated camera state, recording-source encoder selection, a rejected-feedback popup, saved selection/playlists and software drawing in all monitor layouts and Settings. These tests establish software behavior, not physical gesture feel.
+
+The initial two-deck build was installed on the physical GR-2. Both analog and USB capture streams were active with advancing frame counters, alongside the single playback stream. This is concurrent-capture operation, not a known-signal source-independence measurement. Physical display captures show the selected deck number at the left of the slim parameter row, distinct playhead-centered vertical Deck 1/Deck 2 lanes and the selected-deck Settings header. A protocol-driven WIN/MAC roundtrip selected the other deck, opened/closed its Settings and restored selection while preserving sources, parameter values and motor states. The audio xrun counter stayed at zero across that check. This does not substitute for operating the physical encoders or a new manual multitouch acceptance pass.
+
+Sampled physical rendering was approximately 59.20–59.94 fps. One sampled window containing the Settings roundtrip had a maximum frame interval of about 63.85 ms; near-60-fps averages do not imply every transition frame meets a 16.7 ms deadline. A later source-validated incremental update adds feedback-route rejection feedback independent of hidden status bars and compatible actual-zoom/status metadata. Its installed state reports approximately 59.94 fps, zero xruns and no engine error in the sampled window. The optional temporary dual-motor test was skipped because its fader precondition did not hold after owner changes; it made no transport change. Sustained simultaneous playback, known-signal analog/USB independence, cross-deck physical recording/listening, all mapping directions/fine steps, touch/camera feel and scratch-fidelity acceptance remain open. No result here claims reference-turntable equivalence.
+
+## Source following, visual scope and spatial two-deck overview
+
+The complete pinned native Debian 12 ARM64 build passes 120 Python checks and the native render/control/mechanical, decoder/cache/file-worker and shared-session suites. The new source-jump fixture checks the default retained head, opt-in waiting for fresh-source reconstruction support, deferred movement while held, cancellation, rejected-route invariance, FILE-position preservation, LIVE bookmark updates and an explicit current-input request. AddressSanitizer/UndefinedBehaviorSanitizer pass for this fixture.
+
+Visual-scope cases check independent cameras/appearance, copying and linking selected visuals, preserving record size/scratch mapping/sound/source-follow settings, and reanchoring another deck's held contact without source travel. Spatial-projection cases compare calibrated render/input coordinates across 7/10/12-inch records, five zooms, both neighbor offsets and unequal X/Y panel densities. They exercise simultaneous visible-record contacts without changing encoder focus, camera reanchoring, a separate non-vinyl focus badge, cancellation and source captions. These numerical/input tests do not establish physical finger accuracy or scratch realism.
+
+The native/Python application pipeline and actual decoder additionally exercise RIGHT2 selecting FILE, retained background capture, leaving FILE while held and completing the mode change after release, and grouped source detents. Mode publication now serializes the latest requested state with file adoption, preventing an older cache-worker mode request from undoing a newer source choice. Software drawing checks cover the spatial overview, persistent source caption and both new Settings cards.
+
+The source-validated build is installed on the physical GR-2. Its first installation attempt correctly declined during recent owner control activity; the next quiet attempt installed it. Physical display captures confirm INPUT → SOURCE TO LIVE and DISPLAY → VISUAL SCOPE. A protocol-driven Settings roundtrip restored the previous page/view while preserving source routes, parameter values and both option values. The output-underrun counter was 6 before and after that check. The sampled rendering window was about 59.20 fps with a 58.42 ms maximum interval during the UI roundtrip; a later steady window sampled about 59.94 fps. A startup window had sampled roughly 44.82 fps with long frame intervals, so this is not an all-transition 60-fps guarantee.
+
+Audio reliability remains unresolved: the preceding two-deck runtime accumulated 20 output underruns during owner use, and the new runtime had 6 recorded after startup. Capture underrun counters were zero in the inspected state. At a later observation the configured USB capture stream had received no frames, which cannot establish audio fidelity or sustained simultaneous playback. No result here claims those underruns are fixed. Physical listening, fresh-source jump timing, linked-camera gesture acceptance and scratching both visible records still need their complete instrument checks; exploratory UI workflows do not establish them.
+
+## Physical source-switch and shared-capture checks
+
+The physical GR-2 running revision 4769d28 completed 19 protocol-driven audio checks using a quiet generated USB signal, an external analog instrument and existing file playlists. On each deck, with the other motor stopped, the sequence USB → FILE → USB → analog → USB produced measurable rendered output and no engine error. FILE was selected through RIGHT2 and cued through Operator push. These checks exercise the application input protocol, not the physical encoder switches or their manual feel. SOURCE TO LIVE was temporarily enabled for the switching sequence; the default retained-head behavior has separate native coverage above.
+
+With both motors running, both decks recorded the same USB source and then the same analog source. Their capture counts advanced equally: 289104 frames each during the USB interval and 288264 each during analog. Both independent file playlists also played concurrently. Deck 1 → Deck 2 and Deck 2 → Deck 1 each produced nonzero receiving-deck raw samples and mixed output. An attempted reciprocal route was rejected while the preceding valid routes and playback remained active. Cross-deck output was measured with both mixer branches open; this is not an isolated receiving-deck output or external analog-output measurement.
+
+Each level check inspected one second of accepted rendered PCM before the shared hardware volume controls. Single-deck USB output RMS was approximately 0.0240 / 0.0198 for Deck 1 / Deck 2; analog RMS was 0.2931 / 0.2422. Different deck gains were retained. All 19 cases had nonzero output, no reported deck error, and the output-underrun counter remained 7 throughout. The counter already included earlier underruns; this finite run does not resolve startup or sustained-performance reliability, nor establish scratch fidelity or absence of brief switching artifacts.
+
+Before this run, USB capture had been open without receiving frames. After restoring the USB connection and recreating the host signal stream, frames and signal levels were verified on the instrument. A separate close/reopen check then advanced USB capture from 29513472 to 29800176 frames without a USB xrun or engine error. Connection recovery and an invalid host signal stream must not be confused with cyclic-buffer exhaustion.
+
+The native engine ring test also passes on the physical ARM64 processor: continuous capture beyond capacity, wraparound, oldest/newest playhead limits, independent heads, scratch/release, motor, cue and chronological export. This compute-only test opens no instrument I/O and is not a full-duration history endurance run. The performance source routes, motors, source-follow preferences and selected deck were restored after the routing checks; the physical fader was untouched. Test signals were stopped when measurement ended. No personal recordings are included here.
+
+## Audio deadlines, scheduling and unused waveform work
+
+An instrumented physical baseline retained ordinary worker scheduling. Across startup and a subsequent 60-second observation, the output counter reached 5 underruns. At the latest recorded underrun, the preceding render took 0.305 ms wall / 0.201 ms CPU, with 0.000536 ms measured lock acquisition, while 6.964 ms had elapsed since the last successful output write. Maximum render wall time across that baseline was 2.507 ms. This supports investigating scheduling outside rendering; the preceding-block context does not identify a particular competing thread or prove the cause of every underrun.
+
+The next complete pinned native Debian 12 ARM64 build passes 120 Python checks and all native DSP/graphics/mechanics/controller/release/decoder/cache/file/session suites. The native I/O test additionally checks timing accounting, a retained underrun context, scheduling opt-out and existing partial-write/recovery behavior. Waveform cases compare complete vinyl output with and without the live snapshot across fractional positions, missing history, source wrapping, multiple windows and column counts; samples agree exactly, and the unused live snapshot remains untouched. DSP timing constants, reconstruction and output buffer requests are unchanged.
+
+The update is installed on the physical GR-2. Status confirms FIFO priority 10 for output and 9 for each capture worker, with no scheduling errors. A protocol-driven run covered startup, both file decks playing, twelve Settings/deck-switch roundtrips and analog capture while USB remained subscribed. At the final restoration sample, 4259160 output frames had been accepted (about 88.7 seconds at 48 kHz), with zero output or capture underruns. Analog capture advanced 1155156 frames; USB received no frames during this run, so this is not simultaneous distinct-signal analog/USB isolation. No additional test tone was used.
+
+Maximum measured render wall time was 1.659 ms, CPU time 1.639 ms, render lock acquisition 1.284 ms and successful-write gap 2.159 ms. The final cumulative mean render cost was about 0.281 ms per 128-frame stereo block. Source modes, motor states and selected deck were restored, with the physical fader untouched. These finite observations are encouraging but do not establish unconditional underrun-free operation, scratch fidelity, physical control feel or external analog-output quality.
+
+Steady sampled display windows after the UI roundtrips and during analog capture were about 59.94 fps, with maximum intervals around 18.16 ms and 17.13 ms respectively. Earlier startup/cache-loading windows sampled roughly 38–52.5 fps with maximum intervals exceeding 100 ms. Skipping the unused live-waveform calculation removes unnecessary work but does not resolve those startup display stalls. Startup responsiveness and sustained audio/listening acceptance remain open.
+
+## Native file validation and startup responsiveness
+
+File decoding previously scanned every output float in a Python generator before the native encoder performed its own finite-sample check. The production file-deck decoder now supplies a native validation callback through CDLL, which releases Python execution during the full-buffer scan. Standalone decoder callers retain the Python fallback. The same NaN/infinity rejection remains in decoding and encoding; sample data and decoding/resampling settings are unchanged.
+
+The complete pinned native Debian 12 ARM64 build passes 120 Python checks and all native/control/file/session suites. Native cases reject NaN and both infinity signs in every position of the sample fixture, reject invalid lengths/null input and accept finite values, signed zero and empty input. Decoder integration verifies that callback rejection raises the expected error and leaves no decoder process registered. The file worker/real-decoder pipeline uses the native callback and retains its existing raw/groove agreement, held adoption, joins, seeks and replacement checks.
+
+The update is installed on the physical GR-2. Ninety half-second status observations cover a fresh session through roughly 45 seconds of background playlist-cache loading. Sampled display rates were 57.23 fps at two seconds, 57.60 at four, 59.19 at eight, 59.47 at twelve, 59.70 at twenty and 59.94 by thirty. The early regular-frame window's maximum interval was approximately 24.71 ms, versus the previous run's startup windows exceeding 100 ms. These are separate finite startup observations, not a controlled worst-case guarantee. The first artwork draw still took about 78.65 ms before the regular present-interval history began; that preparation cost is not included in the quoted regular-frame maximum.
+
+No output or capture underruns were recorded during this observation. Maximum render wall time was about 0.698 ms, render lock acquisition 0.282 ms and successful-write gap 2.345 ms. Both saved playlists loaded while the decks retained their USB/LIVE modes. USB received no frames in this run; no test signal or panel/touch injection was added. This checks startup responsiveness and counters, not live scratch fidelity, source isolation or manual physical-control feel. Initial artwork preparation and broader sustained/listening acceptance remain open.
+
+## Five cached labels and spindle alignment
+
+DISPLAY → RECORD LABEL offers SEPIA, DUB, ACID, WHITE and NIGHT, with SEPIA as the default. Each deck persists its choice; the existing visual-scope policy copies/links labels when enabled. All five textures and the initial displayed scene are prepared before session audio starts. Changing labels reuses textures and does not change record geometry, sound parameters or rotation clocks.
+
+The owner reported that the labels looked off-center. The rotating label previously used floating-point vertices while the record texture used a rounded destination rectangle; a fixed pale paper disc also remained underneath. Both record and label now use the same projected quad origin, native circular masks sample pixel centers, and label padding is accounted for in the printed radius. The fixed paper backing is removed, with a centered spindle underneath the transparent hole. Lettering is centered using occupied glyph bounds rather than character advances.
+
+The complete pinned native Debian 12 ARM64 build passes 123 Python checks and all native/control/file/session suites. Added checks cover five distinct style masks, transparent holes/corners, mask symmetry, absence of the old paper backing, visible lettering bounds, common spindle coordinates across zoom/rotation and unequal display densities, discrete grouped Operator selection, safe preference defaults, and independent/linked deck choices. The numerical geometry checks do not substitute for inspecting the physical display.
+
+The final update is installed on the physical GR-2. Protocol-driven Settings checks selected all five designs on each deck, verified the per-deck values written to saved preferences and required the other deck's label to stay unchanged. Physical captures were inspected for the Settings card and the corrected Sepia record/spindle placement. All ten selection cases reported zero underruns. This exercises the application event path, not manual encoder feel or physical touch alignment, and does not establish scratch fidelity. The test restores the original labels, source/motor/parameter values, Settings categories and selected deck; the physical fader is untouched.
+
+## Per-deck track-end countdown and lane warning
+
+FILES Settings adds a per-deck warning toggle and 1–120-source-second lead in half-second steps (default ON / 15 seconds). Monitor lanes show NEXT or END and remaining track time, with a one-Hz pulse inside the warning window during forward playback. Holds, reverse movement, stopped transport and cache loading suppress the pulse. The final reachable native position produces END 0:00. This is source-track time, not a wall-clock arrival estimate; the feature never seeks or changes audio.
+
+Boundary metadata and native file status are now read in the same adoption epoch. Native file status exposes its reachable last position rather than requiring the UI to guess the interpolation endpoint. Selected-track browsing remains independent of the playing track. The FILES card also focuses Operator selection/confirmation. Numeric Settings Operator push is inert instead of falling through to the performance pitch-reset action. Seven navigation categories fit above calibration, and long Settings values wrap within their cards.
+
+The final complete pinned native Debian 12 ARM64 build passes 128 Python checks and all native/control/file/session suites. Cases cover lead thresholds, pulse phases, holds/reverse/stop/cache loading, disabled/LIVE cases, a changed track boundary, final zero, long-duration readouts, bounded/fine lead editing, pitch preservation, navigation fit and long-title card bounds. Existing actual-decoder/native-file checks additionally verify current-track boundaries and the native end limit. Session serialization/reopening preserves the independent warning preference and lead. These checks do not establish physical touch accuracy or scratch sound.
+
+An initial installation attempt declined during recent owner encoder activity; a later quiet attempt installed the update. A protocol-driven physical run showed NEXT for the first track while Operator selected the last, then END after cueing the final track. A lane-edge pixel changed from RGB (8,15,18) in the off phase to (12,31,35) in the on phase. Warning disable, horizontal/vertical presentation, per-deck preference independence and Settings access were checked. The file bookmark reached 2663998, equal to the exposed native limit for that record. This is not a new physical gesture/listening or natural-join acceptance pass.
+
+The run restored source modes, motor states, parameter values, warning settings, monitor layouts, Settings categories, selected tracks and selected deck; file positions intentionally advanced during cue/playback checks. No external test signal was added and the physical fader was untouched. The output/capture underrun count stayed at zero. Its final sampled display window was about 59.94 fps with a 17.41 ms maximum interval.
+
+Physical inspection found a long selected-track title overflowing its card; the final build wraps it onto two lines. A subsequent physical Settings/capture roundtrip confirmed the fit and preserved sound/selection values, with zero underruns. That sampled window, containing startup, capture and menu changes, averaged about 58.45 fps with a 75.06 ms maximum interval. This does not isolate the cause of that long frame or establish an all-transition frame-time guarantee. Broad sustained reliability and scratch-fidelity acceptance remain open.
+
+## Continuous repeat and playlist ordering
+
+FILES now offers OFF/SINGLE/ALL repeat and FORWARD/REVERSE/RANDOM order, independently per deck. File timelines retain canonical import order and track identities separately from the active order. Random permutations use a saved deterministic seed. Repeat joins are tiled into the native cache timeline, rather than driven by UI end detection and transport seeks. Logical readouts and track-instance boundaries follow those continuous positions; SINGLE uses the LOOP countdown label. The existing aggregate RAM/cache budgets are unchanged.
+
+The final pinned native Debian 12 ARM64 build passes 134 Python checks and all native/control/file/session suites. Timeline fixtures verify exact raw sample order across repeated joins on both sides of the origin, reverse ordering, stable seeded permutations, source mutation/cancellation checks, bounded reads, and memoized tiny cycles. The actual decoder/native file pipeline traverses a repeated join forward and backward. At five points around that join, cached raw samples agree with an independently tiled decode within 1e-7 and groove samples agree with an independently encoded, longer-preroll reference within 1e-6. These are finite cache/source checks, not a physical scratch-fidelity comparison.
+
+Worker cases verify silent SINGLE selection, deferred replacement while held, confirmation changing the repeated track, track-identity preservation when changing order, transition back to a finite record, and a new reversed SINGLE playlist starting with its first ordered track. Application save/reopen checks retain canonical paths, seed, active repeated identity and a different silent selection. A held pending policy change leaves the adopted policy in saved state until release/adoption. Settings enums remain discrete, and Operator in LIVE performance does not accidentally edit their Settings-only values. File cues are cleared on timeline replacement.
+
+An integrated run on the physical GR-2 exercised every repeat/order choice on both decks while requiring the other deck's policy to stay unchanged. Deck 1 then crossed a SINGLE boundary naturally: native position advanced from 172892996 through boundary 173710674 to 173713732, with logical position 3058 and the same active track. It next crossed an ALL boundary from 175180644 through 175824000 to 175854052, with logical position 30052 and the first track active. No per-cycle panel action or seek was sent during either observation.
+
+One-second accepted rendered PCM windows after the joins had output RMS approximately 0.03536 (SINGLE) and 0.02655 (ALL), before shared Master/Phones volume. Output/capture underruns remained zero. Existing playlist material supplied the signal; no external test tone was added. Policies, source modes, motors, parameter values, selected tracks, Settings categories and selected deck were restored; playback positions advanced during the test, and the inactive shuffle seed could change during order cycling. The final sampled window was about 59.68 fps with a 24.27 ms maximum interval. This is not external analog capture, manual panel/touch acceptance, simultaneous dual-loop endurance or an artifact-free listening guarantee.
+
+The final source-validated build, including new-record starting-order and pending-save refinements, is installed on the physical GR-2. Its FILES cards were inspected in a Settings/capture roundtrip, which preserved sound/selection values and added no underruns. That sampled window averaged about 59.45 fps with a 58.16 ms maximum interval; occasional long transition/capture frames remain unresolved. Longer two-deck workloads, rapid policy/cue interaction under physical scratching, source-switch failure coverage and reference listening remain open.
+
+## LIVE replacement isolation and failure rollback
+
+A gated actual-decoder/native-engine fixture reproduced premature activation of an older cached record: while a new request was held unready, the cache worker reconciled its FILE intent against the old cache. That baseline failed its mode-preservation assertion. The worker now defers automatic mode retries during preparation. Each request captures prior intent and a separate explicit-mode revision; failure restores the prior choice only if no newer explicit choice intervened. Superseding preparations inherit the correct fallback, and rollback obeys the existing held-record deferral.
+
+The final pinned native Debian 12 ARM64 build passes 134 Python checks and all native/control/file/session suites, including the new required gated replacement fixture. Cases cover successful LIVE replacement without premature activation, failed replacement retaining LIVE and the old record, a newer LIVE choice surviving successful adoption, a newer FILE choice surviving failure, superseding gated requests, inherited fallback on a superseding failure, and a deferred LIVE choice completing after release. Application integration additionally checks error popup/card feedback and clearing it after successful preparation. The popup adds no input region or physical-control mapping.
+
+The gated fixture also passes on the physical GR-2's ARM64 processor using the installed worker code and an isolated native core. It opens no PCM, panel or touch devices; generated WAV inputs are decoded only for compute/protocol validation. This is not a measurement of instrument audio, touch timing or physical encoder behavior.
+
+A separate protocol-driven physical application test selected a temporary invalid WAV through the real file browser while Deck 1 was LIVE. The app retained LIVE mode, the existing two-track record and its saved paths, and displayed the inspected FILE NOT READY popup. Reloading the original ordered selection and immediately choosing LIVE through Shift+Operator preserved that newer choice when preparation completed. The old selection, sources, motors, parameter values, Settings category and selected deck were restored; the invalid fixture was removed. File bookmarks may reset during the explicit reload. No generated audio signal was played and no fader/volume event was injected.
+
+The output/capture underrun count stayed at zero. The final sampled application window was about 59.94 fps with a 19.10 ms maximum frame interval. This verifies the actual browser/mode/failure workflow, not audible known-signal LIVE continuity or scratch fidelity. Installed Python/native application payload hashes match the final tested build; the final build's test-only description cleanup required no additional application restart. Long source/dropout workloads, physical gesture/listening acceptance and occasional transition-frame stalls remain open.
+
+## Progressive corner braking
+
+The pinned native Debian 12 ARM64 build passes 139 Python checks and all required native/control/decoder/file/session suites. Mechanical regressions retain the prior startup, torque, momentum and unpowered energy checks, and add progressive load, bounded prolonged slowdown, smooth release and dissipative reverse/coasting behavior. A separate native engine check exercises independent per-deck braking, continuous capture/source travel, simultaneous record hold and reverse release, recovery and finite output. That same compute-only executable also passes on the physical GR-2 without opening audio devices.
+
+The runtime was installed on the physical instrument. Protocol-driven application checks exercised a corner on each deck, independent motor recovery, five mixed pad/record contacts, cancellation on slide-away and cancellation when Settings opens. Sampled long-hold platter speeds were 0.6441 and 0.6694 of nominal; sampled recovery speeds were 1.0024 and 1.0006. These samples use the owner's different per-deck motor settings and report the implemented model, not measurements of a reference Technics. Physical display captures were inspected for visible pads and active pressure feedback. The finite run recorded zero underruns before/after and about 59.94 fps, with a final sampled maximum frame interval of 17.45 ms. Sources, geometry, parameter values, selected deck and motor states were restored. USB supplied no frames during this run; it establishes no known-signal continuity or audible fidelity result. Injected events bypass physical switches and the touch sensor; manual touch feel and listening acceptance remain open.
+
+## Bidirectional platter hand control and direct rim trajectories
+
+The complete pinned native Debian 12 ARM64 build passes 159 Python checks and all required native mechanical, trajectory, controller, release, decoder, file and two-deck session suites. New native fixtures exercise signed queued rim travel, exact angle conservation for their finite inputs, stationary hold, bounded overflow cancellation, delayed signed release, unchanged pitch under push torque, forward/reverse hand force, separate record/platter holds, slip transfer and motor recovery. The native platter-control executable also passes on the physical ARM64 processor without opening audio devices; that is compute validation, not a sensor/audio measurement. Python cases cover five mixed contacts, ownership/handoff, camera reanchoring, modal cancellation and geometry/quantization scaling.
+
+Protocol-driven physical application force cases sampled Deck 1 at approximately +1.7011/-1.6923 nominal speed for prolonged FWD/REV holds, and Deck 2 at +1.5745/-1.5390 with its different saved mechanics. Recovery returned close to +1. These report the implemented model, not an original Technics measurement. That force script subsequently failed when attempting to read an unserialized platter phase; it is not an overall passing test. A separate application run exercised both signs of rim motion on both decks, independent record/rim holds and five mixed contacts, then restored motors, camera, selected deck and sound parameters. Under the final installed runtime this separate run passed with zero output/capture underruns, about 58.57 fps and a 23.12-ms maximum interval in its final sampled window. Injected events bypass the physical touch sensor; manual feel, exact physical angular readback and scratch listening remain open.
+
+## Recurring USB receive stall: application mitigation and failed reliability gate
+
+The physical instrument's USB receive counter and ALSA hardware pointer stopped together while playback continued. The PCM reported RUNNING with no available data and no reported input xrun; the RAM history had not reached capacity. Closing/reopening capture did not restore it. A controlled device reconnect resumed reception without restarting the application or clearing existing RAM. Native finite wrap checks still pass, but an actual full-length two-deck history soak has not been completed.
+
+Kernel trace observations captured an empty ENODATA OUT completion, followed by no further audio OUT completions while feedback continued. The disabled receive endpoint had queued requests and no active request. Direct IDA MCP comparison of the installed and original modules identified differences in isochronous synchronization interrupt masking and request restart paths; static inspection alone does not establish a complete cause. The installed controller uses buffer DMA, so descriptor-DMA-specific remedies must not be assumed applicable. Driver binaries, recovered code and personal audio are excluded from project deliverables.
+
+Keeping USB capture open across source selection was insufficient by itself: an earlier warm-handle run failed during its second cycle. Temporary CPU separation subsequently passed two switch cycles in 217.29 seconds, adding 10,473,792 USB frames with the same PCM owner/start time and nonzero fresh record samples. A following 600.09-second observation added 28,794,528 hardware frames without a stall or reported underrun. Those finite passes motivated the production placement policy but did not prove reliability.
+
+The final application runtime automatically applied display CPU 2, capture CPU 1 and output CPU 3 on this four-core instrument; actual OS masks matched its processing_layout status. It began receiving without another device reconnect and preserved the PCM through two full cycles of shared USB, shared analog, two independent FILE playlists, mixed USB/FILE, and each safe cross-deck direction. Fresh recorded USB RMS after the cycles was approximately 0.13663 and 0.13458. All twenty phase progress assertions passed with zero reported underruns. The run's final all-values equality assertion failed separately because the owner moved the physical fader during the test; the owner confirmed that action. The new physical fader value was retained. This run must not be described as passing every restoration assertion.
+
+The independent production reliability observation then FAILED at 251.25 seconds during rim/control workload. Its USB hardware pointer stopped at 16,024,416, again after an empty ENODATA completion. No output/capture underruns were reported. Processing placement and warm capture therefore do not resolve the USB freeze. A ten-minute earlier pass does not override this failure. The runtime's received-frame warning correctly distinguishes missing audio from a filled cyclic history; no automatic reconnect watchdog, persistent kernel change or driver replacement is included in the application payload. The following original-driver comparison supplies the subsequent instrument-specific remedy; broader USB reliability acceptance remains open.
+
+## Original USB driver comparison and retained remedy
+
+Correction, 2026-12-14: the historical selection below was not verified through
+an overlay reset and boot-image load. It did not persist as claimed for future
+boots. The boot image contains the other driver binary. "Original" below means
+the alternative module already present in the kernel tree; its vendor-stock
+provenance is not established. See the [new identity and freeze investigation](calibration.md#unattended-file-freeze-and-usb-driver-identity--2026-12-14).
+
+A reversible physical comparison loaded the original module already supplied with this exact kernel, while leaving installed files unchanged during the experiment. Its USB OUT synchronization interrupt remained enabled, unlike the failing override. A first ten-phase source cycle preserved frame delivery and restored application state, but failed the fresh nonzero-record assertion because host playback stopped during the reconnect. The owner confirmed and resumed playback. That first run is not an audio-continuity pass.
+
+A subsequent two-cycle run completed in 219.61 seconds, adding 10,576,320 USB frames with the same PCM owner/start time throughout shared USB, shared analog, two independent FILE playlists, mixed USB/FILE and both safe cross-deck directions. Fresh recorded USB RMS after the cycles was approximately 0.08914 and 0.04989. Motors, sources, selected deck, playlist paths and non-fader sound values were restored. The independently operated physical fader was preserved; playback positions advanced during explicit LIVE/cue checks. No external test tone was added.
+
+The original driver completed a concurrent 600.10-second hardware-pointer observation, adding 28,794,816 hardware frames with no receive stall and zero output/capture underruns. Both signed rim gestures on both decks, five mixed contacts and five Settings/deck-switch cycles passed twice during this comparison. Those application events bypass physical switches and the touch sensor. A separate 240-second trace reader counted 253,634 successful OUT completions and no ENODATA event; it therefore establishes no measured recovery from an induced missed transfer. The final steady display sample returned to about 59.94 fps with a 17.43-ms maximum interval. Zoomed-out gesture workloads also included roughly 42-fps windows; this does not establish all-view near-60-fps performance or scratch fidelity.
+
+After that finite pass the original module was retained for future loads. The previous override was backed up and checksum-verified, removed from the module override directory, and the module dependency index regenerated. The already-loaded original module remained active, so retaining it caused no additional USB reconnect, application restart or RAM-history clear. Actual module selection and loaded source version were checked. The comparison rollback service is terminal, and the isolated tracing instance was removed. The application payload and installer do not install or distribute a kernel driver. No kernel image, USB gadget descriptors, boot parameters or sync/interval configuration changed.
+
+For this tested kernel, the retained module is kernel/drivers/usb/dwc2/dwc2.ko.xz below /lib/modules/6.6.78-v8-fastgoodix+. Its decompressed SHA-256 is 070c46d5d1aa80971e350a5d0f572bfcb69f6b34f437e0d508c0289a4c1147ae. The previous override is preserved at /var/lib/cutglass-usb-driver-backup/dwc2.ko, SHA-256 41cce51deb1873f9b1b4eaf6dbe85dd0b12dcf22fce7c1fb5c34fb653a005d05, alongside a manifest. Maintenance rollback restores that verified backup to the manifest’s override path and regenerates the module dependency index; loading the restored override requires a controlled USB reconnect or later reboot. Do not copy these version-specific files onto another kernel or silently apply this system change from the app installer.
+
+This comparison supports retaining the original driver on the tested instrument. It does not prove the synchronization-mask difference is the sole cause, unlimited USB endurance, recovery from every host/device interruption, actual full-history wrap at 42 minutes per deck, or artifact-free listening. Warm capture, received-frame warnings and processing placement remain application improvements; their earlier failed run remains recorded above.
+
+## Three overview views, record markers and panel LEDs (2026-12-12)
+
+The native Debian 12 ARM64 source build passes 159 Python checks, the native
+DSP/graphics/control suites, all 76 release/handoff cases and the decoded-file
+and two-deck session integration checks. Coverage includes WIN/FIL/MIX direct
+selection, focused-deck retention in the combined view, fitting both chassis
+across monitor layouts and record sizes, projected inverse touch geometry,
+integer marker limits/persistence/linking, and vertical monitor bounds. The
+launcher passes 150 checks (13 platform-dependent skips); its LED test proves
+complemented big-endian encoding and exclusive-group updates preserving other
+lamps. The checked LED integration patch applies to its recorded launcher base.
+
+The source-built runtime and launcher were installed on the physical GR-2.
+Protocol-driven checks exercised all three views, Settings, marker counts 0
+and 8, all four monitor layouts, five independent record contacts and continued
+four-contact ownership after releasing one. Capture sources and motor states
+were preserved; the sampled audio underrun counter remained zero. These events
+were injected into the application feed and bypassed the panel switches and
+touch sensor. They do not establish physical button or finger operation.
+
+Physical display captures were inspected: the combined view centers two full
+chassis with Deck 1 on the left, full-opacity records, matching deck/monitor
+colors and a selected outline/badge; the status indicator reads 1+2. Settings
+contains the 0–8 marker card, and captured records show zero or eight evenly
+spaced lines. Both vertical layouts stop after the top row and before the
+lower enabled status area. PITCH, SPEED, STARTUP, BREAK and LEVEL fit on one
+line. Corner SLOW buttons are absent. A settled sample reported about 53.5 fps,
+with a 42.4 ms maximum interval in the rolling window; this is a finite UI run,
+not a frame-rate or audio-fidelity guarantee.
+
+Firmware LED output bits were recovered with IDA MCP and recorded in the
+shared GR-2 hardware reference. Physical lamp identity, actual panel-driven
+view/transport changes and five-finger alignment/independence still await
+owner observation; they are not claimed from the protocol tests. The recovery
+chord and shared Master/Phones paths retain launcher ownership.
+
+### Owner confirmation and combined-view Shift selection
+
+The owner subsequently confirmed the requested physical view buttons and LEDs,
+Settings/Play indicators, touch alignment and five-finger independent release.
+This closes those earlier acceptance gaps for the three-view implementation.
+The shared hardware reference records the confirmed indicator subset without
+extending that confirmation to every recovered LED output bit.
+
+Shift+WIN and Shift+FIL now focus Deck 1 and Deck 2 in the combined view.
+They retain the combined camera and MIX view indicator. Outside that view,
+Shift+WIN retains its camera reset behavior. Added software coverage checks
+held-record ownership, unchanged saved cameras, modifier-first release and
+repeat suppression. All 160 Python checks and the complete native ARM64 source
+build pass. The updated source-built runtime was installed and reopened on the
+physical GR-2. Protocol-driven Shift+WIN/Shift+FIL checks preserve the combined
+view, cameras, sources and motor states, with zero sampled underruns. Those
+injected events bypass switches. The owner then confirmed on the physical
+instrument that Shift+WIN and Shift+FIL focus the respective decks while
+keeping both visible, closing the new chord acceptance check.
+
+### Menu, camera and transport follow-up (2026-12-12)
+
+All 193 Python checks and the complete native Debian 12 ARM64 source build
+pass. New coverage checks Settings and browser Operator hierarchy, press-time
+modifiers, frozen default-Yes load confirmation/cancellation, global deck text
+colors, six additional palettes, independent combined cameras, matching clipped
+hit geometry, progressive neighbor fading, source-preview expiry and feedback
+rejection, explicit label targets, material tinting and pan inversion.
+
+A native two-deck regression reproduces the receiving playhead's capture-frontier
+latch with positive pitch, including both cross-deck routing directions and fast
+upstream scratching. The previous nominal-speed release condition failed this
+fixture. Recovery now depends on sufficient fresh captured audio; the independent
+capture clock and Play state continue. These are synthetic engine measurements,
+not confirmation of physical scratch feel or an owner replay of the gesture.
+
+The actual decoder/worker/native-cache integration verifies successful new loads
+stop and cue only their destination, failed loads preserve the active record and
+transport, and seeks/repeat-policy edits preserve transport. Restored playlists
+also load stopped. FILE Shift+Play resets to the record start while the saved cue
+remains valid and can still be recalled.
+
+The source-built application was installed and reopened on the physical GR-2.
+Protocol-driven checks on the instrument exercised Settings deck changes with
+navigation retained, Operator parent/enter behavior, browser bottom actions,
+confirmation default Yes and No cancellation, independent focused combined
+zoom/pan/reset, explicit label targets with real artwork previews, browsable
+feedback choices, source-popup lights and delayed source activation. Device
+captures were inspected for all six new palettes, neutral top parameter values,
+colored deck labels/highlights, label previews and confirmation geometry.
+
+Further instrument checks exercised independent Ruby/Cobalt vinyl colors and
+previews and inverted pan direction, restoring the edited colors, pan framing
+and inversion preference. Device captures show the colored records and one-pixel
+combined divider without menu overlap. Sampled stream underrun counters remained
+zero. These injected events bypass panel switches and touch sensors; earlier
+owner confirmations remain limited to the controls and gestures recorded above.
+No claim of unchanged transport is derived from the last visual run, during which
+transport changed outside the scripted menu actions. Full new physical gesture
+and listening acceptance remains separate from these finite workflow checks.
+
+After the final stopped-restore update was installed, a two-second physical
+status sample showed both restored playlists READY, Play off, and stationary
+playheads at zero. Capture still advanced by about 96,800 frames per deck,
+no stream error was reported, and sampled underruns remained zero. The display
+reported about 54 fps during that finite sample. This checks application state
+and capture continuity; it does not establish listening quality or timing limits.
+
+## Resumed deadline and display investigation (2026-12-12)
+
+The installed application's 27 Python files match the current source at
+502e06c. No runtime update was installed for this investigation. An initial
+view observation was followed by a failed gesture-point precondition and a
+failed restoration equality check after values changed during the observation.
+It is not a controlled passing run. The point selection was corrected to use
+visible clipped record/rim geometry, and the owner explicitly left the controls
+idle for a separate controlled run.
+
+The controlled application-protocol run used the physical GR-2, two playing
+independent FILE playlists (15 and 12 tracks), background analog capture and a
+one-way cross-deck capture route. USB was inactive. Each phase had four seconds
+of settling and twelve one-second status samples. Frame statistics retain the
+application's rolling 240-frame window; they are not per-phase isolated frame
+histograms. Audio means use differences in cumulative block/time counters.
+
+| Workload | Sampled fps range | Largest reported frame interval (ms) | Mean shared audio render (ms/block) |
+| --- | --- | --- | --- |
+| Deck 1 view | 59.20–59.71 | 33.75 | 0.506 |
+| Deck 2 view | 58.71–59.73 | 38.42 | 0.507 |
+| Combined view | 57.98–59.17 | 42.07 | 0.516 |
+| Combined, both records held | 59.91–59.99 | 21.34 | 0.356 |
+| Combined, both rims moving | 24.30–49.48 | 84.50 | 0.515 |
+
+Moving rims used simultaneous sinusoidal trajectories, 0.3-radian amplitude
+and four radians/second phase progression, submitted approximately every
+10 ms. These events bypass the touch sensor. Reported stream underruns stayed
+zero throughout; the cumulative maximum render wall time remained 1.856 ms
+and maximum successful-write gap remained 2.145 ms, below the 2.667 ms render
+block duration. Those maxima predate the run and did not increase. Analog
+received-frame counters advanced in every phase. This supplies no external
+analog-output recording, known-source isolation, USB endurance or listening
+result. The moving-rim slowdown reproduces a display performance problem; the
+last sampled artwork/scope draw stages were approximately 27.07/12.01 ms.
+Those stage samples do not establish which individual operation caused it.
+
+The controlled run verified restoration of both decks' values, capture routes,
+Play states, single/combined cameras, selected deck and scene view. All injected
+contacts were cancelled, leaving zero held contacts. Playback positions advanced
+and scratch trajectories deliberately changed source travel; positions were not
+restored. No fader or shared-volume event was injected.
+
+A separate compute-only `tests/session_benchmark.c` now measures the production
+shared renderer, center-unity mixer and guard with two synthetic retained
+histories. It opens no devices and changes no saved application state. All
+three modes compile with the documented C11/O2 warning-as-error command and run
+on the physical ARM64 processor. The app remained running; the probe used
+normal scheduling on CPU 0. Each rate case warms eight blocks and times 160
+128-frame blocks, excluding preparation and commit accounting. Thread CPU time
+is reported separately from elapsed time. The transition mode resets both
+pickup blends to their midpoint before each block; this is a sustained cost
+probe, not an ordinary transition-duration measurement.
+
+| Deck rates | DIGITAL elapsed mean (ms) | PHONO elapsed mean (ms) | Midpoint elapsed mean (ms) |
+| --- | --- | --- | --- |
+| +1 / +1 | 1.3841 | 1.5633 | 2.0860 |
+| +1 / +3.83 | 2.6200 | 2.8176 | 3.9250 |
+| +3.83 / −3.83 | 3.5182 | 3.9859 | 5.5290 |
+| +11.73 / −11.73 | 7.0734 | 7.9330 | 13.3354 |
+| +31.71 / −31.71 | 15.4563 | 16.3771 | 29.0029 |
+| +63.83 / +1 | 14.6890 | 16.4548 | 28.5988 |
+| +63.83 / −63.83 | 28.7499 | 30.0963 | 54.9685 |
+
+Against the 2.667 ms block duration, the +1/+3.83 case exceeded budget in
+57/160 DIGITAL blocks, 121/160 PHONO blocks and 160/160 midpoint blocks.
+Every measured block of the faster paired cases exceeded budget. CPU means
+were close to elapsed means: for example +3.83/−3.83 DIGITAL used 3.4623 ms
+CPU versus 3.5182 ms elapsed; its sampled elapsed maximum was 5.0849 ms.
+The paired extreme midpoint used 53.9718 ms CPU with a 65.8018 ms sampled
+elapsed maximum. Scheduling delay alone does not explain these measurements.
+These are new session-probe workloads and execution placement; they are not a
+controlled regression comparison with the historical single-deck benchmarks.
+No physical audio underrun or scratch-fidelity conclusion follows directly
+from an isolated compute sweep. The shared-renderer deadline gate remains
+open, including settled dual-deck rates, not only extreme pickup transitions.
+
+All 193 Python checks and the native shared-session regression pass on the
+development host. The new benchmark runs in DIGITAL, PHONO and midpoint modes
+on both that host and the physical processor; host timing is not instrument
+performance evidence. This change adds a diagnostic source and documentation,
+without altering application rendering, sound, physical mappings or the
+installer. No full release rebuild or new runtime installation is claimed.
+
+## Unity/below reconstruction headroom (2026-12-12)
+
+Source inspection found that the speed-bank blend is exactly zero for absolute
+speeds at or below 1. The renderer nevertheless evaluated both neighboring
+banks. It now evaluates the first bank alone in that range and uses the same
+conservative second-bank support for capture-frontier/cache checks. The kernel,
+phase grid, coefficients, amplitude, source travel, signed mechanics, latency,
+maximum supported speed and above-unity path remain unchanged.
+
+An instrument compute profile of the prior source counted 114,688 interior
+bank evaluations and zero clamped-edge evaluations in its finite paired-rate
+fixture. Thus those measured costs were not caused by an unexpected history
+boundary. This instrumented run changes timing overhead and is used only for
+path counts. Direct IDA MCP inspection of the source-built timing executable
+confirmed the expected SIMD convolution loop. A coefficient-interpolation
+prototype failed the existing 1e-7 equivalence check and was rejected; the
+installed change retains the original phase-sum arithmetic.
+
+Two alternating baseline/candidate compute comparisons ran on the physical
+processor with normal scheduling on CPU 0 while the app remained running.
+Each microprobe reconstructed 4,096 positions from a synthetic stereo history.
+At +1x the baseline used 2,071.5/1,930.1 thread-CPU ns per sample; the candidate
+used 929.1/963.4 ns. The printed output checksums matched for the finite
++1/+3.83/+63.83 fixtures. Above-unity costs varied without a systematic
+improvement; those paths were not optimized by this change.
+
+The production shared-session benchmark then ran all seven paired-rate cases
+in each pickup mode on the physical processor, with the same normal scheduling
+and CPU-0 placement as the earlier sweep. Selected elapsed means follow; these
+are finite observations with concurrent application activity, not a fully
+controlled regression score or an audio-delivery guarantee.
+
+| Rates | DIGITAL mean (ms/block) | PHONO mean (ms/block) | Midpoint mean (ms/block) |
+| --- | --- | --- | --- |
+| +1 / +1 | 1.0186 | 1.2229 | 1.4391 |
+| +1 / +3.83 | 2.3825 | 2.6496 | 3.6762 |
+
+All 160 measured +1/+1 blocks stayed below 2.667 ms in each mode; sampled
+maxima were 1.3669/1.4642/1.7597 ms. The +1/+3.83 cases still exceeded budget
+in 10/70/160 blocks respectively. Faster paired cases remain over budget.
+This increases low-speed headroom without closing the shared-renderer deadline
+or clean-scratch acceptance gates.
+
+The pinned native Debian 12 ARM64 source build passes all 193 Python checks,
+the required native DSP/graphics/mechanics/session suites, 40 held-controller
+and 76 release scenarios, and the actual decoder/file/replacement/two-deck
+integration checks. The existing spectral suite also passes on the physical
+processor: 732 signed passband cases, 312 alias cases and contiguous/wrapped/
+clamped convolution equivalence, with unchanged acceptance bounds (worst gain
+0.1325 dB, passband residual -89.11 dBr and alias result -89.71 dB). Those are
+synthetic compute measurements, not new reference-turntable listening results.
+
+The verified source-built bundle was installed on the physical instrument and
+reopened through the launcher. File sizes/timestamps under data and userdata,
+and the saved-preferences SHA-256, were unchanged across installation before
+reopening. Both restored playlists reached READY with Play off, zero contacts
+and zero reported stream underruns; subsequent status still showed those states
+and advancing analog capture. The installed native library SHA-256 matches the
+tested build: e57cc913fe0dbd9a4658ebc842c794cccd583ce0796bd4d142032e3b76e4d423.
+The build provenance source lock matches the current source lock. Reopening
+recreates temporary RAM histories and resets FILE starts under the existing
+stopped-restore policy; this does not restore prior playback positions. No
+panel mapping, shared-volume, USB driver or system audio setting was changed.
+Physical touch feel, external audio, higher-speed deadline correction, moving-rim
+display performance and the remaining endurance/capacity gates remain open.
+
+## Shared source traversal for adjacent filter banks (2026-12-12)
+
+The ARM64 retained-interior path now traverses the stereo source once for both
+neighboring speed banks. Each bank retains its original phase accumulators,
+four-lane grouping, double reduction and scalar tail. A lower bank starting
+partway through a source vector rotates its accumulated lanes back before
+reduction. The larger bank's outer taps still contribute. Kernel coefficients,
+tap counts, phase grids, source support, source travel and parameter mappings
+are unchanged; history boundaries and physical ring seams retain the separate
+bank path. No new filter tables or render-time allocation are introduced.
+
+The new required native `resampler_pair` suite matches the original path with
+zero observed numerical difference in 3,780 signed DC/noise/impulse cases
+across every adjacent bank, retained edges and ring seams. It also checks 21
+small-kernel pairs with different phase grids, partial vectors and scalar-tail
+overlap. The source-built suite passes on the physical processor; the same
+suite passes host AddressSanitizer/UndefinedBehaviorSanitizer. These are compute
+checks, not a sensor/audio measurement. Earlier prototypes that changed the
+accumulation order are not part of this source change.
+
+A finite physical microprobe, normal-scheduled on CPU 0 with the application
+still running, measured +3.83x reconstruction at 6,848.6 thread-CPU ns/sample
+versus 8,025.6 for the prior path. At +63.83x it measured 83,741.4 versus
+95,221.3 ns/sample. The printed finite-fixture checksums match. The physical
+shared-session probe then measured the following elapsed means in milliseconds
+per 128-frame block (2.667 ms duration):
+
+| Rates | DIGITAL | PHONO | Pickup midpoint |
+| --- | --- | --- | --- |
+| +1 / +1 | 1.0164 | 1.2537 | 1.4370 |
+| +1 / +3.83 | 2.1525 | 2.4349 | 3.1839 |
+| +3.83 / −3.83 | 3.0161 | 3.6324 | 4.7082 |
+| +63.83 / −63.83 | 24.4391 | 24.6611 | 46.9759 |
+
+The +1/+3.83 DIGITAL case's 160 measured blocks all fit, with a sampled
+2.5070 ms maximum. The corresponding PHONO case still exceeded budget in
+21/160 blocks; its sampled maximum was 2.9853 ms. Both fast decks and the
+midpoint cases remain over budget. These retained-interior compute probes
+exclude device I/O, touch, file-worker contention and the slower boundary
+fallbacks. They do not prove clean delivered audio or resolve scratch fidelity.
+
+The complete pinned native Debian 12 ARM64 build passes 193 Python checks,
+the new exact-equivalence suite, the existing spectral/DSP/graphics/mechanics/
+session suites, all 40 held-controller and 76 release scenarios, and the actual
+decoder/file/replacement/two-deck integration checks. Existing spectral and
+trajectory bounds remain unchanged. The verified build is staged rather than
+installed while the current physical session's history/memory observation
+continues. At the last observation both receive counters were still advancing
+and reported underruns remained zero; full capacity had not yet been reached.
+This is not a full-wrap, retained-audio, USB-endurance or 2-GiB acceptance pass.
+
+## Physical capacity wrap, sampled retention and shared-bank installation (2026-12-12)
+
+Before installing the shared-bank change, a read-only observation of the running
+unity-optimized build continued through both actual history capacities. Each
+deck's capacity was 120,960,000 frames (2,520 seconds at 48 kHz). At completion
+the receive counts were 121,084,928 and 121,085,196. The observation itself ran
+1,865.20 seconds from a session already containing about eleven minutes of
+capture. It did not restart or resize the histories. Sampled routes stayed
+Deck 1 from Deck 2 and Deck 2 from analog, with FILE selected on both decks.
+Checks around the run showed both independent playlists READY and stopped;
+transport and cache-preparation state were not continuously asserted. USB was
+inactive. This tests background capture and full cyclic allocation, not two
+playing FILE decks under worst-case scratching.
+
+Across 1,635 samples, peak observed app RSS was 4,454,524 KiB (about 4.25 GiB)
+and minimum system available memory was 2,508,468 KiB (about 2.39 GiB). Reported
+output/capture underruns stayed zero. These results belong to the physical
+8-GiB instrument and native-library SHA-256
+e57cc913fe0dbd9a4658ebc842c794cccd583ce0796bd4d142032e3b76e4d423.
+They do not establish the 2-GiB tier's allocation or pressure behavior.
+
+After the wrap, a separate read-only process-memory observer compared sixteen
+0.1-second retained windows: four epochs per deck, each in raw and groove
+planes. Live session identity, native layout, capacities and receive counters
+were cross-checked before sampling; each read checked availability before and
+after the copy. Source-derived ABI offsets and direct IDA MCP symbol inspection
+supported the binding. The app was not paused and no PCM/input device was opened
+by the observer. No raw audio was saved.
+
+All sixteen windows remained byte-identical across a 20-second wait while
+receive counts advanced from 136,208,512/136,208,788 to
+137,229,440/137,229,772. Deck 2's eight windows were nonzero, with RMS spanning
+approximately 0.00005109–0.00041837; Deck 1's eight were silent. Two deliberately
+expired references were rejected by the observer's epoch checks. Those checks
+belong to the observer and do not test the application's history-recall or
+input-loss cancellation paths. This supplies finite sampled retention evidence
+after a real wrap, with a silent-deck limitation; it is not an exhaustive audit
+of every retained frame or a known-source audio-quality result. Simultaneous
+decoder/cache replacement pressure and known-source retention on both decks
+remain open.
+
+The already-validated shared-bank build from e5f2d2d was then installed and
+reopened through the launcher. Saved data file sizes/timestamps and the saved
+preferences hash stayed unchanged across installation before reopening. Both
+playlists reached READY and remained stopped, with zero contacts and zero
+reported stream underruns. A subsequent status sample showed continuing capture
+on both decks. The installed native library matches the tested bundle:
+d3d65be9534fb0d7d016fd65824256e5ad5c6e12aa915ce0989a1c74b55a1951.
+Reopening recreates RAM histories, so the prior full-capacity result must not be
+presented as a full-capacity pass of this newer build. No further long audio
+observation is running from this batch. Higher-speed deadlines, USB endurance,
+cache-replacement pressure, external audio and reference listening remain open.
+
+## Explicit benchmark placement and output-CPU comparison (2026-12-12)
+
+The runtime status confirmed display CPU 2, capture CPU 1 and output CPU 3.
+Earlier compute-only session probes were pinned to CPU 0. Their measurements
+remain valid for that placement, but must not be used as measurements of the
+configured output worker. The cause of the per-CPU timing difference was not
+established; this is not evidence of a hardware defect or an interrupt-latency
+root cause.
+
+`tests/session_benchmark.c` now accepts `--cpu N` and `--blocks N`, verifies the
+requested Linux affinity, and prints its actual mask and scheduling policy/
+priority. It rejects malformed counts, unsupported placement and CPUs outside
+the inherited allowed set. Each timed case checks completed source travel,
+gain and boundary state, and prints a PCM checksum computed
+outside the timed interval. The default 160 measured/eight warmup blocks and
+production signal paths are retained.
+
+A fresh build of that probe used the current production engine source, without
+the temporary threading prototype. It ran on the physical processor while
+Cutglass remained running, with both FILE decks stopped at the initial and
+ending checks. All runs reported normal scheduling (policy 0, priority 0).
+All seven DIGITAL per-case PCM checksums matched between CPU 0 and CPU 3.
+Selected elapsed means in milliseconds per 128-frame block follow:
+
+| Rates | CPU 0 DIGITAL | CPU 3 DIGITAL | CPU 3 PHONO | CPU 3 midpoint |
+| --- | --- | --- | --- | --- |
+| +1 / +1 | 0.9975 | 0.2288 | 0.2770 | 0.3251 |
+| +3.83 / −3.83 | 2.9307 | 0.6077 | 0.7335 | 0.9802 |
+| +11.73 / −11.73 | 5.8263 | 1.2702 | 1.4847 | 2.2646 |
+| +31.71 / −31.71 | 12.7150 | 2.7671 | 2.9867 | 5.3126 |
+| +63.83 / −63.83 | 22.8459 | 4.7307 | 4.8859 | 9.6884 |
+
+Against 2.667 ms, paired ±3.83x on CPU 3 had zero over-budget blocks in all
+three modes (160 per mode), with sampled maxima 1.0519/1.2335/1.5147 ms.
+Paired ±11.73x had none in DIGITAL/PHONO and one in midpoint (2.7980 ms
+sampled maximum). Paired ±31.71x exceeded budget in 113/149/160 blocks;
+paired ±63.83x exceeded it in every block in every mode. At the latter rate,
+CPU-3 thread-CPU means were 3.7413/3.8937/7.6721 ms: those extreme costs are
+not explained solely by preemption. The DIGITAL high-rate synthetic tone is
+outside the output passband and strongly rejected; trajectory/gain checks
+ensure its reconstruction work is still active. The checksums compare the
+fixture, not general signal fidelity.
+
+The CPU-3 probe is a separate normal-policy process sharing that CPU with the
+application's FIFO output worker. Its elapsed/CPU difference therefore must
+not be interpreted as the application's own render-lock wait or PCM deadline
+context. Read actual `audio_timing` and stream counters for delivered workload
+acceptance. The ending application status reported zero underruns, zero
+contacts and both playlists stopped. No audio device was opened by the probe.
+
+A temporary helper-thread prototype also produced matching serial/parallel
+PCM, stems, transport and capture clocks over 720 synthetic blocks across
+pickup modes, both causal capture routes and worker restart. In a separate
+32-block CPU-3/CPU-1 experiment it reduced some heavy independent-deck costs,
+but common cases gained little or slowed, and extreme paired rates still
+missed budget. That prototype was not added to the application. This revision
+changes diagnostic source and documentation only; the installed native library
+remains d3d65be9534fb0d7d016fd65824256e5ad5c6e12aa915ce0989a1c74b55a1951.
+The revised probe compiles with C11/O2 and warnings as errors on the development
+host and native Debian 12 ARM64 builder. Host runs exercise both pickup options;
+physical runs cover all modes, affinity enforcement, invalid arguments and
+active-fixture checks. No new runtime package or full release rebuild is
+claimed for these diagnostic-only changes.
+
+## Theme-integrated pressings (2026-12-12)
+
+Theme selection now derives original label artwork and vinyl material from the
+saved palette and deck index. Nine themes provide 18 distinct procedural label
+compositions, with independent catalogue titles and A/B deck identity. Artwork
+colors are coordinated with the whole theme, independently of UI deck colors.
+The standalone label, label-target and vinyl-material pickers are removed.
+Legacy selections cannot override a restored theme. Both actual pressings are
+previewed from the performance texture cache in DISPLAY Settings; all label
+textures are prepared before session_start. The existing world-sized quad,
+spindle, printed radius and record-angle path are retained.
+
+Validation:
+
+- 195 Python tests passed, including every theme/deck restore, legacy appearance
+  migration, unique artwork hashes, transparent spindle/border, unchanged
+  projected centers, selected-deck identity, palette text/focus contrast,
+  cached previews and preservation of nonvisual controller state.
+- The complete pinned Debian 12 ARM64 source build passed, including native,
+  decoder, file/session integration and packaging checks. The final package
+  SHA-256 is fa6b5a6d7228cc2abf7517556b5648e3b45806ec0add7809b30c4bad393c6a97.
+- Software rendering/workflow inspection covered both records in the combined
+  performance view and actual-record Settings previews across all nine themes.
+  Linked theme changes retained distinct deck labels. Parameter values,
+  source choice and geometry were compared immediately before/after each
+  theme edit and remained unchanged. Ornament placement was adjusted to keep
+  label titles clear. Classic and Ember detail text contrast was increased.
+
+These are source/build and software UI checks. They do not establish physical
+display/touch/control behavior, audio fidelity, latency, timing or scratch
+realism. No physical instrument update or acceptance was performed; previously
+postponed audio work remains postponed.
+
+## Dark themed chassis and black-vinyl override (2026-12-12)
+
+The deck chassis now uses its own theme's `panel` color: the darker background
+of an unselected Palette card. Focus does not change this surface color. The
+existing theme-specific vinyl materials and label artwork are retained.
+DISPLAY → ALWAYS BLACK VINYL is a saved, app-wide override, OFF by default.
+It applies to both records independently of VISUAL SCOPE, retains themed
+labels/chassis, and affects the Settings record previews as well as performance.
+Turning it off restores each deck's existing theme material.
+
+196 Python checks passed, including global override synchronization, independent
+themes, restore/default handling and unchanged nonvisual parameters. Software
+UI checks covered all nine themes with both records, override on/off and actual
+Settings previews. Rendered pixels on both chassis surfaces matched the theme's
+`panel` RGB exactly in the combined view. Label identity, source, parameters
+and geometry were retained while toggling the override. These rendering and
+workflow checks are non-authoritative for instrument behavior; no physical
+instrument update/testing or audio-fidelity acceptance is claimed.
+
+The complete pinned native Debian 12 ARM64 build, required integration tests and
+packaging passed for this revision. Final package SHA-256:
+999eac69062f81da0d5b539323d103dd3c9a5ad3a6c61c308dbd513122252eba.
+The saved ON override reopened on both decks with their themed labels retained;
+turning it OFF restored the original theme materials. No instrument update was
+performed.
+
+## Silver Reference chassis / Heritage vinyl (2026-12-13)
+
+SILVER implements the owner's chosen original Silver Reference chassis with
+the later Silver Heritage record finish. Brushed aluminium, cached sculpted
+FWD/REV caps, an angled strobe aperture and read-only pitch feedback use the
+existing world geometry. The records have fine grooves, quiet track bands,
+broad fixed sheen, warm rust/sage paper sleeves and an original continuous-
+stroke lowercase wordmark. All artwork remains original procedural source.
+
+SILVER is the default for new/invalid preferences. Valid saved palettes are
+preserved; select SILVER explicitly to change an existing deck. The other nine
+palettes remain available. Existing linked/individual visual scope, distinct
+deck sleeves, black-vinyl override, record sizes, spindle, input routing,
+transport, scratch mapping and held-pad feedback are retained.
+
+The red light field uses lamp distance, beam direction and bevel normals while
+preparing the static rim texture. Rotating dots read a prepared angular color
+table; the illumination remains fixed in world space. No light simulation or
+texture generation is added to the audio path or per-frame material preparation.
+The same three record/tint texture pairs and shared chassis texture are reused;
+the two extra label textures plus lighting/mesh tables add less than 0.5 MiB
+of persistent artwork/buffer storage.
+
+The GPU chassis mesh omits metal hidden by the opaque platter. Software SDL
+renderers instead use four cropped, overlapping copies; this avoids the higher
+cost of software triangle rasterization and prevents fractional-copy seams.
+World artwork uses fractional destination copies with source cropping before
+large scaling. Rotated labels are clipped with interpolated UVs. These fixes
+retain the original camera mapping and keep surfaces/labels visible when all
+of their original corners leave the viewport, including the 400% zoom check.
+
+Validation:
+
+- 202 Python checks passed, including cached silver draws, unchanged projected
+  spindle/camera state, sleeve transparency, cropped fractional coordinates,
+  rotated-label UV conservation, software copy coverage, preferences, menus,
+  independent touches and existing control behavior.
+- Native graphics checks passed with warnings as errors: chassis bounds/UVs,
+  rim geometry, red-facing versus neutral metal, fixed illumination at different
+  platter angles and the existing scope/record-size assertions.
+- Actual software-rendered application scenes were inspected in combined,
+  single, zoomed-out and panned views, plus close-ups at 140% and 400%. The
+  browser study also passed framing/angle interaction and narrow layout checks.
+- The complete pinned native Debian 12 ARM64 build passed, including all 202
+  Python checks, native tests, decoder/file/session integration, packaging and
+  installer verification. The package's recorded source lock and renderer
+  sources were compared with the current checkout and matched. Package identity:
+  `0d89fd3401a64e0b52e8dcebe638726a9f818a0dfec15cee65e5a45c187988a4`.
+  Archive SHA-256:
+  `2dd3af16c0ee02fe4577bfd17b03571578017da78fc45d77c97ff3199be09f4a`.
+
+Performance evidence is limited to desktop fixtures, not the instrument.
+An interleaved 32,000-call native dot-drawing probe measured approximately
+22.6 us before and 18.8 us after the lookup/dot-size changes. A later software
+application sample with black vinyl measured median frame costs of 9.77 ms
+(combined), 10.99 ms (single), 7.54 ms (zoomed out) and 8.38 ms (panned/zoomed).
+Background load and renderer differences limit comparisons. These observations
+do not establish negligible overhead, a frame-rate budget, audio deadlines or
+other timing behavior on the physical GR-2. Instrument performance, display,
+touch and appearance acceptance remain open. No physical update or testing
+was performed; the previously postponed audio work remains postponed.
+
+## Shared chassis, scratch markers and pitch touch — 2026-12-13
+
+All ten palettes share the refined chassis geometry, metal FWD/REV caps,
+screws, fixed red lamp and live pitch thumb. Nine additional 1024×600 RGBA
+chassis caches cost about 21.1 MiB beyond the previous Silver cache. They are
+prepared before audio starts; palette switching does not generate textures.
+The chassis draw path is shared, with idle button overlays removed. Scratch
+marker geometry uses a preallocated native batch; the original thin Line
+retains its phase and extent. The other four styles are Stripe, Arrow, Dot
+and Tape. Settings renders actual cached record previews.
+
+The chassis pitch fader has independent per-deck contact ownership and
+projection/clipping matching its artwork. Camera, modal or range changes block
+existing pitch captures until a fresh gesture. The global mixer overlay is
+still read-only. Saved per-deck ±8%/±10% limits apply to touch and encoders;
+widening preserves pitch, narrowing clamps only out-of-range values. The native
+engine accepts both limits. Visual linking does not copy pitch/range.
+
+219 Python checks pass, including modal apply/cancel, press-time modifiers,
+marker persistence/linking, pitch endpoints/centre, cancellation, deck ownership,
+clipped targets, camera/range changes and range restoration. Native graphics
+checks cover all five marker shapes and triangle winding, plus retained lamp
+and cap pixels across palette recoloring. Native engine checks cover ±10%
+and hard bounds. The session capture integration fixture now waits for fresh
+source samples with a bounded deadline instead of assuming a fixed 10 ms sleep;
+its route-isolation assertions remain intact. Actual software-rendered scenes
+were inspected for all ten palettes in the combined layout.
+
+These are software and source-build checks. No physical instrument update,
+touch validation, audio fidelity or instrument performance claim is made.
+Physical acceptance and the paused audio work remain open.
+
+Settings help uses a two-second idle deadline on the focused setting or marker
+chooser. Each card also has an immediate ? target. A visible popup has no
+expiry: touching its body dismisses without editing underneath, while encoder
+interaction dismisses and continues normal editing. Held contacts/buttons,
+category navigation, calibration and confirmation suppress automatic help.
+Coverage requires every Settings key to have function text and values/range;
+checks verify delay, persistence, dismissal, unchanged settings on help touches,
+context changes, marker drafts, input-loss cleanup and Settings-only visibility.
+The rendered pitch-range popup was inspected at 1024×600.
+
+A desktop software-renderer comparison for the dark CLUB palette measured median
+frame costs before/after of 9.67/9.04 ms combined, 10.85/12.64 ms single,
+6.66/6.99 ms zoomed out and 9.10/9.86 ms panned. These sequential samples are
+sensitive to background load and show that software texture compositing can
+cost more than flat fills. They do not prove a negligible instrument cost.
+The production renderer reuses cached chassis textures and the existing mesh;
+no per-frame material/lighting generation or new audio worker was added.
+
+The complete pinned native Debian 12 ARM64 build passed with all 219 Python
+checks, native/integration checks, decoder build, packaging and installer
+verification. Packaged renderer/control sources and the recorded source lock
+match this checkout. Bundle identity:
+`fe73b6feb7e2c0e8a1342f372a2b6ad1236339b8a08de8da5465eec9ca03e72a`.
+Archive SHA-256:
+`a2b2a1cef314c2658161f6cd9de0e34adcf38192dcdfda76407b6e028f17042e`.
+
+## Compact, explicit Settings help — 2026-12-13
+
+The owner found the original help too large and repetitive, then chose explicit
+? help only. All idle-triggered behavior has been removed. No focus, value edit,
+context change, Settings reopening or deck change opens help automatically.
+The marker chooser has an explicit ? button too. Visible help still has no
+expiry and dismissal touches cannot edit controls underneath. Opening help for
+an already edited parameter keeps its edit mode.
+
+The card is 376×156 (about 25% of the previous area), uses scale-1 text, and
+anchors above/below the selected Settings card without covering its value.
+Chooser help sits below the record previews. Draw and dismiss targets share
+the same rectangle. All descriptions use at most three wrapped lines and
+explain the practical effect. Current values and choices/ranges remain, with
+factory defaults for parameters. Actions such as file selection, calibration
+and view reset have no invented default. Numeric defaults reuse the same
+formatter as current values; recording-input defaults account for deck identity.
+AGENTS.md now specifies explicit opening, compact layout and the writing rules.
+
+Software checks cover no automatic opening at any idle duration, persistence
+until interaction, safe dismissal, explicit reopening, edit-mode preservation,
+marker-draft help, default values, action exclusions, help-text fit and focused
+card visibility. The owner then authorized the focused physical update/checks below.
+
+Pitch follow-up: the reported top-bar mismatch was withdrawn after the owner
+identified that the other deck was focused in the combined view. Existing
+selection and per-deck range behavior are retained. The additional requested
+range behavior is implemented: changing 8% to 10% multiplies the affected
+deck's pitch by 1.25, and changing back multiplies it by 0.8. The fader's
+normalized position stays constant, zero stays zero, and the other deck stays
+unchanged. Tests cover signed values, both limits, exact native parameter
+publication, Settings touch activation and per-deck isolation. These verify
+parameter/control behavior, not audio fidelity or physical response.
+
+### Focused checks on the physical GR-2
+
+The owner explicitly authorized physical testing. The verified runtime was
+installed through the versioned installer after a controlled application stop;
+its saved-data snapshot was unchanged by installation. The existing launcher
+remained running and reopened the application. Playlists reopened ready and
+stopped; sources, saved audio and other user data were retained.
+
+Checks used protocol events through the existing launcher feed on the real
+instrument, with GPU-rendered screenshots and native session telemetry. They
+are not manual finger, encoder-feel or listening acceptance:
+
+- After eight idle seconds, help remained closed. Explicit ? opening produced
+  the compact popup; its screenshot was identical eight seconds later. After
+  dismissal, the screenshot again matched the closed state after eight seconds.
+- Deck 1 pitch changed +4% → +5% when changing its range 8% → 10%; Deck 2
+  changed -4% → -5%. The other deck's pitch stayed unchanged each time. Range
+  ticks and the selected-deck readout were captured before/after. Prior pitch
+  and range values were restored afterward.
+- With Play briefly enabled, reported native motor rates reached 1.050329 and
+  0.950203 against expected 1.05 and 0.95 (33.33 RPM). These are native engine
+  measurements on the instrument, not measurements of audible pitch accuracy,
+  DAC fidelity, latency or real turntable mechanics. No output underruns or
+  application errors were reported during these finite checks.
+- Settings rendering stayed near 60 fps. Full combined-deck rendering exposed
+  a remaining performance issue: samples were around 36–40 fps. A same-fit
+  comparison averaged 48.8 fps for the previously installed runtime versus
+  36.0 fps for the new runtime; however, inspection showed that the previous
+  runtime used black records while the new PLUM palette used colored records.
+  This is not a like-for-like material comparison and must not be presented as
+  an isolated regression measurement. The current build with ALWAYS BLACK VINYL
+  enabled averaged 56.33 fps / 15.58 ms draw time over eight status samples,
+  versus roughly 36–40 fps with colored vinyl. The preference was restored.
+  The additional colored material pass remains an optimization target.
+  Background decode work and scheduling further limit sequential comparisons.
+  Temporary isolated draw-path probes did not establish a clear graphics-call
+  fix and were not incorporated into source.
+
+Profiling revealed repeated Overview transform calculations. A small bounded
+cache now retains the exact affine projection constants for each calibration,
+record size, zoom and pan. It adds no Geometry instance fields and invalidates
+naturally through its argument key. All 226 software checks pass, including
+projection equivalence against the original expression and camera changes.
+An interleaved physical probe measured 36.25 fps without this cache versus
+36.78 fps with it: a modest improvement, not a resolution of the performance
+issue. Do not claim negligible instrument overhead or completion of the frame
+budget. The broader audio/fidelity and soak agenda remains paused.
+
+The final pinned Debian 12 ARM64 source build passed all 226 Python checks,
+native graphics/engine/session checks and decoder/file integration. Installer
+verification passed; the package's recorded source lock and renderer/control
+sources exactly match the checkout. Final bundle identity:
+`0eda53aae78c1ac53149efcd3be92d6e879bfc945302de82b35ffe9cce3fc3c2`.
+Archive SHA-256:
+`fb09f6ae6f7e9d18a9b6a25f62167676868366a2698c1fecedad4136de7fabd1`.
+The final package was installed and reopened on the physical instrument, again
+with the saved-data snapshot unchanged by installation. Automatic help remains
+removed. Manual reading comfort/finger acceptance is recorded separately from
+the protocol-driven checks above.
+
+### Physical readability revision
+
+During manual review, the owner found the 376×156 / scale-1 popup too small
+and insufficiently distinct from the Settings cards. The revised popup is
+400×238, uses scale-1.5 text, a contrasting blue outline on all four sides and
+a tinted HELP header. It moves to the adjacent column when there is not enough
+room above/below, keeping the focused card visible. The same ? now toggles an
+open popup closed; the press/release capture retains the toggle result so the
+release cannot reopen it. The header's ? and body tap also close it safely.
+
+Fractional font geometry already works in the accelerated renderer. Its
+software fallback now rounds destination rectangles while retaining glyph
+spacing. All 228 software checks pass, including fractional text geometry,
+compact bounds/text fit and repeated ? toggling for cards and the marker chooser.
+The medium popup was installed on the physical instrument from a verified
+source build after all 228 software and native/integration checks passed.
+The owner then accepted its size and styling on the physical display.
+
+The owner accepted the medium popup's size and styling on the physical display
+("good for now"). The remaining placement request centers it within the Settings
+card area, leaving the category sidebar clear; covering other cards is allowed.
+Tests verify that content-area center rather than full-screen centering.
+
+Final centered package: all 228 Python checks, native tests, decoder/file/session
+integration, packaging and installer verification passed. Package source-lock
+and UI files match the checkout. Final bundle identity:
+`1732b2c954f730c8822323b0fb39d6cf70f97be128d886311472624e022de2fd`.
+Archive SHA-256:
+`c95307bed9987af9d4a013cfc168b81f561f9ba7deb18819b0a0516284e788da`.
+This package is installed on the physical GR-2 with saved data preserved.
+
+Final protocol-driven checks on that installed package verified the blue
+outline at the expected content-centered rectangle (center 610,307), ? open/
+close toggling including release, the header close target and no reopening after
+eight idle seconds. All deck parameter values remained unchanged by help
+interaction and output underruns remained zero. The centered GPU screenshot
+was inspected. The accepted medium size/style is retained. The colored-vinyl
+rendering cost noted above remains open; no additional physical fidelity or
+manual pitch/finger-feel acceptance is claimed.
+
+### Larger physical help text
+
+After the medium version, the owner requested another increase because reading
+was still difficult on the physical display. The popup is now 520×286 with
+scale-2 main text (14 pixels) and a scale-1.5 footer. Its outline, HELP header,
+content-area centering, explicit-only opening and ? toggling are retained.
+Copy and wrapping remain brief; the larger box provides space for current and
+meaningful default values plus all choices without clipping. This supersedes
+the earlier 400×238 sizing preference.
+
+The larger layout passed the complete pinned Debian 12 ARM64 source build,
+including 228 Python checks, native tests and decoder/file/session integration.
+A final punctuation-only font correction added comma and semicolon glyphs so
+help copy does not render them as question marks. That source update was
+validated incrementally in the same pinned builder: all 229 Python checks and
+the two-deck application drawing/integration check passed, and rebuilding the
+unchanged native engine produced a byte-identical library to the full build.
+The final package's source lock and UI files match the checkout exactly.
+
+Final larger-help bundle identity:
+`bd5eaf7c73da5c230824d01d2884b5d0e9d9f754da1682038d4241af6904a3f6`.
+Archive SHA-256:
+`6104fe1b726c90effdf6bee2221d41c9fa4b1108d23537972ae3535edbb138c9`.
+
+This verified package was installed and reopened on the physical GR-2 with
+saved data unchanged by installation. Device screenshots confirm the larger
+14-pixel text, correct punctuation and 520×286 outlined content-centered box.
+Protocol-driven checks again passed ? open/close toggling, header dismissal,
+no reopening after eight idle seconds and unchanged deck parameter values.
+Output underruns remained zero. The popup is left open for later owner review;
+manual acceptance of this latest size remains separate from these checks.
+
+## Single-batch colored record surfaces — 2026-12-13
+
+Accelerated renderers now use one 4096×2048 atlas for each cached record size,
+containing byte-identical copies of the original world and neutral pressing.
+A preallocated native surface batch draws black records with six vertices and
+colored records with 54. An inscribed hole skips the hidden opaque interior;
+a small original-world patch retains the spindle. Two-texel margins retain
+the original base beneath filtered record edges. A circumscribed octagon and
+trimmed world bounds skip transparent corners without cutting visible pixels.
+
+Requested GPU texture storage stays 32 MiB per size / 96 MiB across the three
+cached sizes. The atlas and its temporary 16 MiB preparation square are built
+before audio starts. Only 54-vertex buffers (1080 bytes per deck) are added to
+the UI geometry cache. Palette changes use vertex colors; no textures are
+regenerated during playback and no audio callback code changes. Software and
+smaller-texture renderers keep the previous layered path. Texture-allocation
+failure also falls back; failed uploads release their partial texture first.
+The rendering status identifies atlas/layered/mixed operation.
+
+Validation:
+- 232 Python checks passed, including one surface draw for all vinyl colors,
+  equal requested texture storage, no render-time texture allocation, camera
+  preservation and software/allocation-failure fallback.
+- Native graphics checks compare every atlas pixel against both original
+  images for 7/10/12-inch records. They verify UVs, winding, tint/black paths,
+  bounds/invalid inputs and preservation of the original base for filtered
+  samples. All nontransparent pressing samples remain inside the new mesh.
+- The complete pinned Debian 12 ARM64 build passed native, Python and
+  decoder/file/session integration checks. A subsequent BRAKE label correction
+  and its existing integration expectation were validated incrementally in
+  the same builder: 232 Python checks and application drawing/integration
+  passed; rebuilding the unchanged engine produced a byte-identical library.
+- The verified package was installed on the physical GR-2 with saved data
+  unchanged by installation. The reported active surface path is atlas.
+
+The first exploratory samples were discarded because camera/motion state was
+not sufficiently controlled. The retained physical A/B trial used two PLUM
+colored records, stopped transport, identical combined-fit framing, interleaved
+old/new drawing intervals, and checks that the controls/cameras stayed fixed.
+The original layered path averaged 39.33 fps / 19.82 ms draw time; the new native
+batch averaged 51.75 fps / 17.00 ms (about 32% higher frame rate). Both drawing
+paths ran in the same process, with legacy and atlas textures retained solely
+for comparison. Requested production texture storage does not include that
+diagnostic duplication. Full-screen screenshot RMS difference was about 0.20
+8-bit channel levels; sampled texture bytes and color choices are unchanged.
+The small raster differences are consistent with GPU UV/sampling rounding;
+visual inspection found no change to palette, sleeves, spindle, lamp or rim.
+
+The installed production build was then exercised on the real instrument:
+- Two colored records stopped: 59.06 fps average / 14.84 ms draw time.
+- Both decks playing: 51.81 fps average / 16.51 ms draw time.
+- Black override, stopped: 56.86 fps average / 15.50 ms draw time.
+- Zero reported output underruns and no application errors during these finite
+  samples. Background decoding and scheduling affect comparisons; this is not
+  a universal or steady 60-fps guarantee or an audio-fidelity/latency result.
+- Protocol-driven held-record pan reanchored without native source travel.
+  400% zoom and panned groove crops rendered correctly with the existing
+  half-screen clip boundaries. These checks do not substitute for manual
+  finger/encoder-feel acceptance. Saved palettes, cameras and controls were
+  restored afterward; the broader fidelity/soak agenda stays paused.
+
+The stop-time header and documentation now say BRAKE rather than BREAK.
+Final bundle identity:
+`80273ec220437327ab394cce40f702a60d6d58e952b550e73cbe974e411d9978`.
+Archive SHA-256:
+`ea255f325a225642aa43e5afcc8e1da4204d79753275052d526a25045a9a1fcb`.
+Packaged UI files and the recorded source lock match the checkout exactly.
+The BRAKE label was inspected on the physical display after the final install.
+
+## Combined-view overlay transparency — 2026-12-13
+
+The owner reported fading toward black instead of seeing through the overlays.
+The combined deck scene was clipped to camera-fit space, excluding monitor
+lanes and lower readouts. SDL group opacity itself passed its existing numeric
+blend regression; the missing underlying artwork caused the dark result.
+
+The source now retains the original camera-fit slots but extends the matching
+draw/contact viewports beneath overlays to the display edges, keeping the same
+inter-deck boundary. Strobe drawing receives the full display bottom and pitch
+hit bounds match the extended viewport. Existing materials, compositing pass
+count, texture storage and audio code are unchanged. Extra visible draw area
+has not been profiled on the physical instrument.
+
+A software SDL pixel regression exercises the actual combined draw orchestration
+with synthetic deck backdrops and overlay content. It failed eight subcases
+before the fix (zero/half opacity in HORIZONTAL, VERTICAL LEFT, VERTICAL RIGHT
+and OFF layouts), exposing background rather than deck color. Afterward all
+12 layout/opacity combinations pass, including full opacity and both decks.
+The established group blend/exception restoration regression also passes.
+A separate contact regression pans actual record hit geometry under horizontal,
+left/right vertical and bottom overlays, checking the owning deck, unchanged
+encoder focus and release. Existing camera tests retain focus-only edits,
+inverse transforms, reanchoring and split clipping.
+
+The complete host Python suite passes 234 checks. This is software rendering and
+routing evidence, not physical touch, audio or instrument performance acceptance.
+No native ARM64 release build, package installation or physical test was run;
+the last installed build remains the one recorded in the preceding atlas entry.
+Source checksums and the committed source-only export are refreshed for this
+correction. Remaining physical acceptance and broader audio work stay open.
+
+## Contextual performance control guide — 2026-12-13
+
+Implemented app/control_guide.py and connected it to Shift+MAC in the three
+performance views. The guide models all 30 physical controls with printed and
+functional labels, distinct physical shapes, current view/focus/LIVE-FILE context,
+live values, Shift alternatives and a readable selected-control explanation.
+SHOW SHIFT is a preview only. Inspection cannot operate transport or the record;
+explicit navigation reuses the physical view/menu handlers. Physical controls
+remain live. Guide contacts retain press-time action/modifier ownership, and
+close/cancel/input loss prevents stale navigation. Existing held record contacts
+can continue and release independently. Settings/browser panel Help is retained.
+
+Nine guide checks pass. They exercise every view in both source modes, exact
+physical-control coverage, top/right assignment consistency, both Shift layers,
+all selected descriptions' text bounds, live physical control paths, fader,
+shared navigation, cancellation, independent contacts and input-loss handling.
+The complete host Python suite passes 243 checks. Software SDL normal/Shift
+screenshots at 1024×600 were inspected for layout, distinct control shapes,
+labels, readable explanation and the two-column/four-row bank arrangement.
+
+The guide replaces scene/waveform rendering while visible and adds no artwork
+texture or audio-callback work. These are source/design observations, not a
+physical performance measurement. No native ARM64 package build or physical
+instrument update/testing was performed for this source change. Device reading
+comfort, touch feel and performance remain unverified. The installed bundle
+remains the previously documented atlas build; the overlay and guide source
+fixes are not installed. Source checksums and source export are refreshed.
+
+## Themed guide, revised encoders and physical update — 2026-12-13
+
+The owner requested palette-matched guide styling, then consolidated performance
+controls. ENV now toggles 33⅓/45 RPM once on release. RIGHT1 is input gain and
+Shift+RIGHT1 previews input source; RIGHT2 is unassigned. RIGHT3 is horizontal
+PAN with Shift for vertical PAN, RIGHT4 zoom, RIGHT5 opacity and RIGHT6 SLIP
+with fine adjustment on Shift. Record mass stays Settings-only. Source selection
+retains delayed preview/application and native feedback rejection. The guide,
+full control reference, Settings hints and ordinary panel-map Help were updated.
+
+The guide uses the focused palette/accent in all ten themes. SILVER has a light
+metal surround, warm dark display and coordinated controls; PAPER remains light.
+Inspection never activates the drawn control. The explicit USE THIS BUTTON
+navigation action was retained after owner clarification, with press-time
+modifier/action ownership. Drawn Shift previews modifiers without emitting real
+Shift input; physical Shift retains the selected explanation.
+
+Source/build validation:
+- 250 host Python checks and 250 native-builder Python checks pass, including
+  ENV release/repeat behavior, PAN axis isolation, zoom, gain/source separation,
+  live/fine SLIP, unassigned RIGHT2, mapping-label coverage, all guide contexts,
+  navigation/cancellation and themed surface contrast in both deck contexts.
+- The complete pinned native Debian 12 ARM64 source build passed native audio,
+  graphics, controller/release, decoder/file and two-deck session integration.
+- A final non-performance panel-map wording correction passed the Python suite
+  and real decoder/native session integration again in the same builder.
+  Packaged Python files and provenance source lock were checked against source.
+- The checksummed bundle was installed on the physical GR-2. Saved-file
+  sizes/timestamps and the preferences digest were unchanged by installation;
+  both restored playlists reached READY with Play off.
+
+Focused application-protocol checks on the physical GR-2 passed:
+- All 30 drawn control targets selected their explanation/highlight without
+  changing either deck's values, sources, cameras, mode or transport.
+- Shift preview, persistent help, explicit view/Settings navigation and
+  cancellation of a pending navigation touch after help closes.
+- Deck 1, Deck 2 and combined views in both LIVE and FILE contexts.
+- Both decks: ENV toggles in both directions; normal PAN changes only X and
+  Shift+PAN only Y; zoom is on RIGHT4; SLIP normal/fine travel has the expected
+  2:1 ratio; RIGHT2 changes nothing; Shift+RIGHT1 previews input without changing
+  gain. The other deck's combined camera remains unchanged.
+- Physical-control protocol input remains live while help is shown.
+- Actual GPU screenshots at zero/half/full opacity show underlying deck artwork
+  through lower overlays. A scoped comparison found 1,161 sufficiently changing
+  sampled pixels consistent with half blending, median channel error 0.5 of
+  255; changing waveform/text pixels were not treated as a whole-frame identity
+  assertion. Rendered crops were visually inspected.
+
+The finite main test added no reported output/capture underruns. Before the
+first update, the old running process already had one underrun; restarting
+reset the new process counter to zero. Later zero counters do not close that
+historical audio issue. A transition-inclusive guide sample averaged 48.90 fps /
+12.63 ms draw; it is not a settled or universal performance guarantee.
+An early automation attempt ran before reopen readiness, and an initial
+modifier screenshot raced touch processing. These harness attempts were
+corrected and excluded from passing application assertions.
+
+Saved settings were restored after the finite test. Protocol injection bypasses
+panel switches and the touch sensor: this does not establish physical encoder
+feel, touch readability, end-to-end delay, audio fidelity or reference mechanics.
+Broader audio/soak/reference listening remains paused.
+
+Installed bundle identity:
+`ecc6b35a94bf0dab1ae5f6c4bd91701a1405779b51fe37e3470621a2aeb2d810`.
+Archive SHA-256:
+`cf5df39b3fe8cb5671c68fad0ae056d734d2d2c0e60d680a8e3467fb5d71bcfa`.
+Native library SHA-256:
+`aa3a2d99baa4965dccf36ad4767c4a0493a0f5c56f2a44b0e5a58ba733ffdf45`.
+
+Additional guide checks on the physical GR-2 passed with two existing record
+holds and three help contacts simultaneously. Releasing one record preserved
+the other hold; releasing help contacts did not edit audio, and final release
+left zero contacts. All ten palette variants were rendered and classified from
+GPU-captured background colors. A later settled guide sample averaged 34.48 fps
+and 25.18 ms draw, with zero added reported underruns. This is a finite UI cost
+observation; it leaves guide optimization open and does not change the no-guide
+render path. Settings were restored again and the current-palette guide was
+left open for owner inspection. These events bypassed the physical touch sensor.
+
+## Guide live gate and split monitor layout: final physical checks — 2026-12-13
+
+VERTICAL L/R adds two separated 60-pixel monitor lanes: Deck 1 at x=0 and
+Deck 2 at x=964, with central controls in 60..964. Existing layout names and
+saved choices remain valid. Full Settings help lists the fifth layout and
+explains the fixed deck order. The camera, opacity, touch and native-session
+rendering regressions now cover it.
+
+The guide's top-bar LIVE CONTROLS switch defaults OFF on every opening. OFF
+turns app buttons/encoders/fader into explanation selectors, preserving current
+parameters, transport, cues, sources and camera. ON restores normal active-deck
+actions and global crossfade. Shared Master/Phones remain available; Shift+MAC
+always closes help. Mode changes cancel stale button releases, re-arm pickup
+and cancel pending source previews. Ignored gesture motion is not applied on
+release. Explicit view/Settings navigation remains available separately; preview
+blocks a camera reset until LIVE is enabled. Small ADC noise does not repeatedly
+steal the selected explanation.
+
+Validation:
+- All 256 host and native-builder Python checks pass. The native engine and
+  graphics from the preceding complete pinned Debian 12 ARM64 build are
+  unchanged (the library digest remains
+  `aa3a2d99baa4965dccf36ad4767c4a0493a0f5c56f2a44b0e5a58ba733ffdf45`).
+  The final Python source and source lock were refreshed in that builder;
+  real decoder/native two-deck session integration passed again across all five
+  layouts, and packaged Python files match the tested source exactly.
+- Physical application-protocol input exercised every app encoder/button and
+  a fader sample with LIVE OFF. Deck values/source/mode/transport/camera and
+  view/focus stayed unchanged. LIVE ON allowed pitch editing on the active deck
+  while leaving the other deck unchanged. Switching OFF blocked further edits;
+  closing/reopening defaulted OFF again.
+- The new monitor layout was selected/saved on both decks using Settings.
+  Actual GPU pixels confirmed Deck 1's lane on the left and Deck 2's on the
+  right, with the three-pixel focus highlight following deck focus correctly.
+  Updated layout help was captured. Controlled reopening retained both choices.
+- The final contrast-only correction uses darker deck-reference inks on the
+  light SILVER surround and original brighter inks on its dark inset. Native
+  GPU samples checked both top button labels and the inset label against their
+  intended colors. Display deck-color state is restored after guide drawing.
+- Verified installers preserved saved data during each update. Test edits were
+  restored, retaining the requested VERTICAL L/R selection on both decks and
+  combined view for review. The current-palette guide was left open with LIVE
+  CONTROLS OFF; no held contacts remain.
+- No added reported output/capture underruns occurred in these finite runs.
+
+These are protocol-driven checks on the real GR-2, bypassing physical switches
+and touch sensing. Manual control feel/readability and broader audio fidelity,
+latency and endurance remain open. The previously measured guide rendering cost
+is still an optimization opportunity; this pass makes no new frame-rate claim.
+
+Final installed bundle identity:
+`0e20da1fc5e8e370386cad2fdc3a189325ceb142eb5a05de750ed202963e8afb`.
+Archive SHA-256:
+`ac28b0a56fd0a558ff031094dd845d2aec00b632363dace658280557c21ef787`.
+
+## Symmetric single-deck reset labels and actions — 2026-12-13
+
+Shift+WIN and Shift+FIL now select/reset Deck 1 and Deck 2 respectively in
+single views. The guide labels both RESET D1 / RESET D2. Same-deck resets keep
+the existing view and guide open; cross-deck resets select that deck's single
+view. Combined-view and Settings shortcuts remain focus-only. Guide preview
+blocks both parameter-reset actions until LIVE CONTROLS is enabled. Existing
+VISUAL SCOPE linking of ordinary single-view cameras is preserved.
+
+All 258 host and native-builder Python checks pass, including all single-view
+source/target combinations, unchanged inactive cameras with individual scope,
+matching guide labels and the Deck 2 preview guard. Native decoder/two-deck
+session integration passed again in the pinned builder. The native engine
+library remains byte-identical to the preceding build; packaged Python/source
+lock match the tested checkout. The verified bundle was installed on the real
+GR-2 with saved data preserved and both playlists reopened READY/stopped.
+
+Physical protocol checks entered each single-deck view, moved its camera,
+opened the guide and held Shift. Both label states were GPU-captured; preview
+blocked the reset. Enabling LIVE and pressing the matching deck button reset
+its camera while retaining the guide. The owner's linked visual scope was
+respected. The finite run added no reported underruns, and preferences were
+restored afterward. These inputs bypass physical switches/touch sensing and
+do not establish manual feel or audio fidelity.
+
+Installed bundle identity:
+`ecd955373d56576c742c81444534c6a8e6adc3d2b3c6df07dad95304a34c631a`.
+Archive SHA-256:
+`e77fbb3555e6e5db210b0b1b8bd23a466e2f6a7bd9599015b8d63a4a0fdb5c13`.
+
+## Stacked horizontal lanes and unclipped lower bars — 2026-12-13
+
+The owner supplied the failing VERTICAL L/R performance state with transport
+shown and fader hidden. A physical GPU capture confirmed that lower bars
+stopped at the monitor dock's inner edges, leaving record artwork visible at
+the right end instead of a complete footer. The lower readouts now use full
+1024-pixel width below the lanes; world controls still honor dock bounds.
+
+HORIZONTAL STACKED adds two full-width lanes, Deck 1 above Deck 2. The original
+horizontal choice is displayed as HORIZONTAL L/R, retaining saved HORIZONTAL
+values without migration. Both horizontal forms reserve space for enabled
+transport/fader bars. The size/zoom readout moves above the stacked dock.
+Settings values, choices/default help, full control reference and maintenance
+instructions were updated for all six layouts.
+
+All 260 host/native-builder Python checks pass. Expanded checks cover saved
+legacy/stacked choices, lane/bar boundaries for all visibility combinations,
+full-width lower backgrounds, text bounds, record information placement,
+combined camera fitting, opacity and touch-through routing. Real decoder/native
+two-deck integration renders all six layouts and passes. The previously built
+native engine remains byte-identical; final Python payload and source lock
+match the tested checkout. The verified installer preserved saved data.
+
+Physical application-protocol/GPU checks passed:
+- VERTICAL L/R, transport on/fader off: both outer footer corners are covered
+  at full opacity, and half opacity agrees with the underlying/full blend
+  within two channel levels. This exercises the owner's reported configuration.
+- HORIZONTAL STACKED: top/bottom lane-color pixels confirm Deck 1 above Deck 2;
+  full-width transport/fader backgrounds fit with fader shown or hidden.
+- Both single-deck Shift reset labels were captured; preview mode blocks each
+  reset, and LIVE enables the corresponding reset while retaining its guide.
+  The existing linked single-view camera policy is respected.
+- No added reported output/capture underruns. Test edits were restored, leaving
+  the owner's VERTICAL L/R, bar visibility and other preferences intact, with
+  zero held contacts and playlists reopened READY/stopped.
+
+The reset harness needed to wait for the next published guide state between
+iterations; an earlier stale-state attempt and an active-contact precondition
+failure were excluded from the passing run. These are protocol/display checks
+on the physical instrument, not manual sensor/encoder-feel or audio fidelity,
+latency or endurance acceptance. Broader audio testing remains paused.
+
+Final installed bundle identity:
+`252c977c0111bc8a36758b7cd337ae35a3b35bd6141a75531fa771adcc95fe0c`.
+Archive SHA-256:
+`407d36c4f9bf4d64840abf1e83a4c8589ddf94842d590e8287bcdb550cb7b9ea`.
+
+## Cached guide geometry — 2026-12-13
+
+Source `4903cfe` caches fixed knob cap rectangles, grip ticks, pointers and
+selection rings in bounded native buffers, using the existing SDL batch API.
+It preserves command order, integer coordinate conversion, palette colors and
+live guide state. No control mapping, input handler, texture or audio code changed.
+
+All 261 host and native-builder Python checks passed, including original-command
+comparison across every encoder position, ten palettes, both deck accents and
+selected/unselected states, for cached native and fallback paths. The complete
+pinned native Debian 12 ARM64 build passed native regressions, controller/release/
+beat checks, generated decoder/file checks and two-deck session integration.
+The initial build attempt could not resolve the source-download host; supplying
+the existing pinned decoder source archive allowed its normal checksum-verified
+source build to complete. Packaged Python and provenance source lock match the
+committed checkout. The native engine remains byte-identical to the preceding
+installation (SHA-256 `aa3a2d99baa4965dccf36ad4767c4a0493a0f5c56f2a44b0e5a58ba733ffdf45`).
+
+A local SDL dummy-video/software-renderer comparison measured 200 full-guide
+warm draw+flush calls per version, without presentation: median 6.880 ms before,
+3.391 ms after. This is host rendering cost, not instrument performance.
+
+The verified installer then preserved saved-file sizes/timestamps and the saved
+preferences digest on the physical GR-2. Both restored playlists reached READY
+with Play off. Same-state application-protocol/GPU checks measured:
+
+| Physical guide sample | Before | Cached geometry |
+| --- | --- | --- |
+| Mean reported frame rate | 34.68 fps | 54.45 fps |
+| Mean reported draw time | 24.98 ms | 12.65 ms |
+| Reported output underruns, start → end | 0 → 0 | 0 → 0 |
+
+Both samples used DESERT, Deck 1 focus, stopped decks and LIVE CONTROLS OFF.
+Each allowed seven seconds for frame-history settling, then collected seven
+published status samples over six seconds. The GPU captures were byte-identical
+(SHA-256 `1ce69429a661c0ee6d3375c0505fc0b406cb66b54fba6a2aa16246ed3f40f3ec`).
+Guide inspection left both decks' values, sources, mode, transport and cameras
+unchanged. The final state retains the original saved preferences byte for byte,
+with the guide closed, no held contacts and both decks stopped.
+
+This finite comparison establishes reduced rendering cost in the tested state.
+It does not establish sustained 60 fps, all-palette/all-selection performance,
+manual touch/encoder feel, audio fidelity or latency. Broader audio testing
+remains paused; no scratch, listening or endurance acceptance is claimed.
+
+Installed bundle identity:
+`2dfd4a3bb578a460dba41aa553a1425d7a6569bc7580bafb04c7c804b9293c3b`.
+Archive SHA-256:
+`e9106e0cc8f48a123c94b630f3e93422207012d14bccf769116515d9c7a57627`.
+
+## Compact stacked monitors and bottom status — 2026-12-13
+
+The owner clarified that the stacked lanes should retain their original full
+width and use half their original height. Source `e6589d0` supersedes the
+intervening half-width implementation: x=8..1016, Deck 1 above Deck 2, 39+38=77
+pixels total instead of 154. Compact headers retain source, window/gain, waiting,
+warning and BPM feedback; waveform/playhead and signed time labels fit inside
+each lane. The separate decorative rail is omitted in compact lanes.
+
+The motor/status strip now occupies y=569..600 in every performance layout when
+enabled. The optional fader strip sits directly above it; horizontal monitors
+sit above enabled bars. Shared geometry reserves the same space for camera and
+vertical-dock bounds. Control mappings and read-only touch-through remain intact.
+
+All 262 host/native-builder Python checks pass. The added compact monitor check
+verifies every primitive/text fits its lane, positive waveform height, header
+spacing with WAIT and warning feedback, BPM labels and all four bar combinations.
+Existing checks cover all six layouts, footer dimensions, help fit, camera,
+opacity and contact routing. The complete pinned native Debian 12 ARM64 build,
+native regressions and decoder/file/two-deck integration pass. One build attempt
+was interrupted by a read-only build filesystem; the successful rerun covered
+the complete build. Packaged Python and provenance source lock match source.
+The engine remains byte-identical to the preceding build (SHA-256
+`aa3a2d99baa4965dccf36ad4767c4a0493a0f5c56f2a44b0e5a58ba733ffdf45`).
+
+The verified installer preserved saved-file sizes/timestamps and preferences;
+both playlists reopened READY/stopped. Focused physical application-protocol/GPU
+checks passed compact full-width lane edges/order in all four bar-visibility
+combinations, status at the bottom in all six layouts with fader off/on, and
+full-width fader/footer corners. Captures were inspected for compact text and
+waveform fit. Reported output underruns remained 0 → 0. Test settings were
+restored and playlists reopened READY/stopped with no held contacts. A subsequent
+comparison found only a small shared mix change (about 0.076 percentage points),
+consistent with the still-active physical fader feed; final saved preferences
+were therefore not byte-identical to the pre-install snapshot. No other saved
+preference differences were observed. Do not overwrite fresh physical input to
+force a byte-identical cleanup claim.
+
+These are finite display/protocol checks, not manual touch/encoder, audio
+fidelity, latency or endurance acceptance. Broader audio testing remains paused.
+The owner was notified that testing finished and the installed build was ready
+for manual verification.
+
+Installed bundle identity:
+`815d480cf6ecf388a5e71ea7b025ee46f0c6175eb26719c7215ff3efa62e31c8`.
+Archive SHA-256:
+`2e05bdaf848fde96baac88f3ea70290e235bc8148355a990b90ca551814e6af9`.
+
+## Tools, brightness and SIMPLE scopes — 2026-12-13
+
+Tools/calibration/brightness and the optional SIMPLE waveform style were
+implemented in `2b1506e`; `2b35bc2` pins the final launcher integration patch.
+All 268 host/native-builder Python checks pass. The complete pinned native
+Debian 12 ARM64 build and native decoder/file/session integration passed.
+After the launcher lifecycle-fixture correction, the patch/provenance/source
+lock refresh reran all 268 native-builder checks and real decoder/session
+integration before repackaging. Packaged Python and provenance lock match source.
+
+The launcher source revisions `c33a1f2` / `40b6553` add owner-managed brightness
+and Linux process-level coverage. All 154 host checks pass with 14 platform
+skips; ARM64 passes 154 with one skip. Its host and ARM64 source-only runtime
+bundles agree (SHA-256 `14637751881eb93455860479a20401d9a4766e2882268acfd61cbe5eadf490bf`).
+The shared hardware reference records direct IDA analysis of matching unpacked
+stock 1.8.4 plus read-only physical sysfs observations. Proprietary engine code
+is not included in the port.
+
+The owner explicitly authorized updating/testing after finishing the preceding
+layout verification. Verified installation preserved saved app files, launcher
+configuration and favourites. Both playlists reopened READY/stopped. Initial
+brightness discovery reported actual levels without changing either output.
+A first test attempt stopped at its playing-deck precondition before any test
+edit. The subsequent pass used the app transport to stop that deck for stable
+visual captures. Physical application-protocol/GPU checks passed:
+
+- Tools calibration opened and closed through Operator, with both decks' saved
+  physical display dimensions unchanged; no ruler value was edited.
+- Screen brightness readback: 20% → raw 51, 80% → 204, minimum 16, maximum 255;
+  restored the initial raw 71. Panel PWM: 20% → 200000, 80% → 800000,
+  minimum 11765, maximum 1000000; restored initial duty 62745.
+- PWM period/polarity/enable stayed byte-identical. No PWM export, GPIO/pinmux or
+  lamp-pattern write was used to emulate brightness. Leaving Settings restored
+  pitch focus, preventing LIVE Operator from editing brightness accidentally.
+- SIMPLE/SILVER panel background pixels matched the opaque palette panel in all
+  six monitor layouts (OFF has no lanes). The compact stack retained full width
+  and half height. Zero/half/full common opacity matched the underlying/full
+  blend within two channel levels, without changing its touch-through contract.
+- Reported output underruns remained 0 → 0. Original brightness was restored,
+  test preference edits were restored and both playlists reopened READY/stopped
+  with zero held contacts. The final state returned to DETAILED, as saved.
+
+These readback/display checks bypass physical switches and touch sensing.
+Backlight illumination, LED visibility/flicker, manual encoder feel and final
+scope appearance remain for manual acceptance. No audio fidelity, latency or
+endurance acceptance is claimed; broader audio work remains paused.
+
+Installed Cutglass bundle identity:
+`c5a8768d6642569331e40cc353ae460a85a0645ddb9736c865c1fc23a06de3f1`.
+Archive SHA-256:
+`208c160c691b8ce07ae85a6e8aa954fece7783c2904714ae37e4f10ef3e0263b`.
+
+## Crossfader laws, fixed scratch travel and LIVE input confirmation — 2026-12-13
+
+All 278 host and native Debian 12 ARM64 Python checks pass. New fixtures cover
+curve endpoints/center/symmetry/power, graph coordinates, shared RIGHT2 selection,
+per-deck fixed travel and touch uncertainty across calibration/record sizes/zoom,
+signed controller release, indefinite LIVE previews, press-time candidate safety
+and cancellation. Existing Settings, guide, touch ownership and file routing
+checks pass. Native PCM/status fixtures verify equal-power/linear transfers and
+curve-transition slew; session fixtures preserve distinct IDs 2/3. The complete
+native build and decoder/file/session integration pass.
+
+Package identity: `c299911d8abd9af242f3173688102aa461fa179c6ddee2294f897455940e9527`.
+Archive SHA-256: `de68270f3e422af3158f77e4682b20130b2b0bef75d06fdf662ac3bee78ebdd5`.
+Physical installation/checks are pending at this source checkpoint. Software
+fixtures do not establish physical encoder feel or scratch realism.
+
+## Curve/operator physical update — 2026-12-13
+
+Installed the `c299911d8abd9af242f3173688102aa461fa179c6ddee2294f897455940e9527`
+bundle from implementation `cefdbda`, preserving saved data and stopped playlist
+restore. Protocol-driven checks on the physical GR-2 passed RIGHT2 cycling in
+both directions with/without Shift, shared curve selection and displayed graphs,
+indefinite LIVE Operator preview followed by push confirmation, cancellation
+on deck/menu changes, unchanged FILE selection/cue roles, and the FIXED 100%
+setting. Output xruns stayed 0→0. Test preferences were restored and Cutglass
+reopened. These checks do not establish tactile scratch/encoder feel.
+
+## Stereo DJ EQ, bank controls and processing cost — 2026-12-13
+
+All 284 host and native Debian 12 ARM64 Python checks pass. The complete pinned
+native build, existing engine/session/decoder/file integrations and new EQ
+transfer/session fixtures pass. Fixtures verify Classic shelf/bell transfers,
+stereo independence, flat-magnitude Isolator neutral response, exact full kill,
++6 dB boost, trim mute, continuous retarget/type transitions, shared type and
+preserved positions. Session fixtures verify processing before crossfade and
+cross-deck recording, unchanged source history and independent deck parameters.
+The application integration explicitly switches to utility before exercising
+its legacy source selection; default EQ and two-column ownership are checked.
+
+Tested package identity:
+`dda02cdc4a9b2ba0a36f252650ce8fc8d5e894717f6cb824fd454f84a127df2c`.
+Archive SHA-256:
+`c38274c9dd3a818c6dd4fcde0e5829d8d252fc077d21a2b23e0bcf089ab48d32`.
+Verified installation preserved saved data; the application reopened with EQ
+active and playlists stopped. No launcher update was needed for this package.
+
+Physical processing comparison used generated stereo material and two concurrent
+protocol-driven scratch contacts, about 1100 movement samples per deck over
+12 seconds per run. Both contacts remained held. The same source/camera setup
+was used before/after, with no owner input during the repeated comparison:
+
+| Physical run | Render blocks | Mean CPU/block | Mean wall/block | XRUNs |
+| --- | ---: | ---: | ---: | ---: |
+| Before DJ EQ | 4573 | 337.03 µs | 342.40 µs | 0→0 |
+| DJ EQ enabled | 4695 | 400.12 µs | 405.46 µs | 0→0 |
+
+Observed mean CPU increase was 63.09 µs, about 2.37% of the nominal 2666.67 µs
+128-frame budget. Maximum sampled render CPU was 917.78/917.02 µs respectively.
+This is a finite workload comparison, not a latency or long-run stability claim.
+Combined-view rendering averaged 32.27/29.26 fps in these runs; this is a measured
+UI limit, separate from audio underruns. A standalone physical EQ fixture measured
+212.70 CPU µs for two stereo EQs per 128-frame block (7.98% of that budget); its
+synthetic processing loop differs from the integrated application workload.
+
+Protocol-driven physical checks passed all eight encoder deck/parameter targets,
+both directions, Shift fine adjustment, focus preservation, bank switching,
+restored utility behavior, FX return to LIVE and indefinite Operator source
+preview/push confirmation. The EQ lamp follows bank state in the source/protocol
+mapping; owner visual confirmation and tactile adjustment feel remain open.
+The read-only legend/Settings screenshots fit the 1024×600 display.
+
+With the physical application's ALSA output active, generated three-tone stereo
+files exercised both deck EQs separately. Native output diagnostic PCM is the
+measurement point; this is not an external analog recording or listening test.
+Deck 1 neutral amplitudes were approximately 0.035 left / 0.025 right at all
+three channel-specific frequencies. Classic full low cut reduced the 80 Hz left
+component from 0.03500 to 0.001929, leaving 8 kHz at 0.03500. Isolator neutral
+magnitudes matched Classic within 0.003%; all three Isolator kills and zero DJ
+trim produced exact zero PCM in both channels after smoothing. The same knob
+positions in Classic gave nonzero limited-cut output. Type changes preserved
+positions. Detailed second-deck and active-adjustment results follow below.
+Original preference bytes were restored before reopening; temporary synthetic
+inputs/diagnostic captures were removed. Manual listening/feel acceptance remains
+with the owner.
+
+Second-deck isolation passed the same stereo checks: neutral three-tone amplitudes
+approximately 0.035/0.025, 80 Hz Classic low cut to 0.001928, matched neutral
+Isolator magnitudes, exact zero PCM for all kills/trim mute, nonzero Classic
+limited cuts and unchanged positions on type changes. XRUNs stayed 0→0.
+
+A final physical stress run kept both scratch contacts held for 12 seconds
+while applying 400 EQ/trim encoder edits (1137 motion samples per deck).
+Across 4753 blocks, XRUNs stayed 0→0; mean render CPU/wall was 498.68/502.16 µs,
+with maxima 2006.96/2047.04 µs. Combined-view UI averaged 17.16 fps under this
+heavier workload. Both contacts remained independently held; preferences were
+restored and the app reopened stopped. This is finite injected-control evidence,
+not manual touch feel or a soak result.
+
+The added neutral-crossing regression covers all six band encoders, both
+sides, coarse/fine modes and both EQ types. Crossings land on exact 0.0 (0 dB),
+and the next detent leaves neutral at the ordinary or half-travel fine step.
+
+On the physical GR-2, all 24 explicit crossing checks passed: RIGHT1–RIGHT6,
+both directions, normal and Shift fine. Each started from a non-detent ±0.013
+position, landed at exact 0.0, then left neutral at 0.04 normal / 0.02 fine
+normalized travel on the next detent. XRUNs stayed unchanged. Test preferences
+were restored and the application reopened.
+
+The final 284-check native rebuild passed; its audio library is byte-identical
+to the physically tested library. All 32 Python application modules also match.
+Only bundle/test provenance changed in the refreshed package:
+identity `baf84bfb6355c3e8002f0143f3f2a5835fe91b8957cd067ca0c554c430082319`,
+SHA-256 `abbb665339011c08630e5c2950af41a0f82b6d9171d37cc1a90f73c3210f156f`.
+The refreshed package was installed and reopened successfully on the physical
+GR-2. Final readback: DJ EQ/CLASSIC, both playlists ready/stopped, zero contacts
+and zero xruns. Saved sources, playlist paths, record cameras, session mix and
+brightness preferences matched the restored owner state. Screen/LED raw levels
+remained 71/62745. Owner listening/tactile acceptance remains the next step.
+
+## Adjacent font batching — 2026-12-13
+
+Source-only renderer change. Adjacent runs using the same font atlas retain vertex
+order and colors in one bounded 8192-vertex (160 KiB) CPU buffer. Rectangles, other
+geometry/textures, clipping, opacity render targets, readback and presentation
+flush queued text before changing their draw state. Oversized runs use immediate
+submission; failed batches replay all runs via the established glyph-copy fallback.
+Artwork checks tolerate geometry becoming unavailable during a failed font flush.
+No audio processing, parameter mapping or display geometry changed.
+
+All 288 host and native Debian 12 ARM64 Python checks pass. Four added checks cover
+painter order/colors, bounded overflow/oversized runs, complete error fallback, and
+exact software-rendered pixel equality with the old immediate font path through
+overlapping text/rectangles, nested clipping and opacity 0/0.4/1. Native borrowed-
+audio/file/session and application integration passes, including all six monitor
+layouts and Settings workflows, using the previously built unchanged audio library.
+The complete runtime build/package gate has not been rerun for this source-only
+checkpoint; no new runtime artifact or installation is claimed.
+
+A native ARM64 software-renderer microbenchmark repeated the EQ legend plus lower
+record readout 300 times per sample, after 20 warmups, alternating paths over three
+samples. Immediate rendering used 26 font submissions/draw, batching used one.
+Median CPU was 564.31 µs immediate versus 560.51 µs batched (about 0.7% difference).
+This establishes call reduction and near-neutral software CPU cost for that fixture;
+it does not establish a GR-2 GPU/frame-rate/audio benefit. The physical instrument
+was left on the installed `7a32789` EQ implementation for owner verification.
+Controlled physical GPU pixel/cost checks and subsequent packaging remain pending.
+
+## Font batch full source-build/package checkpoint — 2026-12-13
+
+The committed `eab894f` source export was checksum-verified and built through the
+native Debian 12 ARM64 `--source` workflow. All 288 Python checks and the complete
+native engine/DSP/controller/decoder/file/session/application integrations pass.
+Bundle identity `9ce3f5b27c72550493dd5fcb4c680626720db4cf90513da20d57db85a691d0e7`,
+SHA-256 `e3b42aa755577458817f50be6f14e64e29837165c6ccc05d23a5ea4d8e948388`.
+Relative to the installed EQ runtime, only display.py and build provenance differ;
+the audio library is byte-identical. An actual-package temporary update and repeat
+installation preserved fixture data bytes, modes, mtimes and customized entry
+fields. This was a filesystem test, not a physical installation; GPU validation
+remains pending while the owner verifies the installed EQ build.
+
+## Reproducible package metadata — 2026-12-13
+
+A controlled unchanged-input fixture packed at two artificial times kept the
+same content identity but changed archive byte offset 4 (gzip timestamp). The
+packer now writes a timestamp-free, filename-free gzip stream and canonical
+0644/0755 regular-file modes. The latter preserves executable intent while making
+modules/data readable after installation even when the builder used umask 077.
+The existing format-1 content manifest and installer remain compatible.
+
+All 290 host/native Python checks pass. Added cases vary time/output name and
+normal/private permission masks, compare full archive bytes, verify manifests
+and install to check resulting modes. Repacking the actual 47-file font runtime
+at two different times/names also produces identical bytes and preserves its
+content identity. Full source-build/export validation for this packaging revision
+is pending at this checkpoint. No instrument or installed application was changed.
+
+## Full source-build reproducibility and installer checks — 2026-12-13
+
+Committed `ce220cd` was exported and checksum-selected through the native Debian 12
+ARM64 `--source` workflow twice, in the same pinned builder with verified dependency
+caches. Both full builds passed all 290 Python checks plus native DSP/controller,
+decoder/file/session/application integration. The second used umask 077; generated
+libcutglass.so/build-provenance.json were 0700/0600 before packaging and correctly
+0755/0644 inside the bundle. This is a builder permission check, not an installer
+umask/ownership claim.
+
+The complete compressed archives from both builds compare byte-for-byte equal:
+SHA-256 `59f59a083e72b59c559d4a40b65dc36de2abe785e3252fb264760881afe04c87`.
+Content identity:
+`4095e61737e873c8593a1cd4f87018f7b50e24ecaf34acece59b128332b69f3c`.
+Both use the exact audio library from the installed EQ implementation. Only display.py
+and build provenance differ in runtime file contents. The locally staged candidate is
+`dist/cutglass-gr2.tar.gz`; no physical installation or GPU gain is claimed.
+
+The actual restrictive-build package passed verification, update and idempotent
+installation into a temporary filesystem tree, preserving fixture data bytes,
+modes, mtimes and customized entry title. The previous `7a32789` installer also
+accepts the new package and preserves its fixture/custom entry during upgrade.
+The source export repeated byte-identically for the same commit, contained all
+184 required source/license/build files, excluded generated binaries/caches/user
+data, and passed every locked-input checksum. The final documentation-only export
+will retain this same implementation/source lock.
+
+The next required rendering gate is a controlled pixel/frame-cost comparison on
+the physical GR-2 after the owner has finished checking the installed EQ build.
+Broader audio/fidelity/endurance work remains paused; no goal completion is claimed.
+
+## Physical font-batching evaluation — 2026-12-13
+
+The owner authorized controlled device use, then unattended continuation through
+remaining roadmap work. A reversible operational entry loaded the actual packaged
+renderer/session on the physical GR-2 (OpenGL ES 2, atlas surfaces, 60 Hz display).
+A generated stereo FILE fixture avoided personal captures. Each pixel pair used
+identical status and source-waveform snapshots, with immediate and batched font
+paths on the same renderer. All 204 pairs matched byte-for-byte: three themes,
+single/combined scenes, all six monitor layouts, both scope styles, opacity 0.5/1,
+all Settings pages with/without help, and LIVE/FILE guide banks. XRUNs stayed zero.
+
+Performance used the actual unmodified audio session with both motors playing,
+no screenshot readback during measurement, 90 warmup plus 240 measured frames per
+run, in immediate/batched/batched/immediate order. Per-path averages of two runs:
+
+| Scenario | Immediate UI CPU | Batched UI CPU | Immediate FPS | Batched FPS |
+| --- | ---: | ---: | ---: | ---: |
+| Combined moving decks | 12.448 ms | 12.811 ms | 46.592 | 45.608 |
+| Single moving view | 11.821 ms | 12.057 ms | 50.452 | 50.535 |
+| Mixer Settings | 2.928 ms | 3.090 ms | 59.936 | 59.950 |
+| Control guide | 9.922 ms | 10.424 ms | 54.702 | 54.239 |
+
+Every run reported unchanged zero XRUNs. UI CPU rose 2.0–5.5%; call-count reduction
+had not established a useful frame benefit. Font batching was withdrawn, restoring
+app/display.py byte-for-byte from `7a32789` and removing its four dedicated checks.
+All 286 remaining host checks pass. This supersedes earlier source/candidate
+statements about font batching; package metadata fixes remain implemented.
+The temporary test entry and preferences were restored and the prior validated
+EQ release reopened, stopped and ready, with original brightness retained.
+These are controlled rendering/transport results, not manual listening or feel
+acceptance. The next rendering work must target observed production hot paths.
+
+## Physical audio deadline follow-up — 2026-12-13
+
+The owner authorized unattended roadmap progress. All measurements here used the
+physical GR-2. No source optimization from this investigation was retained.
+A fresh CPU-3, normal-policy compute-only probe ran 160 blocks/case, 128 frames
+at 48 kHz, with generated histories and actual shared-session DSP including EQ.
+It shared the instrument with the stopped application; it is not the FIFO worker.
+Paired DIGITAL ±3.83× averaged 0.5545 ms CPU / 0.7233 ms wall; ±11.73× averaged
+1.0898 / 1.4079 ms; ±31.71× averaged 2.2953 / 3.0010 ms with 157/160 wall
+samples over 2.667 ms; ±63.83× averaged 3.8648 / 5.0552 ms with 160/160 over.
+These reaffirm an existing extreme-rate limit, not a new speed guarantee.
+
+Splitting the paired NEON kernel into edge/interior loops passed 3,780 exact
+pair cases, scalar-tail checks and host sanitizers. All 21 native session PCM
+checksums matched the original across DIGITAL/PHONO/transition cases. Physical
+cost did not improve usefully, so the trial was reverted. Pinned GCC 12 plain
+-O3 hit an internal vectorizer compiler error in deck_waveforms. -O2 with A72
+tuning and -O3 with loop vectorization disabled (with/without A72 tuning) built,
+but did not close the high-rate limit. DIGITAL checksums matched all seven
+baseline cases for each variant. Production stays generic -O2; no compiler or
+reconstruction-quality workaround was adopted.
+
+A separate test exercised the installed application, generated quiet stereo FILE
+sources, DIRECT tracking, both records held, combined compact scopes, neutral
+Classic EQ and Deck 1 audible/Deck 2 faded out. Five 4.2-second injected dual
+trajectories requested opposite rates, with a 0.3-second ramp. The launcher feed
+retained timestamped precise positions. Diagnostic capture began after the
+pre-debug timing snapshot. The actual output worker used CPU 3, FIFO priority 10,
+48 kHz, period 72 frames (1.5 ms) and buffer 288 frames (6 ms). Source review
+confirms the worker still renders 128 frames per call and retains any unwritten
+remainder across partial ALSA writes. Its nominal render quantum is therefore
+2.667 ms, as in the compute-only probe; the ALSA period is not a different
+render-block size. Actual deadlines also depend on queued frames/write progress.
+
+| Requested speed magnitude | Mean worker CPU | Mean worker wall | Wrapped driver intervals | Full-gain target-speed frames in final 48,000-frame diagnostic window |
+| --- | ---: | ---: | ---: | ---: |
+| 1× | 351.4 µs | 356.4 µs | 0 | 41,028 |
+| 3.83× | 446.7 µs | 451.5 µs | 0 | 40,232 |
+| 11.73× | 622.6 µs | 627.2 µs | 0 | 31,730 |
+| 31.71× | 1,089.4 µs | 1,094.7 µs | 3 | 28,734 |
+| 63.83× | 1,072.7 µs | 1,076.8 µs | 5 | 0 |
+
+Timing uses cumulative-counter deltas between published status snapshots; it
+includes ramp/transient work and is not an isolated constant-speed kernel cost.
+Cumulative maximum wall render time reached 2,167.3 µs. Every run recorded zero
+reported output XRUNs/recoveries before and after the diagnostic capture, with
+both contacts held during movement. Every case sampled FILE cache-boundary code
+3. Actual velocity excursions occurred, including values above the existing
+64× reconstruction limit. The final 63.83× window had mean gain zero; the zero
+PCM error of an empty accepted sample set supplies no quality evidence.
+The two fastest cases also crossed half a rotation between some driver events,
+invalidating an uninterrupted requested-rate claim. Lower-rate matching/full-gain
+samples had left-channel sine-oracle RMS residuals about 9–12e-6 (normalized PCM),
+but this excludes inactive/out-of-tolerance frames and cannot establish clean
+complete output, right-channel quality, physical touch latency or analog fidelity.
+Thus no finite zero-XRUN observation closes the existing extreme-rate/cache/
+trajectory or delivered-audio acceptance gaps.
+
+The final native source build of 62ae53c passed all 286 Python checks and required
+native DSP/decoder/file/session integrations. Its 47-file archive verified and
+installed on the physical instrument, retaining the established immediate renderer
+and DJ EQ. Bundle identity 77225028990a54c34f2bae7690e65a25f293177221e7326cb27d5e48dc493af3;
+archive SHA-256 1f463966233e6120fdef532d7da0f83bf242eb1232df68ddf7a2ec1aa77cb695.
+The exact original preferences bytes/ownership/mode were restored before reopening;
+the normal launcher entry remained in place, generated source was removed and the
+application reopened stopped/ready without contacts, with fresh-session zero XRUNs.
+Earlier finite stress limitations above remain recorded rather than reset away.
+
+## Scaled physical history wrap — 2026-12-13
+
+The owner requested scaling the long test. The full-size observation was stopped
+before either 2,520-second history wrapped. Sixteen samples through 451.34 seconds
+showed shared USB input, both FILE motors playing, receive counts advancing from
+1,948,272 to 23,608,992 on each deck and zero reported underruns. Peak sampled
+RSS was 1,421,300 KiB, minimum available memory 5,264,844 KiB. Known tones were
+confirmed early; continuous signal quality was not asserted throughout. This
+interrupted run is not a full-memory allocation/wrap or endurance pass.
+
+A reversible test bootstrap then selected 30-second histories per deck, retaining
+the actual installed native library, production FILE-cache policy, launcher input
+and shared volume ownership. No production capacity or system setting changed.
+A CoreAudio generator explicitly targeted the physical instrument's eight-channel
+USB output, using 397 + 101*n Hz on host channels n=0..7 at amplitude 0.035.
+Both decks subscribed to USB while playing generated FILE audio through separate
+caches.
+A first AudioQueue generator attempt had advanced frame counters but silent
+sampled history; that attempt aborted/restored and is not a known-signal pass.
+The direct CoreAudio generator produced measurable input without gadget, mixer
+or driver changes; the earlier generator's silence was not diagnosed as a driver
+fault.
+
+The physical short run completed in 113.516 seconds. Each history held 1,440,000
+frames and captured 4,367,280 new frames from the initial counter snapshot, more
+than three new buffer lengths. An external read-only observer used source-derived
+native field offsets and temporary startup pointer metadata; it never paused the
+application or opened PCM/input devices. Epoch bounds were checked before/after
+each 4,800-frame copy. No raw audio was saved in project deliverables.
+
+Across 24 raw/groove windows on the two decks, the strongest tested tone was
+397 Hz on left and 498 Hz on right. Raw stereo RMS ranged 0.0247072–0.0247906.
+All 28 comparisons of still-valid retained windows were byte-identical, including
+four post-wrap windows checked again after a 20-second wait. The observer rejected
+56 expired references; this tests observer epoch validation, not application
+expired-cue handling. Sampled output/capture counters stayed zero through the
+three-wrap checkpoint. The final retention wait did not add an independent final
+underrun-counter snapshot. Peak sampled RSS was 608,828 KiB and minimum available
+memory 6,073,492 KiB. These scaled figures do not represent full-size memory use.
+
+Original preference bytes/ownership/mode and normal launcher entry were restored;
+the generated FILE source was removed and normal capacities reinstated on reopen.
+The native library is SHA-256
+12e9ea72dbd20dfd5567bda9e906783b6ddba3f804c3093dae3736c5816116ea,
+byte-identical in the subsequent Help-only source build. This supplies finite
+physical shared-USB/cyclic-history evidence under simultaneous FILE playback.
+It does not establish full-size memory pressure, 2-GiB hardware behavior, independent
+capture-source isolation, interruption recovery, physical touch feel or analog
+output fidelity. Full-capacity endurance remains unverified for this build.
+
+## Modal panel-map physical update — 2026-12-13
+
+The pinned native Debian 12 ARM64 source build of 30b25cc passes all 287 Python
+checks and required native DSP/graphics/decoder/file/session integrations.
+The 47-file bundle verifies with identity
+62fab0060f98548371ca3c1995c6f2e9ea1b725e5f7f7b5716e5d36527fa7993
+and archive SHA-256
+a849a686c7f14f68187c360c75ab4af1d93b6eedad7128a90f2a3a7e100a811e.
+Compared with the preceding immediate-renderer package, only cutglass.py,
+control_guide.py, build provenance and manifest differ; the native audio library
+is byte-identical. Source export locks verify for all 183 tracked source/license/
+build files. Generated runtime binaries and captures remain outside source commits.
+
+The package was installed on the physical GR-2. Four actual display captures
+cover Settings and the FILE browser with EQ ON and UTILITY / EQ OFF. Their text
+was inspected for fit/readability; each names the current bank, paired EQ rows
+or utility assignments, Shift behavior, EQ toggle and FX return-to-LIVE. Generated
+FILE fixtures kept personal paths and audio out of the inspected captures.
+An initial navigation probe mistakenly used Preset as browser Back; Preset is
+Load, as documented. The corrected probe uses the on-screen Back control and
+passes opening/closing both Help overlays, both banks and the return to performance
+without changing audio values, source modes or transport. Reported underruns
+remain zero. These events bypass physical switches and the touch sensor.
+
+Original preference bytes/ownership/mode and normal launcher entry were restored;
+generated audio was removed. The final protocol check confirms 2,520-second
+production histories on both decks, default DJ EQ bank, no held contacts and
+zero reported underruns. Shared brightness stayed at its original readback.
+This completes the modal-text correction; it does not close manual tactile,
+analog listening, full-memory or extreme-rate audio acceptance.
+
+## Shared-session CPU budget reporting — source checks 2026-12-13
+
+The shared-session compute-only probe retains its original 128-frame workload
+and now appends sampled thread-CPU maximum and CPU over-budget counts. Original
+elapsed maximum/counts and PCM checksums remain available. Comparing thread CPU
+with elapsed time helps separate measured compute cost from time spent waiting
+or descheduled; it does not identify a scheduler/lock cause or establish output
+quality. Source review confirms session_output_worker always requests BLOCK=128
+and retains unaccepted frames across partial ALSA writes. The observed 72-frame
+ALSA period is not its render-block size; the earlier physical description has
+been clarified. No application scheduling or audio code changed.
+
+Both host and pinned native Debian 12 ARM64 builds pass -O2 -Wall -Wextra -Werror.
+Before/after probes measured 16 blocks after eight warmups for each of seven
+paired-rate cases in DIGITAL, PHONO and transition modes. All 21 PCM checksums
+match the previous probe on each platform. Added CPU counts have the correct
+sample denominator/range and sampled CPU maxima are at least the printed means.
+All 287 host Python checks also pass. These are source/builder checks, not new
+instrument timing evidence. The owner is using the GR-2; no device connection,
+control event, audio probe or installation was made for this diagnostic update.
+The existing physical package remains installed and ready for owner verification.
+
+## FILE routing binding integration — 2026-12-13
+
+The full native build passed 297 Python checks, the routing regression with 200
+concurrent transitions and earlier DSP/controller gates, then caught a standalone
+file binding compatibility failure: error reporting incorrectly required the
+borrowed audio status interface. A mutex-protected native error accessor now
+supplies the same feedback rejection without that assumption. The application
+integration also retained an obsolete preview-rejection assertion; it now checks
+that reciprocal capture is available with the actual FILE head ready. Native
+standalone file loading, held adoption, replacement isolation and shared-session
+application integrations pass, including safe reciprocal saved-route restoration.
+The host C routing regression and all 297 Python checks pass again. Full package
+rebuild and physical verification remain pending; no installation claim is made.
+
+## Owner follow-up UI, FILE routing and grip baseline — physical update 2026-12-13
+
+Implementation bfe0efb passes all 297 host and pinned native Debian 12 ARM64
+Python checks and the complete required native graphics, DSP, controller,
+routing, decoder, file-replacement and session integration suite. Its source
+archive SHA-256 is a2b6bb8c0d2baca20e4e9e45978d81985939b07f79941084621feba39ea699ee.
+The installed package identity is
+30e4d72fd9330627a5174a31a0a5561ec6c029cbf63b64dcc28bbc7257066d0d;
+archive SHA-256 is 72b6693cebc7ae55df9a8dcf84f3a8924902e047b9291ada8c880cf343c783ef.
+
+The physical GR-2 was updated after the owner released it for testing. A fresh
+backup preserved their latest preferences and normal entry, including ownership
+and modes. Installation leaves those saved bytes intact before temporary known
+stereo FILE fixtures are configured. All control/touch events below enter through
+the launcher feed; they exercise the actual application and audio worker on the
+instrument, but bypass switches, encoders and the touch sensor. They do not
+establish manual feel, touch latency, acoustic fidelity or reference matching.
+
+Physical protocol/display checks confirm result messages for all eight top
+buttons, the EQ/utility bank toggle, opacity 0/50/100%, the separate encoder-panel
+visibility control and shared button-message toggle. With messages disabled ENV
+still acts and leaves no popup. Actual display captures of the compact nine-card
+DISPLAY page and all three new/revised contextual help popups were inspected:
+labels, allowed values, defaults and descriptions fit without clipping. A
+semitransparent utility panel preserves the underlying record view.
+
+The reported routing case now works: Deck 1 FILE captures Deck 2 in the background
+while Deck 2 LIVE captures Deck 1. FX on the final FILE head is rejected with
+LIVE BLOCKED / CHANGE INPUT ROUTE and preserves FILE playback. Operator turning
+on the LIVE deck previews a replacement without applying it; push confirms,
+after which FX can return Deck 1 to LIVE. A later reciprocal capture check
+measures Deck 2's native raw-source stereo RMS 0.029291 / 0.022899 after jumping
+to fresh history. These are source samples before the shared output mix, not
+an isolated analog-output measurement. The saved reciprocal FILE/LIVE graph
+restores after a controlled stop and normal reopening, with zero reported
+underruns. An attempted synthetic fader probe was overridden by the ongoing
+physical ADC feed; no fader acceptance is inferred from it.
+
+Two five-second simultaneous dual-FILE scratch windows use opposite signed
+2-Hz sinusoidal strokes, FIXED 100% and STABILIZED tracking. Both decks remain
+held; each direction sends 568–571 updates per deck. Mean render CPU is
+401.10 / 398.76 microseconds per 128-frame block (nominal budget 2666.67 us),
+and mean elapsed render time is 405.84 / 403.42 us. Each captured output window
+contains 192000 frames, finite source/velocity/gain data, nonzero stereo output
+(RMS about 0.030 / 0.024) and peak 0.07447 or less. Reported underruns remain
+zero. Maximum event intervals are 14.26 / 64.97 ms, so the second trajectory
+contains a delivery gap. This is finite worker/output evidence, not proof of
+ideal input timing, scratch fidelity, full-load deadlines or extreme-rate safety.
+An initial driver targeted off-screen record coordinates left by the saved
+camera; it failed the hold assertion and was corrected to visible in-deck
+coordinates before these measured runs. No application fix was needed.
+
+A stopped-hold/release baseline uses a running 33 1/3 RPM motor, 140-g 12-inch
+record, startup 0.7 s, brake 0.3 s and the same known FILE material. Three actual
+output-worker captures measure the time from the stationary interval ending
+(velocity exceeds 0.001 nominal) to reaching 99% nominal speed:
+
+| Slip setting | Catch-up to 99% | Motor velocity during hold | Reported underruns |
+| --- | --- | --- | --- |
+| 0.0406 | 981.42 ms | 0.9999994 | 0 |
+| 0.1596 | 249.65 ms | 0.9999976 | 0 |
+| 0.35 | 113.83 ms | 0.9999946 | 0 |
+
+Higher grip produces faster catch-up while the powered platter continues near
+nominal under the held record. An initial status read labeled the high-grip
+case with a stale previous value; the complete three-case probe was repeated
+with explicit parameter acknowledgment before each hold. The table uses that
+corrected pass. Mechanics coefficients remain unchanged: these measurements
+characterize the application model, not an SL-1200 or branded slipmat. Signed
+moving releases, inner-radius reversals, hand feel and reference comparisons
+remain priority work before adding optional slipmat modes.
+
+Original saved preferences and normal entry metadata were restored, the new
+release retained and the generated tone removed. Shared screen/LED brightness
+readbacks match the fresh backup. Final normal reopening confirms 2520-second
+production histories on both decks, active output, default DJ EQ bank, no held
+contacts, stopped transport and zero reported underruns. The app is ready for
+owner verification. Source-only export is refreshed from the committed revision;
+generated binaries and captures remain excluded from source commits.
+
+## Rolling grip near-lock regression — source checks 2026-12-13
+
+A standalone step probe reproduces an excessive impulse in the previous
+mechanics model. With a 140-g 12-inch record and a 0.019 rad/s speed difference
+from a nominal powered platter, the record receives about 1.3732 N m inferred
+from angular acceleration. Configured static limits at grip 0.01 / 0.16 / 0.35
+are 0.0017253 / 0.0276051 / 0.0603861 N m. The old branch compared only steady
+load with those limits and reported approximately -0.00002593 N m instead of
+the full momentum transfer. Both signs of the speed difference reproduce it.
+
+Static lock now requires the complete sample-step transfer
+`T = Irecord * (drive - bearing) / (Iplatter + Irecord) +
+(wplatter - wrecord) * Iplatter * Irecord / ((Iplatter + Irecord) * dt)`
+to fit the existing 1.25-times-kinetic static limit. If it does not fit, the
+existing smooth kinetic-friction path continues. A lock after a dynamic crossing
+also reports the complete transfer. No friction coefficient or motor/record
+parameter changes. The same probe now infers 0.0010211 / 0.0163374 / 0.0357381
+N m, equal to reported transfer and below the respective limits.
+
+The regression fails against the old source on the effective-torque bound.
+The corrected source passes 2592 cases spanning four grips, three masses,
+three record radii, nine signed near-lock speed differences, four signed platter
+speeds and powered/coasting states, with 256 samples per case. It independently
+infers record transfer and platter reaction from velocity changes, checks both
+against the reported torque, bounds transfer by static friction and checks
+coasting energy does not increase. This covers rolling near-lock motion, not
+the separate final zero-speed rest threshold or externally hand-constrained
+platter/record forces. Existing mechanical buildup, hand slip, signed release,
+braking, back-drive and dissipative-load checks pass, retaining 0.7111-second
+default model buildup. Address/undefined sanitizers and all 297 host Python
+checks pass. Required native integration and physical audio comparison remain
+pending. The instrument was not accessed or updated; the owner-verification
+package remains installed.
+
+The full immutable-source native build of 26e0a57 subsequently passes all
+required gates, including 297 Python checks, decoder/file/session integration
+and 76 full-controller releases (worst PCM RMS 0.000008491). Bundle identity
+5c88169ffa133dc5cb4a473cfc57fcb80931367bf56642e7298e1c1dc03ff3a6 is staged only.
+An added engine-level regression passes on host and native ARM64: 12 signed
+and near-platter releases retain bounded inferred torque, accurate reported
+transfer and matched stereo PCM phase for 256 output samples each. The native
+held two-deck probe preserves all 21 PCM checksums across DIGITAL, PHONO and
+transition cases, at seven rate pairs with 160 blocks per case. These synthetic
+compute timings do not establish GR-2 cost or deadline safety. No device access
+or installation occurred. Physical release comparison remains pending.
+
+## Operator FILE inputs and marker-count tap correction — source checks
+
+Normal performance Operator now selects inputs in FILE as well as LIVE. Shift
+turns in FILE retain discrete track selection; the next push confirms the
+press-owned candidate with Shift held or released. Track confirmation checks
+load generation and selected index under the file controller lock. Normal
+turning supersedes a track draft with input preview. Shift+push without a track
+draft keeps the existing LIVE/FILE toggle. Guides and the performance footer
+show the revised roles. Marker-count taps cycle 0–8 on release, retaining drag
+and Operator changes; cancelled/outside releases, Help taps and drags do not
+add a tap increment. All 302 host checks pass, including stale press/candidate
+changes, load replacement, view/input loss, both track-push modifier states,
+FILE input preview requiring push, marker wrap and continued drag/help behavior.
+Native integration and physical update are pending.
+
+Correction to the preceding physical persistence procedure: Shift+SETTINGS
+invokes deck-audio export, not preference save. The probe erroneously invoked it
+and replaced the existing capture-deck2.wav. The fresh backup contained only
+preferences and launcher entry, so the prior data-preservation statement must
+not be read as preservation of all application data. No copy of the old
+recording was found in the available backups; the owner was informed. The
+probe now waits for preference autosave instead and subsequent device testing
+requires a complete application-data backup. No export is needed to verify
+persistence.
+
+## Operator/marker update and bounded grip — physical validation 2026-12-13
+
+The immutable 017755a source archive
+(a31486da2b871f12cb65b986a07191890645a562bd20e655afbd19536d7112cc)
+passes the complete pinned native Debian 12 ARM64 build: 302 Python checks,
+all required C DSP/graphics/routing/mechanics gates, 76 controller releases,
+decoding, file replacement and shared application integration. The new native
+application workflow confirms normal OP previews while FILE remains active,
+push leaves FILE for the selected input, FILE can be reselected, Shift+OP selects
+a different track without seeking, and the next push cues it while retaining
+FILE. The separate engine regression covers bounded signed/near-platter releases.
+
+Installed bundle identity:
+ad8386386a83d6f867111787f844e34ad5bf4797e7955f76449f14d334f54af7.
+Package SHA-256:
+eb1bd529a070c12a641f0a8092ecdb44a9a4d35e25b1adc1d2a3e1c5c5bc7f6a.
+Before temporary fixture changes, the controlled stop was followed by a full
+application-data archive, SHA-256 inventory and normal entry backup. This covers
+both existing capture WAVs, preferences and display/status files. A separate
+copy of the data archive is retained outside the source checkout.
+
+Physical GR-2 protocol checks pass on Deck 1 and Deck 2 in the default EQ bank.
+While FILE is active, OP turning previews analog without changing source mode
+after 1.6 seconds; push confirms. Returning to FILE then using Shift+OP selects
+the other of two tracks without moving the playhead. Push cues it and retains
+FILE/motor state, both with Shift released before push and with Shift captured
+at press then released before the button release. The full nine-value marker
+cycle wraps to its initial value. Actual input and track popup/footer captures
+were inspected for fit; the track preview explicitly says PUSH OP TO CUE.
+All these events use the launcher feed and bypass physical switches/touch.
+Reported underruns stay zero.
+
+A physical stopped-hold/release capture checks the corrected final catch-up
+through the actual output worker. The fixture retains the saved 0.129875356 kg
+record mass, uses a 12-inch record, grip 0.16, 33 1/3 RPM, startup 0.7 seconds
+and brake 0.3 seconds. The powered platter remains at 0.9999974 nominal during
+the hold. Over 70477 adjacent near-lock samples (velocities 0.98–1.02), the
+largest inferred record transfer is 0.025617069 N m against the configured
+static limit 0.025608698 N m. The 0.000008371 N m excess is below the
+0.0001 N m allowance for differences of adjacent float diagnostic velocities.
+The terminal record speed is 1.0001571 nominal, with zero reported underruns.
+This directly bounds the previously oversized near-lock step in this fixture;
+it does not identify a reference slipmat or establish tactile realism.
+
+Two subsequent five-second simultaneous dual-FILE scratch windows send
+572 / 571 updates per deck, with maximum intervals 13.24 / 12.03 ms. Both
+records remain held. Mean CPU render time is 319.47 / 321.95 us per 128-frame
+block; elapsed means are 324.57 / 327.12 us. Each captured window contains
+192000 frames, finite source/velocity/gain data, nonzero stereo output
+(RMS about 0.0295–0.0301 / 0.0234–0.0239), peak at most 0.074463 and zero
+reported underruns. Camera framing and this fixture differ from the earlier
+0.40-ms run, so no performance-improvement claim is inferred. An initial
+shortened test driver had a Python indentation error before input opened; it
+was corrected before the measured runs. No monitor anti-aliasing was added.
+
+Manual physical controls/touch, analog listening, reference releases, full
+capacity and extreme-rate deadlines remain separate acceptance work.
+
+The full data archive and normal entry were restored, with metadata retained;
+generated fixture WAVs were removed. Both capture-file hashes match the fresh
+pre-update backup after normal reopening. Screen/LED brightness readbacks also
+match. Final checks confirm active output, 2520-second histories on both decks,
+stopped transport, no contacts and zero reported underruns. The update is ready
+for owner verification. This preservation check does not recover the earlier
+recording overwritten by the prior export mistake, which remains unrecovered.
+The source-only export is refreshed from committed HEAD; runtime binaries,
+recordings, data archives and test captures remain outside source commits.
+
+## Earlier capture recovery — read-only investigation 2026-12-13
+
+The prior Deck 2 recording was located in historical filesystem metadata with
+its original 03:29 local timestamp and size 5760044 bytes, matching the
+pre-mistake observation. The inode refers to one uncompressed 5763072-byte
+allocated extent (5760044 file bytes), in a DATA|single chunk. The chunk map
+predates both the recording and overwrite. A direct read of the current file's
+mapped extent matches its live header, validating device/offset translation.
+All 5760044 bytes in the old file extent read 0xFF; no WAV header or audio
+payload survives there. No recording was recovered. This does not claim that
+metadata presence establishes intact content or prove the causal erasure
+mechanism; async discard is enabled in the observed mount configuration.
+
+The root scan and metadata inspection ran read-only at idle I/O/CPU priority.
+The restore utility explicitly refused the mounted filesystem and was not
+forced or patched. Supported metadata inspection plus O_RDONLY block reads
+located and checked only the target file's extents. No source filesystem
+repair/remount/discard operation, input event, app stop or install was issued
+for recovery. Sampled reported underruns remained zero. Operational metadata
+and logs stay outside source commits and deliverables. Reusable storage facts
+are recorded in the shared hardware reference, without recording-specific data.
+
+## Settings button popup exception — source checks 2026-12-13
+
+Opening and closing Settings through MAC or bottom Menu clears any previous
+button message and emits no new result popup. Shift+MAC Help result feedback
+is retained. Existing display-toggle and other performance notifications stay
+unchanged. All 303 host Python checks pass, including both Settings buttons,
+both directions and clearing messages across decks. Contextual help and control
+references describe the exception. Native build and physical update are pending.
+
+## Cue, chooser and camera control source checks — 2026-12-13
+
+All 320 Python tests pass. New cases cover bounded pan/zoom response, absolute
+FX linking within separate single/combined camera stores (including startup),
+cue/track mark coordinates and dense loops, proportional curve plots, source
+ACTIVE/PREVIEW separation, delayed FILE-mode input reporting, Shift+REC ownership,
+MIX focus changes, opacity assignment and MOD lamp state. Focused native waveform
+and FILE-engine checks pass with the extended size-checked WaveInfo snapshot,
+mode-specific cue clearing and FILE epoch matching. Host SDL screenshots were
+inspected for chooser/Settings graph fit; these are software rendering checks.
+Native package validation and physical checks of this batch are pending.
+
+## Cue, chooser and camera control physical update — 2026-12-13
+
+Committed implementation `cc53d41`; immutable source archive SHA-256
+`766347745c92bd9a5a00b06cc20134c75555e71b082aa2b05d0b4a717b8a66b1`.
+The pinned native Debian 12 ARM64 build passed 320 Python tests and every
+required graphics/native-engine/session/decoder/file-integration gate. Runtime
+identity `bc1bbd988f29c19c3a6d1c00e0f2976c40b115b10085425e7fd3d0df92829710`;
+package SHA-256 `53a40ae6ab24fcf1f6cfe68f506e84983e95dec02c74598f5bb79437f98ac04c`.
+
+Protocol-driven checks through the launcher's supported feed on the physical
+GR-2 verified repeated MIX focus, Shift+utility ZOOM opacity without zoom,
+RIGHT5 unassigned, linked absolute combined/single camera edits with unchanged
+other-family stores, pitch editing/MOD reset, eight consecutive normalized
+Operator input-preview steps without application, MAC/Menu no Settings popup,
+and Shift+REC clearing without moving/starting the stopped FILE head. A FILE
+input confirmation followed by another preview retained the newer preview after
+the mode report. On-device screenshots were inspected for ACTIVE FILE versus
+PREVIEW ANALOG cards, all four proportional curve thumbnails, cue present/cleared,
+and horizontal/vertical SIMPLE/DETAILED landmarks. A running repeated two-track
+fixture showed dashed T1/T2 boundaries. Vinyl marker artwork was not changed.
+
+Two five-second simultaneous dual-FILE scratch fixtures used opposed strokes,
+reversed signs and a centered SHARP crossfade. Both decks stayed held until
+release; 577/578 move reports per deck were delivered with maximum intervals
+13.42/11.00 ms. Mean audio CPU cost per 128-frame block was 312.83/315.42 µs;
+mean wall cost 317.66/320.40 µs. Output underruns stayed zero. Each diagnostic
+contained 192,000 finite stereo frames; RMS was 0.0433/0.0363 and 0.0429/0.0315,
+peaks 0.1314/0.1431. These are bounded synthetic physical-runtime checks, not
+manual touch/encoder-detent, subjective listening or extreme-speed acceptance.
+
+The operational check harness initially compared the status-derived display zoom
+to the saved single-view store and sampled before queued turns were applied;
+those checks were corrected to compare saved fields after the changed value
+arrived. A discarded setup attempt assumed a Settings mix card; the final audio
+fixture used the saved centered mix instead. No product fixes were required by
+these harness corrections. All app data, capture WAVs, launcher entry/metadata
+and brightness values were backed up before testing. Restoration verified every
+backed-up data file before opening, restored entry/preferences metadata and
+brightness, then rechecked both capture WAV checksums after reopening. The
+candidate reopened ready/stopped with no contacts and zero underruns. Synthetic
+fixture files were removed. The fresh backup preserves the current recordings;
+it does not recover the previously overwritten recording.
+
+## Startup artwork CPU preparation source checks — 2026-12-13
+
+A candidate combines atlas generation without changing the public standalone
+world/tint generators. Groove values are shared only for exactly equal source
+coordinates, preserving their distinct floating-point mappings otherwise.
+The atlas no longer allocates/copies a 2048² temporary RGBA square (16 MiB).
+Chassis screw shading avoids hypot outside each screw's bounding square.
+
+The graphics suite passes exact byte comparisons against the standalone world
+and tint for production 2048² textures at radii 87.3/125.4/150.8 mm, plus odd,
+small and boundary sizes/radii. The same suite passes ASan/UBSan. All 320 Python
+checks pass. Separate three-run host baseline/candidate probes had matching
+output hashes for chassis and all atlases. Median process CPU seconds were:
+chassis 0.028456 → 0.018444; atlases 0.228056 → 0.154696 (7-inch),
+0.320683 → 0.195259 (10-inch), 0.408668 → 0.231680 (12-inch).
+These software-only numbers exclude Python/GPU/audio readiness and establish
+no physical instrument performance. tests/artwork_benchmark.c provides the
+repeatable no-device probe.
+
+The full pinned native Debian 12 ARM64 build of `edbae7a` passes all 320 Python
+checks and required native graphics/engine/session/controller/decoder/file gates.
+A separate three-run ARM64 software baseline/candidate comparison retained all
+four output hashes. Median CPU seconds: chassis 0.024364 → 0.017617;
+7-inch atlas 0.263828 → 0.151015; 10-inch 0.376993 → 0.192690;
+12-inch 0.479846 → 0.229013. These remain software-only measurements. The new
+benchmark compiles with C11/O2/Wall/Wextra/Werror on ARM64 and its small-size
+CLI smoke check passes. Host invalid run-count input returns status 2.
+
+A second library compilation from another source path with the documented
+prefix-map flag matches the full build byte for byte. Repacking the identical
+runtime tree also matches the original bundle byte for byte; the 49-file bundle
+verifies. Candidate runtime identity:
+`a5cb853723f3ab938b31283d1c00b5acd1bc276d47fb7dfbaf38383383634157`;
+package SHA-256 `2c65febe138c1dd52e212db7278f6bd5546dbba4389f76572f7f189d5ead9bc1`.
+No physical device was accessed or restarted in this follow-up. Physical startup,
+GPU output and end-to-end readiness acceptance remain pending; the installed
+control build stays unchanged while the owner tests it.
+
+## Fixed screen-center combined view source checks — 2026-12-13
+
+A new regression fails before the fix with asymmetric side docks: combined
+slots and draw/touch clips followed the meter-free midpoint. The fix uses equal
+full-screen halves and a shared x=512 divider constant. All 321 Python checks
+pass, including six layouts × four footer combinations × both focused decks,
+default chassis centers, independent/linked cameras and existing inverse touch.
+The software SDL compositing check now samples x=511 and x=513 at all tested
+overlay opacities, and checks that the actual divider draw occurs at x=512.
+These are software-only checks; native build and physical verification follow.
+
+## Fixed screen-center combined view physical update — 2026-12-13
+
+Implementation `a8350af`; immutable source archive SHA-256
+`346d9d9a530cb6f0c137bf5999d5ac7004d32ce4779a59df6faf7ee27bd30409`.
+The pinned native Debian 12 ARM64 build passes all 321 Python checks and all
+required native graphics/engine/session/controller/decoder/file-integration gates.
+The verified 49-file runtime identity is
+`9c8f3a380fa1a3269ad764703a48538a7bde3a3a8e9d45a422bcea705aab4991`;
+package SHA-256 `94ae3cf572f77c45c40b8c8ae2c6ec170115936a8af6ce74c5cb12a60ac2b77f`.
+It includes the prior exact startup-artwork optimization; the unfinished audio
+recovery trial is excluded.
+
+Protocol-driven checks on the physical GR-2 exercised every monitor layout,
+plus OFF with both footer bars hidden. At y=100, pixels x=511 and x=513 matched
+the underlying gap while x=512 matched the divider's 90/255 dim-color composite
+within two channel levels. The center divider pixel was RGB 61/63/68 for all
+seven cases in this palette. Scene draw/touch clips stayed 0..512 and 512..1024.
+Screenshots with left/right side meters were visually inspected. A harness
+screenshot filename initially retained the slash in VERTICAL L/R; sanitizing
+that local filename allowed the complete run without a product change.
+
+Two independent synthetic record contacts remained held through repeated MIX
+focus selection; releasing Deck 1 left Deck 2 held, then both released cleanly.
+Output underruns stayed zero. This verifies the actual app/native control path,
+not physical sensor alignment, manual encoder feel or delivered scratching audio.
+The new artwork path opened and rendered all these layouts; no physical startup
+speed improvement percentage is claimed. Full app data, capture WAVs, launcher
+entry/metadata and brightness were backed up before testing. Every backed-up
+data file was checksum-verified on restoration, then entry/preferences metadata
+and brightness were restored. Both current capture WAV hashes were verified
+again after reopening. The candidate reopened ready/stopped with no contacts
+and zero underruns; synthetic files were removed. This fresh backup preserves
+the current recordings and does not recover the earlier overwritten capture.
+
+## Shared-session interruption and suspend recovery source checks — 2026-12-13
+
+A focused pre-fix EINTR capture regression fails: the recovery wrapper attempts
+to start an already running PCM. The corrected shared-session wrapper returns
+without prepare/start or recovery/xrun counter changes. Its suspend path uses
+explicit resume/prepare calls with stop checks between retries; successful resume
+avoids a second capture start. Prepare fallback starts capture once, and output
+uses its normal write-triggered start. EINTR retains the output write-gap clock.
+This changes the shared performance session, not legacy standalone deck workers.
+
+Reference: ALSA's [v1.2.8 PCM implementation](https://github.com/alsa-project/alsa-lib/blob/v1.2.8/src/pcm/pcm.c#L8073-L8107)
+handles EINTR without changing state and retries suspended resume internally;
+[snd_pcm_start](https://github.com/alsa-project/alsa-lib/blob/v1.2.8/src/pcm/pcm.c#L1186-L1200)
+requires prepared state. These are upstream API semantics, not observations of
+a GR-2 fault or proof of its installed library revision.
+
+The stateful fake session I/O test passes on native ARM64 with EINTR injected
+into both capture readers and the partial-write output worker. It retains
+expected recovery counts, USB handle warmth, source sign isolation, accepted
+frame accounting, output reopen and joined shutdown. The new required native
+session_recovery suite checks all three streams: interrupted calls, EPIPE,
+EAGAIN/EINTR resume retries, successful resume, unsupported-resume prepare
+fallback, prepare/start failures, cleared prior errors and disconnect errors.
+A real three-worker session with permanently EAGAIN fake resume joins on close
+and closes each handle exactly once. A watchdog prevents a regression from
+hanging the build; it establishes no instrument shutdown-latency guarantee.
+
+Host recovery logic (with the Linux suspend branch enabled explicitly) passes
+ASan/UBSan. All 321 Python tests pass. An attempted host run of the older full
+session I/O suite encountered its existing Linux scheduler assertion on macOS;
+its authoritative target-platform run passes without changing that assertion.
+No physical device was accessed or restarted. Full native packaging and actual
+hardware interruption/delivered-audio validation remain pending.
+
+The initial `b67a04f` candidate passed the complete pinned ARM64 build, including
+all 321 Python checks and native/controller/decoder/file gates. Additional
+verification uses the real ALSA library's device-free null PCM plugin. A probe
+compiled against pre-fix `4244800` fails the interrupted-call recovery assertion;
+the corrected wrapper preserves RUNNING on EINTR for both capture streams and
+output, restarts prepared capture once after EPIPE, and leaves output PREPARED.
+This check is now part of the required Linux session-recovery suite, with an
+explicit libasound2 dependency in prepare-build.sh. The focused ARM64 run passes.
+Handles are explicitly started to establish the initial state; output auto-start
+thresholds and real device faults are not established by this null-plugin test.
+Final packaging with the additional required gate follows. No physical GR-2
+access or installation was performed.
+
+A build-runner audit found that --source/--ref extracted the selected revision
+but called the caller's build function, so a cached older runner could omit
+new validation gates. The earlier full-build results above cover its prior
+native list; the new recovery/null-plugin gates were then verified separately.
+The selection path now executes the selected source's build script. Compatible
+revisions share the caller's output/cache root; older scripts can produce their
+bundle in the extracted tree. Build failure removes partial output and restores
+the preceding bundle, and a successful child without a bundle cannot pass by
+reusing a stale archive. Four real child-process fixtures cover these cases,
+including source/output paths with spaces. All 325 Python checks pass.
+The corrected dispatcher and required gate are undergoing the final native run.
+
+Source selection also discards a runtime archive already embedded in the
+extracted input tree before starting its build, and prefers the configured
+output directory when a child produces both output locations. It cannot use
+that embedded prebuilt as a substitute for source-build output. The additional
+regression passes; all 326 Python checks pass. The final package run includes
+these selection rules as well as the new recovery/ALSA gates.
+
+Final source `0a90328` was built from immutable archive SHA-256
+`c37d2fb9d17ee9d89afb798b361756b6c2c3b7a9156aedc0e4bb6b7110745332`.
+The selected-source dispatcher executed all 326 Python checks and all required
+native/controller/decoder/file gates successfully. The build log explicitly
+includes both the real-ALSA null state check and suspended-worker shutdown
+suite. The compiled audio library is byte-identical across the older and
+corrected build runners for this unchanged audio source. The verified 49-file
+bundle's source-lock provenance matches the committed lock exactly.
+
+Candidate runtime identity:
+`c9d44ad136984d57517db674e53e3873589433cbed3f3d24b50cdd623b39da7f`;
+package SHA-256 `3177638a848292455d19db6e2e54d56535ace9de995cdf62b4ec760eb2f56899`.
+No physical GR-2 was accessed or updated during this source follow-up. The
+installed centered-view build remains the last hardware-validated installation.
+Actual analog/USB interruption recovery and delivered-audio checks are pending.
+
+## Unwrapped constant-rate controller fixture source checks — 2026-12-13
+
+The earlier physical high-rate fixture included wrapped coordinate intervals and
+a muted 63.83× diagnostic. A replacement preflight uses calibrated REAL MM or
+FIXED 100% geometry, accounts for zoom in the requested angular travel, and
+requires angular increments below 0.8π with whole 2..20-ms source intervals.
+Contacts must remain on the playable record and in its clipped screen viewport.
+The old 15%-zoom FIXED 100% / eight-ms setup is rejected at 31.71× and 63.83×.
+This guard constrains test inputs; it changes no application travel or DSP limit.
+
+The 48-ms native probe uses four-ms precise-coordinate source reports and a
+100-Hz retained tone. It runs the actual Controls/Geometry/Motion/native queued
+renderer at ±1/3.83/11.73/31.71/63.83×. Whole-stroke displacement is checked, and
+the native helper verifies final queued endpoint and stationary hold. The fixed
+16..32-ms source window accounts explicitly for 28-ms lead and the 64-frame
+output guard; no phase/lag search or favorable-window selection is performed.
+It checks finite phase-aligned PCM, requested rate, source position and full gain.
+All ten host-native cases pass: maximum position error 0.00000131 frames, minimum
+gain 1.0, RMS output above 0.1 and PCM RMS error below 0.00001. All 330 Python
+checks pass, including multiple zoom/travel modes, wrapping rejection, bad rates,
+hidden contacts and both combined-view halves. The new source-build gate reuses
+the existing controller executable. Full native ARM64 packaging is pending.
+These are ideal synthetic source/control checks, not physical touch, fidelity,
+latency, file-cache availability or CPU-deadline acceptance. No instrument was
+accessed or updated.
+
+The complete pinned native ARM64 build of `ca4d47f` passed all 330 Python tests,
+the ten steady-rate cases, recovery/real-ALSA checks and all required native,
+controller, decoder and file integrations. The new rate gate ran automatically
+from the selected revision despite the caller's older build-rule list.
+Maximum native position error was 0.00000130851 frames, minimum gain 1.0 and
+maximum PCM RMS error 0.00000951513. Comparing that package with the preceding
+recovery candidate shows identical runtime file contents except build provenance
+and bundle manifest; no DSP, rendering or control implementation was changed.
+
+Packaging review found a follow-up issue in the new selection dispatcher:
+legacy output copies and failed builds could leave an incorrect SHA-256 file.
+Successful selection now writes a fresh checksum for the canonical archive;
+failure restores both prior files, including failure while backing up the
+checksum after moving the archive. Failed first builds remove both partial
+files. All 332 Python tests pass with these regression cases. Final packaging
+with that follow-up is pending. No physical GR-2 was accessed or updated.
+
+Final source `ec43020`, immutable archive SHA-256
+`3486f6e1bde181e3551c11323b33012e0f27f844f21d911c3bc1c417dc019fbb`,
+passes the complete pinned ARM64 build: all 332 Python checks, the ten valid
+constant-rate probes, actual null-PCM recovery, suspended-worker shutdown and
+all native/controller/decoder/file gates. The 49-file bundle verifies; its
+canonical SHA-256 file matches the archive and source-lock provenance matches
+the committed lock. Runtime identity:
+`ef91f096dcee68973290e946dd97bc92a40538a7531f1d938b9670d9967ab27c`;
+package SHA-256 `435426d2dd61f91bbfd964fee3e12f1f4a3569f23a2bb24606b9cc6eb8274386`.
+Every runtime file matches the preceding recovery candidate apart from build
+provenance and bundle manifest. No physical device was accessed or updated;
+the owner retains the centered-view build for testing. The measured high-rate
+CPU limitation is unchanged; hardware timing and valid delivered-output windows
+remain the next step after the instrument is available.
+
+## Fine Settings, reset, source tempo and camera slides — 2026-12-13
+
+Host Python discovery passes 343 checks. New regressions cover Shift+Operator
+fine edits from Items, reset confirmation initially NO, both-deck defaults with
+content objects preserved, original-source tempo routing/cache and individual
+camera endpoints, rapid retargeting and stationary held-contact reanchoring.
+The focused native beat pipeline also passes its existing 90/121.5 BPM cases,
+plus an original-PCM 120 BPM estimate and rejection of nonfinite samples.
+
+The complete pinned native Debian 12 ARM64 build passes all 343 Python checks
+and required graphics, DSP, controller, decoder, file and shared-session gates.
+Native application fixtures explicitly advance the new camera transition before
+checking settled layouts. Persistence keeps the effective policy while FILE
+adoption is staged and uses the requested default after reset returns to LIVE.
+The real session reset fixture covers an empty peer playlist as well as loaded
+content and preserves the capture sentinel.
+
+Implementation: `4025af0`. Source archive SHA-256:
+`80747c43d5db5fc2a2226c7a43d6639cb9073f7065aeef472871d70606b05082`.
+Installed bundle identity:
+`03630586f2fd682e6abbc7e3b22a058d7cc5f40396ecbbbe1d5211eecfff5869`.
+Package SHA-256:
+`1e6be981982e53b85c07eb7ac01b12f4261d09e360f9e9924c90ce9be0c7180d`.
+The runtime provenance source lock matches the committed source.
+
+On the physical GR-2, supported input-feed protocol checks established:
+
+- Shift+Operator turn fine-edits mass directly from Items by 0.00215 per slow
+  clockwise detent, reverses correctly, and retains Items. Ordinary turn resumes
+  navigation; Shift+push retains Back. These are injected detent events, not
+  manual encoder-feel measurements.
+- Both Ember vinyl colors match their deck accents. Inspected physical display
+  captures show yellow/red records and no obsolete size/zoom/travel legend.
+- Switching between different saved single-deck zoom/pan values retains both
+  stored cameras. A held stationary record keeps its source position/contact
+  ownership through switching; rapid retarget preserves ownership. Intermediate
+  and settled display captures show the slide. Combined geometry remains two
+  512-pixel halves. Finger-operated transition feel remains unverified.
+- A generated 120 BPM click track with a quiet continuous tone reads 119.9984
+  BPM (confidence 0.9574) before and during two opposing dual-deck scratch runs.
+  Pitch and nominal 45 RPM scale the displayed tempo; other-deck LIVE routing
+  follows the original FILE source. No automatic synchronization is added.
+- Two five-second gestures sent 569/573 movement reports per deck. Output-worker
+  CPU averaged 310.703/320.586 µs per 128-frame block, with zero underruns in each
+  run. Each four-second output diagnostic contains 192,000 finite, nonzero stereo
+  frames; stereo RMS is 0.02244/0.01911. These are short synthetic-fixture checks,
+  not delivered analog listening or long-run stability/fidelity evidence.
+- The first sparse-click audio fixture produced silence because the bounded
+  scratch stayed between pulses. Adding the continuous tone made the output
+  check meaningful; no application change was needed for that fixture issue.
+- Reset confirmation initially selects NO; push cancels without resetting.
+  Confirming YES resets both controllers/shared settings, stops playback and
+  returns to analog/USB LIVE with default EQ bank and calibration. Brightness
+  reaches 100% through launcher readback. Loaded playlists and all existing
+  capture checksums remain intact. Reset defaults survive a controlled reopen,
+  with both playlists retained and zero underruns. Original brightness was then
+  restored through Settings before full data restoration.
+
+These are protocol-driven application checks on the real instrument. Physical
+switch/sensor operation, manual feel, listening and reference equivalence are
+not established by injected events or digital output diagnostics.
+
+Before installation, all application data and launcher entry/metadata were backed
+up; an independent backup copy was checked against every recorded file hash.
+After testing, the full data, entry metadata and original brightness were
+restored. Capture-file checksums match again after reopening the new build.
+The application reports ready/stopped, no contacts and zero underruns. Test
+audio inputs were removed. This preserves current recordings and does not
+recover the earlier overwritten capture documented above.
+
+## Narrow View Link and Settings clarification — 2026-12-13
+
+345 host checks pass. Regressions cover every removed link field during FX
+enable, subsequent edits and deck selection in single/combined views, including
+both focus directions. Camera/marker/scope/BPM propagation remains covered.
+The Settings check verifies Camera placement and visible included/excluded
+summaries; explicit ? help remains within five wrapped lines. All required
+pinned native Debian 12 ARM64 gates pass, including the actual shared-session
+save/reopen check with different palette/layout/opacity/visibility preferences
+on decks whose link remains enabled.
+
+Implementation: `65c4466`; source archive SHA-256:
+`30f5ad7c23c95b838acc96d7f4a9f9b84de160de0e6e0e301d2cb2d035a0d9d6`.
+Installed runtime identity:
+`f30b9f9db4e94693c4f13a2914d95898c4052b03ade4c3995258498d1bec87d0`.
+Package SHA-256:
+`578fb3f082b131684922f8b077070814161e13e42262d02365e2f5c13352eb83`.
+Runtime provenance source lock matches the committed implementation.
+
+Supported input-feed checks on the physical GR-2 confirm that enabling FX
+preserves different per-deck palettes, monitor layouts, overlay opacity,
+encoder-overlay visibility and transport/fader-bar visibility. Touch/Operator
+edits of each excluded field remain local with FX enabled on either focused
+deck. Retained marker/scope settings and the active combined camera still copy.
+The FX popup now says VIEW LINK. The Camera card lists linked groups, its
+selected footer lists independent choices, and explicit help explains absolute
+copying and camera families. Display has eight 104-pixel cards instead of nine
+82-pixel cards. Physical display captures of Camera, help and Display were
+inspected for fit; manual readability acceptance remains separate.
+
+With two stationary record contacts held, FX off permits separate pan; FX on
+copies the current deck camera to its peer without source-position movement.
+Releasing one contact retains the other. Linking single-deck cameras leaves
+combined cameras unchanged. Different excluded values survive a controlled
+reopen with View Link enabled. The output remains active with zero underruns.
+These are protocol-driven UI/hold checks, not manually operated encoders/touch
+sensors, delivered-audio quality, or a new scratch-cost benchmark.
+
+The first physical helper accidentally toggled View Link by tapping its card
+while trying to focus it. The helper now uses Operator navigation without
+changing the switch; the linked edit/hold checks were repeated successfully.
+No product change was required for that fixture correction.
+
+Before installation, a fresh complete application-data backup plus launcher
+entry/metadata and brightness was taken; a second data backup copy was checked
+against every file hash. After the checks, original data, preferences, entry
+metadata and brightness were restored. Existing capture checksums match again
+after reopening. Synthetic input files were removed. The candidate is retained
+and reports ready/stopped, no contacts and zero underruns. This preservation
+does not recover the earlier overwritten capture documented above.
+
+## Item 1 output-worker reproduction — 2026-12-13
+
+**Partially validated; deadline defect reproduced, no runtime fix or sound
+acceptance.** Tested the physical 8-GiB GR-2 with the existing installed
+`f30b9f9db4e94693c4f13a2914d95898c4052b03ade4c3995258498d1bec87d0`
+runtime (implementation `65c4466`). No application binary, scheduling policy,
+reconstruction coefficients, travel limit, system configuration or saved buffer
+default was changed. The restored owner setup still uses its existing release.
+
+The fresh fixture used separate 40-second stereo FILE sources at 48 kHz:
+Deck 1 contained only a 100-Hz left-channel sine; Deck 2 contained only a
+137-Hz right-channel sine. Both used amplitude 0.05, quantized by rounding a
+32767 multiplier. DIGITAL, flat EQ, deck level/cut 1 and center-unity BLEND
+kept both paths audible in separate output channels. Both played for eight
+seconds before stopping away from the source boundaries. The output worker
+reported CPU 3, FIFO priority 10, a 6-ms buffer request and actual 288-frame
+buffer / 72-frame period. Rendering still processes 128 frames per call
+(2.667 ms of audio), independently of the ALSA period.
+
+Protocol-generated strokes used the existing `tests/rate_probe.py` preflight:
+13 points over 48 ms, four-ms source intervals, nine-mm radius, REAL MM and
+the actual combined-view projections. Both decks moved simultaneously with
+opposite signs; eight strokes alternated directions per case, with stationary
+reports after motion and independent releases. Preflight checks reject wrapped
+angular steps, hidden contacts and reconstruction-limit inputs. This bypasses
+the touch sensor; it proves no physical gesture accuracy or tactile response.
+
+Counters and timing were sampled before requesting each diagnostic dump.
+`playback.frames` contains mixed PCM committed after accepted ALSA writes and
+the selected deck's aligned source-position/rate/gain tags. Channel isolation
+allows that deck's tone to be checked without guessing the other deck's phase.
+The new reusable `tests/output_probe.py` uses the declared source phase directly,
+without a fitted delay/phase search. It requires at least 3,000 full-gain
+steady-rate frames **in each direction**, reports off-rate/reduced-gain frames
+separately, checks consecutive source-position travel against tagged velocity,
+and rejects silence, insufficient directions or peak PCM error over
+0.0001 full scale. Five regression tests cover successful signed stereo checks,
+wrong phase, muted/silent/wrong-rate/one-direction fixtures, malformed/invalid
+data, stale constant-position tags and honest accounting of excluded samples.
+
+| Absolute paired rate | Deck 1 checked frames (+ / −) | Deck 2 checked frames (+ / −) | Added output underruns, first / second pass |
+| --- | --- | --- | --- |
+| 1× | 7,382 / 6,488 | 6,680 / 7,382 | 0 / 0 |
+| 3.83× | 6,665 / 6,857 | 5,790 / 4,352 | 0 / 0 |
+| 11.73× | 5,875 / 6,355 | 6,067 / 7,004 | 0 / 0 |
+| 31.71× | 4,395 / 5,037 | 4,680 / 3,522 | 0 / 0 |
+| 63.83× | 5,000 / 5,384 | 4,111 / 6,788 | 11 / 17 |
+
+Every dump contains 192,000 frames. Counts above are the accepted steady-rate
+subset, not the whole four-second window. Across the ten DIGITAL captures,
+tone RMS error was 0.00000876–0.00001242 full scale, worst peak error was
+0.00003336, and checked gain was 1. The extreme captures also contained 28 and
+50 reduced-gain matching-rate frames; those are explicitly excluded, not
+reported as clean full-gain evidence. Stops/reversals and other off-rate frames
+are outside this sine check. Final sampled source-boundary flags were zero.
+Actual submission gaps reached 28.24 ms in the DIGITAL cases. Source timestamps
+remain four ms apart; late delivery and native catch-up mean these results do
+not prove that every commanded stroke completed on its intended wall clock.
+
+The highest observed DIGITAL render CPU time was 4.044 ms, with a 4.051-ms
+elapsed maximum. The last underrun contexts in the two 63.83× passes recorded
+3.407 / 3.475 ms render CPU, 3.409 / 3.478 ms elapsed and 3.510 / 3.577 ms
+write gaps. Those counters substantiate an actual output-worker failure;
+passing retained PCM does not establish uninterrupted output. Whole-window CPU
+means include stationary time and are not high-rate convolution costs.
+
+An additional workload changed both pickup modes through Settings immediately
+before each stroke, alternating DIGITAL/PHONO eight times per case. It returns
+to performance before creating record contacts: opening Settings deliberately
+cancels that deck's record hold. An initial helper that attempted to retain
+both holds across menu changes failed this invariant and was discarded, with
+no acceptance claim. The menu-corrected run produced the following historical
+results. **Later correction:** this version still released contacts at (0,0),
+which adds unintended final movement. Its pickup counts/peaks do not establish
+the declared controlled transition workload; use the corrected comparison in
+[the transition-only update](calibration.md#transition-only-dual-reconstruction--2026-12-13).
+The preceding DIGITAL fixture already used the true final release point and
+remains separate valid evidence.
+
+| Absolute paired rate | Added output underruns | Deck 2 full-gain steady-rate frames (− / +) |
+| --- | --- | --- |
+| 1× | 0 | 6,996 / 6,775 |
+| 11.73× | 0 | 6,908 / 5,679 |
+| 31.71× | 8 | 4,744 / 4,497 |
+| 63.83× | 11 | 3,852 / 3,277 |
+
+The last run raised the cumulative render maximum to 6.913 ms CPU / 6.919 ms
+elapsed. Its final underrun context recorded 3.517 ms CPU / 3.521 ms elapsed
+and a 3.722-ms write gap. Output was finite/nonzero and final source-boundary
+flags were zero. Event submission sometimes backed up by 109.99 ms during
+the pickup workload. Consequently this establishes failure of the requested
+application workload, not an isolated exact-midpoint cost or a guarantee of
+transition timing on every stroke. PHONO changes the expected transfer function;
+these captures were not passed through the DIGITAL sine oracle and establish
+no PHONO fidelity result. The separate compute-only midpoint comparison above
+remains distinct evidence.
+
+Retained DIGITAL frame SHA-256 values, in increasing rate order
+(1, 3.83, 11.73, 31.71, 63.83×):
+
+```text
+Deck 1
+cb28339edc1c14e7af078b9f4949dc901d41a28242d694c64d0daafa4a7e0d08
+2ca5abf98f2406f4b11c81e3c06776f7758aef4e7c13048608404c92472e0dce
+23cf3b8ff6dac32079a340bdc6c283ca773e140ffbce3c3509cade2419139c31
+72479f304206bf98b7359ff178aee59cfd8ec4dc9aa286bbfc24df79933537d1
+632b3a4ef9567d6267adc8e5e5d898fe4d4e98cf3f481eb27911a724c0cd30cc
+Deck 2
+f2f5f923337fb4dcbac5f8cb73ee6ea45f17b33cfed60cec4907420207a4f5d1
+c55a1faf40cb0abb34e6f74661d4d22dc19b909f348ca131edd1ef88ec8ab90d
+b28165b28bfbf60b5575c02b82fa6d4a0bc3629d6834275ce6ffda87ec9170b6
+95aa4561569b9c39e868dc6d5b6c6618a9d56eef60e359002585336f8bb69245
+dd6335003c384ee297a834b31c270aae36ed51d9c6a5730a59755571aff59dec
+```
+
+These are application PCM observations, not an external post-DAC capture or
+manual listening result. An underrun can omit real output time even when every
+retained sample is correct. The finite low/mid-rate passes are not sustained
+deadline guarantees. Source changes, concurrent loading/cache pressure,
+extended strokes, arbitrary material and complete delivered-output/reference
+listening remain open. No resampling quality, travel cap or buffer-default
+change was used to conceal the reproduced limitation. Next engineering work
+should compare a measured cost reduction against these valid workloads before
+claiming a fix; complete output acceptance still needs independent evidence.
+
+A fresh complete app-data archive, launcher entry/metadata, preferences and
+brightness were backed up before testing; an independent backup copy matches
+every original file hash. Original data and entry metadata were restored,
+all restored archive members were checksum-checked before reopening, and both
+existing capture WAV hashes and brightness were checked again afterward.
+Synthetic input WAVs were removed. The original runtime reopened ready/stopped,
+with no contacts and zero new-process underruns. Reopening does not erase the
+47 underruns measured above. This backup preserves the current recordings and
+does not recover the earlier overwritten recording documented separately.
+
+Software validation: all 350 Python checks pass, including the five new
+checker regressions. Runtime source is unchanged; no new native binary or
+package was built/installed for this measurement/checker task. Raw captures,
+personal data and operational helpers remain outside source commits.
+
+## Item 1 convolution cost experiments — 2026-12-13
+
+**Investigation complete; candidate integration and audio acceptance remain
+open.** Production application source is unchanged relative to `952d01f`, with the previously installed
+`f30b9f9…` runtime. These are isolated experimental source copies and
+compute-only measurements, not installed application fixes. No new runtime
+bundle was built or installed.
+
+Compiled with native Debian 12 ARM64 GCC `12.2.0-14+deb12u1` in the dedicated
+builder using its recorded `20261201T000000Z` snapshot. The normal compiler
+options were `-std=c11 -O2 -Wall -Wextra -Werror`, linked with math, dl and
+pthreads. Executables ran on the physical 8-GiB GR-2. Each comparison uses
+`tests/session_benchmark.c`, the actual reported output CPU 3, 128 frames per
+render, eight warmups and 120 measured blocks per rate/mode. Each variant ran
+twice, reversing baseline/candidate order on the second pass. DIGITAL, PHONO
+and deliberately sustained pickup midpoint are separate modes. This midpoint
+is reset every block to expose both reconstruction costs; an ordinary pickup
+change does not remain there indefinitely.
+
+All probes retained normal scheduler policy/priority 0 while sharing CPU 3
+with the stopped application's FIFO output worker. Their elapsed times include
+contention, and their thread-CPU times describe their own compute work. Neither
+is the running application's output-thread timing. They open no audio/input
+devices, produce no delivered sound and establish no physical audio quality or
+deadline guarantee. The still-running application added no reported output
+underruns during these comparisons. Its counters are not probe acceptance.
+
+Four approaches were examined:
+
+- **Two loads plus unzip instead of the interleaved stereo load**, alone and
+  with **two-way loop unrolling**. Each variant passed 3,780 signed DC/noise/
+  impulse reconstruction cases and custom vector/tail checks with exact float
+  equality in the ARM64 builder. All corresponding compute PCM checksums match
+  across variants/order. Cost gains were small/inconsistent and extreme paired
+  cases stayed over budget. Neither was integrated.
+- **Resampler-only O3** retained exact finite reconstruction/PCM results but
+  did not improve the target cost consistently. At paired 63.83× midpoint,
+  mean CPU time averaged 7.55 → 7.93 ms. A separate whole-engine O3 attempt
+  failed in the pinned compiler's loop vectorizer (`deck_waveforms`, internal
+  `vect_transform_reduction` error); that failed build produced no usable
+  candidate and has no timing result. Compiler/dependencies were not changed.
+- **Shared raw/groove coefficient loads**, keeping separate phase/bank
+  accumulators and the original evaluation order. The original 3,780 checks
+  plus 756 two-input retained-interior cases pass exactly; focused ARM64
+  ASan/UBSan checks also pass. All corresponding benchmark PCM checksums match
+  baseline. Selected midpoint CPU means improved about 10–11% at 3.83×,
+  11.73× and 31.71×, but only about 5% at 63.83×, with mixed settled costs.
+  This does not resolve the deadline limit and was not integrated.
+- **Combining phase kernels before convolution**, then sharing that combined
+  kernel between raw/groove streams during a pickup transition. It uses the
+  same coefficients, full tap support, cutoff, phase grids and speed blend;
+  no rate/travel cap or bandwidth reduction was introduced. Unlike the prior
+  variant, floating-point operation order changes and PCM need not be bit
+  identical. This is a candidate for further validation, not an accepted fix.
+
+For the combined-kernel experiment, if `f` and `g` are the two phase fractions
+and `t` the existing speed-band blend, the four kernel weights are
+`(1-t)(1-f)`, `(1-t)f`, `t(1-g)` and `tg`. The narrower kernel is centered in
+the wider support. Their weighted coefficients are combined before stereo
+convolution; the same combined coefficients can serve both raw and groove
+samples. Retained-edge and ring-wrap cases keep the original fallback. No
+capture-time preprocessing, extra history allocation, audio helper thread or
+scheduling change was used.
+
+The experimental comparison retained the original separate-bank reconstruction
+as its numerical oracle. Across 3,780 signed DC/noise/impulse/interior/wrap/
+edge cases, observed maximum float error was `7.15255737e-7` full scale,
+below the experimental `2e-6` bound. An additional 756 two-input interior cases
+pass that bound against independently evaluated raw/groove references. These
+are finite error bounds, not a proof for all inputs. It does not preserve the
+production exact-equality contract; any integration must keep explicit tests
+for the old exact path and the new bounded-roundoff path separately.
+
+Fourteen focused native fixtures pass: resampler, resampler bandwidth, phase
+alignment, PHONO, PHONO phase, scratch quality/stream, release trajectory,
+sampled trajectory, continuation, flat spans, trajectory limits, monotone
+scratch and peak guard. The spectral fixture reports 732 signed passband cases
+with worst absolute gain error 0.1325 dB / residual −89.11 dBr and 312 alias
+cases with worst rejection −89.71 dB, including contiguous/wrapped/clamped
+equivalence. These numerical results do not establish perceptual fidelity,
+post-DAC noise or hardware gesture response. Full required-build/session/file
+integration coverage and an application-output comparison remain pending.
+
+Combined-kernel midpoint means, averaged over the two ordered runs:
+
+| Paired rates | Baseline / candidate CPU, ms | Baseline / candidate elapsed, ms | CPU reduction |
+| --- | --- | --- | --- |
+| +3.83× / −3.83× | 0.8553 / 0.7033 | 1.1146 / 0.9314 | 17.8% |
+| +11.73× / −11.73× | 1.9462 / 1.4072 | 2.5444 / 1.8400 | 27.7% |
+| +31.71× / −31.71× | 4.2896 / 3.2893 | 5.6296 / 4.3247 | 23.3% |
+| +63.83× / −63.83× | 7.3245 / 5.9193 | 9.6113 / 7.8186 | 19.2% |
+
+Both extreme paired cases still exceed the 2.667-ms block duration in every
+measured block. Settled DIGITAL near 64× showed essentially no improvement;
+this candidate primarily addresses duplicated transition work. Changed PHONO/
+midpoint PCM checksums are expected from changed floating-point order and are
+not exactness passes. The passing numerical fixtures, not checksum equality,
+are the evidence for the candidate's finite reconstruction accuracy.
+
+A fresh full-data/recording backup plus launcher entry/metadata, preferences
+and brightness was made before the physical comparisons. The original app
+was reopened stopped for the compute measurements. Afterward data, entry
+metadata and brightness were restored/verified, and both capture checksums
+were rechecked after reopening ready/stopped with no contacts and zero
+new-process output underruns. An independent data-archive copy matches every
+original file hash. These checks preserve current recordings and do not
+recover the older overwritten capture. No test binaries, captures or
+operational helpers are included in source deliverables.
+
+This documentation task does not change application/build/test source; the
+production suite's preceding 350-test result remains historical evidence and
+was not rerun here. The experiments' checks above were actually run. Checked
+source-lock hashes and Markdown diff/anchors separately. Next: extend the
+combined approach's numerical/session coverage, validate the complete pinned
+build and compare actual output-worker failures before integration; retain
+source/loading and independent delivered-output/listening gates.

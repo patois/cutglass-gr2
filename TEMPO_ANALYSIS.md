@@ -4,8 +4,11 @@ Cutglass estimates the source's pulse over a series of attacks. It does not
 synchronize playback, delay the audio, or infer tempo from scratched output.
 The original native analysis is supplemented by a separately source-built
 CPU beat-model worker. Both LIVE capture routes and decoded files use the same
-hybrid policy. See the version 5 timing update and version 4 architecture below; the preceding versions
-described here explain its classical analysis and historical experiments.
+hybrid policy. Start with [display timing](#when-the-bpm-display-updates)
+and [playback priority](#playback-priority). The [hybrid architecture](#version-4-hybrid-implementation--2026-12-18),
+[version 5 timing](#version-5-timing-update--2026-12-21) and
+[FILE opening estimates](#file-opening-estimates--2026-12-21) build on the
+earlier analysis and experiments documented below.
 
 ## When the BPM display updates
 

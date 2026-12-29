@@ -11,8 +11,9 @@ required; a stereo USB adapter suffices while onboard main stays in use.
 In Global Settings / AUDIO, select **USB PHONES OUTPUT**, then the detected
 device and USB connection path. Default OFF opens no cue PCM. Select **PHONES
 SOURCE: MAIN / DECK 1 / DECK 2**, also available on Utility RIGHT1.
-TOP5 retains vinyl trim, Shift+RIGHT1 retains recording-input selection and
-the DJ EQ bank remains unchanged. Both choices are saved globally. The output
+The output and cue source are saved globally. TOP5 adjusts vinyl trim.
+Utility Shift+RIGHT1 is unassigned. Use Shift+Operator to choose a recording
+input as described in the [control reference](CONTROLS.md). The output
 footer/help reports connection status. Missing devices stay selected as
 DISCONNECTED and never redirect onto the main output. Moving the device to
 the other port requires choosing that connection explicitly.
@@ -181,4 +182,4 @@ cue delay averaged **10.6 ms with FAST**, versus **32.8 ms with ROBUST**. These
 sampled estimates are not analog loopback measurements and exclude unreported
 interface processing. A smaller reserve that repeatedly starved was rejected.
 Device-specific performance and audible alignment remain separate acceptance
-checks. See [detailed results](VALIDATION.md#usb-headphone-cue-latency-profiles--2026-12-17).
+checks. See [detailed results](docs/validation/sources.md#usb-headphone-cue-latency-profiles--2026-12-17).

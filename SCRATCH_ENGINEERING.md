@@ -1,5 +1,10 @@
 # Scratch synthesis: engineering references and current gaps
 
+Start with the [implementation summary](#what-the-present-implementation-establishes)
+and [required audio evaluation](#required-audio-evaluation). The dated sections
+record individual changes. See [the motion model](MODEL.md), [reference tests](SCRATCH_REFERENCE_BENCHMARK.md)
+and [open acceptance work](ROADMAP.md#remaining-work-index) for context.
+
 ## Braking into a turn — 2026-12-26
 
 If the last three intervals slow down in the same direction, check that
@@ -119,7 +124,7 @@ on the retained part of that stroke. Otherwise a rejected interval can
 restart a stopped record. A release older than the newest observed MOVE
 also carries no momentum, even when that MOVE fails the guard. Both rules
 apply to the shared grip as well as a single finger. The held path and
-28 ms queue are unchanged. The [checks](VALIDATION.md#scratch-stops-and-input-recovery)
+28 ms queue are unchanged. The [checks](docs/validation/gestures.md#scratch-stops-and-input-recovery)
 use constructed contacts. Physical lift behavior still needs listening
 and touch evaluation.
 
@@ -135,7 +140,10 @@ checks pass existing bounds while retaining up to 47.20% relative speed RMS
 error in the slowest checked steady case. Read that dated record for sources,
 settings, measurement scope and precise next work.
 
-The owner still reports poor scratch sound. Passing narrow resampler checks, improving crackle, or reaching the display refresh target does not establish an authentic scratch instrument. This note distinguishes measured research, signal-processing design and the work still required.
+The owner still reports poor scratch sound. Passing narrow resampler checks,
+improving crackle, or reaching the display refresh target does not establish an
+authentic scratch instrument. This note distinguishes measured research,
+signal-processing design and the work still required.
 
 ## Primary technical references
 
@@ -156,27 +164,68 @@ Let `q[n]` be the fractional source-frame position and `r[n] = q[n+1] - q[n]` it
 
 The source reconstruction kernel must suppress frequencies that would fold above output Nyquist when `abs(r) > 1`; its source-domain cutoff therefore decreases with increasing speed. At slower rates it must accurately reconstruct between samples. Reverse playback traverses the same source continuously in the opposite direction. A discontinuity in `q` changes waveform phase abruptly; an erroneous reversal changes the perceived scratch, even when the PCM interpolator itself is excellent.
 
-Physical touch mapping uses angular displacement about the calibrated spindle: one revolution corresponds to 1.8 seconds of source audio at the nominal 33⅓ RPM recording reference. Position, hand velocity, motor/platter state and the fader are different signals. Pitch-preserving time stretching is inappropriate for this basic model: changing record speed changes both duration and pitch. The mixer cut must remain independent of direction and motor response.
+Physical touch mapping uses angular displacement about the calibrated spindle: one
+revolution corresponds to 1.8 seconds of source audio at the nominal 33⅓ RPM
+recording reference. Position, hand velocity, motor/platter state and the fader
+are different signals. Pitch-preserving time stretching is inappropriate for this
+basic model: changing record speed changes both duration and pitch. The mixer cut
+must remain independent of direction and motor response.
 
 ## What the present implementation establishes
 
-The native engine has independent capture and playback heads, a cyclic RAM history, reverse-capable speed-dependent sinc reconstruction, a bounded source-interval trajectory queue, and independent platter/record mechanics. Physical measurements now address rendering separately from sound. A 60 Hz display does not make the audio control signal sample-accurate or prove low gesture/audio latency.
+The native engine has independent capture and playback heads, a cyclic RAM
+history, reverse-capable speed-dependent sinc reconstruction, a bounded
+source-interval trajectory queue, and independent platter/record mechanics.
+Physical measurements now address rendering separately from sound. A 60 Hz display
+does not make the audio control signal sample-accurate or prove low gesture/audio
+latency.
 
-The physical input trace contains fitted endpoint velocities that oppose some measured movements. That alone does not prove a false audible reversal, because a performer can reverse between samples. It does identify a concrete case for regression: monotonically ordered position samples must not produce an extra direction change solely because a polynomial derivative estimate overshoots. The source now bounds consistent tangents against both neighboring secants and uses their time-weighted harmonic mean when a fit is contradictory or excessive. Regressions cover both directions and genuine measured reversals; physical listening acceptance remains open.
+The physical input trace contains fitted endpoint velocities that oppose some
+measured movements. That alone does not prove a false audible reversal, because a
+performer can reverse between samples. It does identify a concrete case for
+regression: monotonically ordered position samples must not produce an extra
+direction change solely because a polynomial derivative estimate overshoots. The
+source now bounds consistent tangents against both neighboring secants and uses
+their time-weighted harmonic mean when a fit is contradictory or excessive.
+Regressions cover both directions and genuine measured reversals; physical
+listening acceptance remains open.
 
-Position quantization also requires explicit evaluation. Smoothly joining every noisy endpoint can still create pitch modulation. Test a known continuous gesture after realistic coordinate quantization, irregular source intervals and delivery jitter; measure both geometric error and unwanted modulation. Do not equate an improvement relative to an especially poor baseline with high fidelity.
+Position quantization also requires explicit evaluation. Smoothly joining every
+noisy endpoint can still create pitch modulation. Test a known continuous gesture
+after realistic coordinate quantization, irregular source intervals and delivery
+jitter; measure both geometric error and unwanted modulation. Do not equate an
+improvement relative to an especially poor baseline with high fidelity.
 
-The current regular queue lands its first measured anchor at a 28 ms source-timeline delay. The former separate 12 ms minimum reserve is retired; long initial source intervals do not become permanent extra playback delay. Its complete latency also includes sensor scanning, feed delivery, rendering blocks and audio buffering. These must be measured and budgeted together. Backlogged input is bounded rather than allowed to queue seconds of stale motion.
+The current regular queue lands its first measured anchor at a 28 ms
+source-timeline delay. The former separate 12 ms minimum reserve is retired; long
+initial source intervals do not become permanent extra playback delay. Its
+complete latency also includes sensor scanning, feed delivery, rendering blocks
+and audio buffering. These must be measured and budgeted together. Backlogged
+input is bounded rather than allowed to queue seconds of stale motion.
 
 ## Required audio evaluation
 
-Use known tones, multitone/noise material and spoken/percussive phrases with controlled forward, reverse, stationary, accelerating and repeated reversal trajectories. Check passband and alias energy, phase continuity, unintended reversals, stop/release behavior and parameter changes. Replay recorded gesture timing separately from the original user audio. Retain private recordings outside source exports.
+Use known tones, multitone/noise material and spoken/percussive phrases with
+controlled forward, reverse, stationary, accelerating and repeated reversal
+trajectories. Check passband and alias energy, phase continuity, unintended
+reversals, stop/release behavior and parameter changes. Replay recorded gesture
+timing separately from the original user audio. Retain private recordings outside
+source exports.
 
 Then compare actual physical output and listening results. Without a reference turntable recording and end-to-end measurements, the motor, slipmat, cartridge and finger-pressure response remain approximations. Optional surface crackle and wear belong to the later roadmap; they must not mask faulty playback or controller modulation. The PHONO II pickup (formerly ACCURATE) models electrical loading and IEC replay coupling as a separate A/B choice; [its research and limits](PHONO_RESEARCH.md) distinguish that circuit from a complete cartridge or physically matched scratch instrument.
 
-A second reproduced defect was phase-dependent control flutter: a 4 ms first report followed by steady 12 ms reports produced rates around 0.0043–1.2489 for a true constant rate of 0.8333. The minimum source-timeline delay removes that case in the software regression. This is a material latency/continuity tradeoff, not proof that the current sensor-to-audio path meets professional turntablism latency expectations.
+A second reproduced defect was phase-dependent control flutter: a 4 ms first
+report followed by steady 12 ms reports produced rates around 0.0043–1.2489 for a
+true constant rate of 0.8333. The minimum source-timeline delay removes that case
+in the software regression. This is a material latency/continuity tradeoff, not
+proof that the current sensor-to-audio path meets professional turntablism latency
+expectations.
 
-The native steady-stroke regression with contradictory endpoint estimates now retains the measured direction and yields approximately 0.00001074 RMS PCM error for a 1 kHz source at a steady signed 0.8333 playback ratio, after startup. This is a narrow synthetic case; quantized curved gestures and subjective sound remain broader requirements.
+The native steady-stroke regression with contradictory endpoint estimates now
+retains the measured direction and yields approximately 0.00001074 RMS PCM error
+for a 1 kHz source at a steady signed 0.8333 playback ratio, after startup. This
+is a narrow synthetic case; quantized curved gestures and subjective sound remain
+broader requirements.
 
 ## Output peaks
 
@@ -184,29 +233,78 @@ Hämäläinen, [“Smoothing of the Control Signal without Clipped Output in Dig
 
 ## Touch coordinate quantization
 
-Read-only capability inspection on the physical instrument reports MT X 0–799, MT Y 0–479 and slots 0–4. This describes the kernel coordinate range and slot capability, not all-contact gesture acceptance or effective physical accuracy. The launcher formerly rounded the transformed source coordinates to integer 1024×600 display pixels. The optional source-fraction feed now retains the unrounded transformation alongside those legacy coordinates. Cutglass uses the fractions for record angle while preserving integer hit regions. This avoids an additional quantization step; it cannot recover movement lost in the sensor’s original grid.
+Read-only capability inspection on the physical instrument reports MT X 0–799, MT
+Y 0–479 and slots 0–4. This describes the kernel coordinate range and slot
+capability, not all-contact gesture acceptance or effective physical accuracy. The
+launcher formerly rounded the transformed source coordinates to integer 1024×600
+display pixels. The optional source-fraction feed now retains the unrounded
+transformation alongside those legacy coordinates. Cutglass uses the fractions for
+record angle while preserving integer hit regions. This avoids an additional
+quantization step; it cannot recover movement lost in the sensor’s original grid.
 
-The existing 1 kHz/4 Hz synthetic, quantized gesture test reports curved-path RMS error about 0.27868 with display rounding and 0.25519 with retained sensor fractions (about 8.4% lower). Both remain much worse than continuous coordinates, about 0.07214 with the production estimator in that scenario. This is a narrow signal comparison, not a physical listening score or evidence that the broader quantization problem is solved. Do not trade deliberate reversals for a superficially smoother trajectory without separate evaluation.
+The existing 1 kHz/4 Hz synthetic, quantized gesture test reports curved-path RMS
+error about 0.27868 with display rounding and 0.25519 with retained sensor
+fractions (about 8.4% lower). Both remain much worse than continuous coordinates,
+about 0.07214 with the production estimator in that scenario. This is a narrow
+signal comparison, not a physical listening score or evidence that the broader
+quantization problem is solved. Do not trade deliberate reversals for a
+superficially smoother trajectory without separate evaluation.
 
 ## Wider-band reconstruction
 
 A separate defect was measurable high-frequency attenuation: the former filter lost about 2.1–2.3 dB at a 20 kHz output tone in the sampled rate cases. Doubling the base kernel length and raising its normalized cutoff to 0.46 improves this while retaining anti-alias margin. The expanded native regression measures 228 signed passband cases through 20 kHz (worst absolute gain error 0.1325 dB, worst fitted-tone residual about −89.11 dBr) and 74 out-of-band tone cases (worst output power about −89.71 dB relative to the source tone). Rates, tones and boundaries are enumerated in `tests/resampler_bandwidth.c`; these finite tests are not universal spectral bounds for every possible gesture.
 
-The contiguous/SIMD path is compared with scalar convolution on a ring whose capacity is not a power of two, including physical wrap and clamped history edges. The optimization improves target CPU cost despite the longer kernel. It does not fix coordinate quantization, control latency or unmeasured cartridge mechanics; the production quantized-gesture RMS error remains approximately 0.255 in the existing narrow test.
+The contiguous/SIMD path is compared with scalar convolution on a ring whose
+capacity is not a power of two, including physical wrap and clamped history edges.
+The optimization improves target CPU cost despite the longer kernel. It does not
+fix coordinate quantization, control latency or unmeasured cartridge mechanics;
+the production quantized-gesture RMS error remains approximately 0.255 in the
+existing narrow test.
 
 ## Audio-path delay
 
-Do not infer audible delay directly from the requested ALSA capacity. Physical baseline inspection found 12 ms output capacity and 40 ms capture capacity, but capture was being read with only about 1 ms unread in one sample. A matched 40-sample kernel output-status comparison reduced the median queued count from 488 frames (10.17 ms) to 244 frames (5.08 ms) with the 6 ms output request. These are queue observations on this instrument, not complete sensor-to-sound measurements. The 28 ms minimum source-timeline policy remains a separate control-path cost. Reducing the output queue helps response but does not solve quantized trajectory fidelity.
+Do not infer audible delay directly from the requested ALSA capacity. Physical
+baseline inspection found 12 ms output capacity and 40 ms capture capacity, but
+capture was being read with only about 1 ms unread in one sample. A matched
+40-sample kernel output-status comparison reduced the median queued count from 488
+frames (10.17 ms) to 244 frames (5.08 ms) with the 6 ms output request. These are
+queue observations on this instrument, not complete sensor-to-sound measurements.
+The 28 ms minimum source-timeline policy remains a separate control-path cost.
+Reducing the output queue helps response but does not solve quantized trajectory
+fidelity.
 
 ## Stopped hand versus release momentum
 
-A deterministic production-estimator probe reproduced two defects: an unchanged position followed by a lift 40 ms later retained a prior ±1× speed, and three explicit stationary reports after forward travel produced about −0.317× inferred release. These are estimator errors, not measured physical gestures. Release now uses the latest angular movement and report cadence, with zero momentum for an explicitly stationary final report and smooth freshness reduction across one to two missed report intervals. Fresh signed acceleration-based releases remain supported. Tests cover both signs, paused/radial stops, reordered lift time, continuous decay and resuming movement after a stop. This does not resolve every contradictory derivative fit in a freshly released queued segment; that remains part of the wider trajectory audit.
+A deterministic production-estimator probe reproduced two defects: an unchanged
+position followed by a lift 40 ms later retained a prior ±1× speed, and three
+explicit stationary reports after forward travel produced about −0.317× inferred
+release. These are estimator errors, not measured physical gestures. Release now
+uses the latest angular movement and report cadence, with zero momentum for an
+explicitly stationary final report and smooth freshness reduction across one to
+two missed report intervals. Fresh signed acceleration-based releases remain
+supported. Tests cover both signs, paused/radial stops, reordered lift time,
+continuous decay and resuming movement after a stop. This does not resolve every
+contradictory derivative fit in a freshly released queued segment; that remains
+part of the wider trajectory audit.
 
 ## Fresh release tangent consistency
 
-A native regression reproduced a separate issue from stopped-hand release: a forward 48-source-frame endpoint over 12 ms with a forward 1× release tangent first moved approximately 51.84 frames backward, reaching about −0.225× speed. The polynomial Hermite curve was satisfying its endpoint constraints through an artificial reverse excursion.
+A native regression reproduced a separate issue from stopped-hand release: a
+forward 48-source-frame endpoint over 12 ms with a forward 1× release tangent
+first moved approximately 51.84 frames backward, reaching about −0.225× speed. The
+polynomial Hermite curve was satisfying its endpoint constraints through an
+artificial reverse excursion.
 
-For a final pending-release segment, the engine now checks the minimum of the polynomial derivative. When endpoint velocities and displacement have the same direction but that polynomial would reverse, it uses an ordered scalar rational Bézier segment. Ongoing scratch strokes retain their established interpolation path. Its control points are fixed at fractions 0, 1/3, 2/3 and 1 of the displacement; endpoint weights are one and interior weights are the two velocity/secant ratios. This keeps the path inside its measured endpoints and retains both endpoint derivatives. Ordinary valid cubic segments and opposing tangents retain their established behavior. The segment duration and scheduling policy are unchanged.
+For a final pending-release segment, the engine now checks the minimum of the
+polynomial derivative. When endpoint velocities and displacement have the same
+direction but that polynomial would reverse, it uses an ordered scalar rational
+Bézier segment. Ongoing scratch strokes retain their established interpolation
+path. Its control points are fixed at fractions 0, 1/3, 2/3 and 1 of the
+displacement; endpoint weights are one and interior weights are the two
+velocity/secant ratios. This keeps the path inside its measured endpoints and
+retains both endpoint derivatives. Ordinary valid cubic segments and opposing
+tangents retain their established behavior. The segment duration and scheduling
+policy are unchanged.
 
 For the general rational Hermite construction and endpoint derivative relation, see Farin, [“Geometric Hermite interpolation with circular precision,” 2008, Section 5](https://www.farinhansford.com/gerald/papers/CAD_article.pdf). The scalar shape-selection policy here is an application engineering choice. It does not establish that an estimated hand derivative is physically correct; steep constraints can still imply large acceleration. Opposing or zero-distance constraints and broader coordinate-noise modelling remain separate questions.
 
@@ -214,30 +312,89 @@ For the general rational Hermite construction and endpoint derivative relation, 
 
 The older `motion_quality.py` probe joins production-estimated points using the direct drag API; it does not exercise the queued controller path. The new `controller_audio.py` → `controller_audio.c` regression sends known physical-coordinate gestures through Controls, calibrated Geometry, Motion and the actual stream queue. Synthetic capture continues while the read head scratches retained source tones. Delivered PCM and its delayed diagnostic head are compared with the declared gesture at the existing 28 ms source-timeline offset plus 64-frame protection delay. There is no correlation search to select a favorable alignment. This tests software behavior, not physical sensor timing.
 
-The queue formerly used a backward-looking fitted tangent, and its direction-preserving bounds could force the audio to pause at a sample near a real turn. A smooth hand trajectory can peak between two sensor reports. At an interior queued node, the engine now differentiates a local nonuniform cubic using the completed interval, current interval and one already queued following interval. It uses no additional sensor report or scheduling reserve. Local divided differences avoid fitting large absolute read-head coordinates.
+The queue formerly used a backward-looking fitted tangent, and its
+direction-preserving bounds could force the audio to pause at a sample near a real
+turn. A smooth hand trajectory can peak between two sensor reports. At an interior
+queued node, the engine now differentiates a local nonuniform cubic using the
+completed interval, current interval and one already queued following interval. It
+uses no additional sensor report or scheduling reserve. Local divided differences
+avoid fitting large absolute read-head coordinates.
 
-A consistent-curvature guard permits a measured turn to retain a nonzero node tangent, or a same-direction tangent bounded by the incoming secant. Adjacent curvature must agree in sign and remain within a 4:1 ratio; this is an engineering policy, not a physical identification of hand force. Abrupt corners and plateaus retain the conservative slope policy. When a streamed span has same-direction endpoint velocities but the polynomial would reverse, the existing rational guard now protects that span as well as final releases. Opposing tangents can still express a genuine measured turn. Direct unqueued drags retain their established interpolation behavior. History is reset on a fresh stroke, input/head reset or backlog coalescing, and reused only when the preceding endpoint actually landed.
+A consistent-curvature guard permits a measured turn to retain a nonzero node
+tangent, or a same-direction tangent bounded by the incoming secant. Adjacent
+curvature must agree in sign and remain within a 4:1 ratio; this is an engineering
+policy, not a physical identification of hand force. Abrupt corners and plateaus
+retain the conservative slope policy. When a streamed span has same-direction
+endpoint velocities but the polynomial would reverse, the existing rational guard
+now protects that span as well as final releases. Opposing tangents can still
+express a genuine measured turn. Direct unqueued drags retain their established
+interpolation behavior. History is reset on a fresh stroke, input/head reset or
+backlog coalescing, and reused only when the preceding endpoint actually landed.
 
-Sixteen complete-path cases cover both directions, 2/3/4/7 Hz gestures, 250/1000/4000 Hz source tones, irregular intervals, ±4 ms delivery variation, all four contact orientations, and 7/10/12-inch geometries. Continuous-coordinate head error falls substantially. The 4 Hz, 12-inch outer-radius case changes from about 3.465 to 0.0446 source frames RMS; delivered PCM error changes from 0.1473 to 0.0210 full scale. PCM includes the existing low-speed gain policy, so its residual is not solely trajectory error.
+Sixteen complete-path cases cover both directions, 2/3/4/7 Hz gestures,
+250/1000/4000 Hz source tones, irregular intervals, ±4 ms delivery variation, all
+four contact orientations, and 7/10/12-inch geometries. Continuous-coordinate head
+error falls substantially. The 4 Hz, 12-inch outer-radius case changes from about
+3.465 to 0.0446 source frames RMS; delivered PCM error changes from 0.1473 to
+0.0210 full scale. PCM includes the existing low-speed gain policy, so its
+residual is not solely trajectory error.
 
-Sensor-grid input remains a serious limitation. In that same synthetic case, head error changes from about 5.718 to 4.819 frames RMS and PCM error from 0.2430 to 0.2124. The 7 Hz case improves more, but the 2 Hz/4 kHz case slightly worsens (PCM 0.4944 to 0.5056), as does the 7-inch inner-radius case (0.5189 to 0.5239). These are not high-fidelity results or listening acceptance. The declared quantization variance is propagated through the polar Jacobian for finite regression bounds; it does not establish actual touch accuracy. Existing direct-drag scores remain unchanged and must not be presented as measurements of this queue change.
+Sensor-grid input remains a serious limitation. In that same synthetic case, head
+error changes from about 5.718 to 4.819 frames RMS and PCM error from 0.2430 to
+0.2124. The 7 Hz case improves more, but the 2 Hz/4 kHz case slightly worsens (PCM
+0.4944 to 0.5056), as does the 7-inch inner-radius case (0.5189 to 0.5239). These
+are not high-fidelity results or listening acceptance. The declared quantization
+variance is propagated through the polar Jacobian for finite regression bounds; it
+does not establish actual touch accuracy. Existing direct-drag scores remain
+unchanged and must not be presented as measurements of this queue change.
 
 Further noise rejection must explicitly balance spatial uncertainty, deliberate reversals and delay. Casiez, Roussel and Vogel's [1€ Filter, CHI 2012](https://gery.casiez.net/publications/CHI2012-casiez.pdf) describes adapting smoothing to speed to balance jitter and lag in interactive input. That does not validate any particular scratch filter or remove this application's latency budget; a generic low-pass filter must not be assumed to preserve turntablism gestures.
 
 ### Change-only reports and timeline continuity
 
-An additional eight cases omit repeated quantized coordinates, matching the launcher's change-only emission policy. In the 7-inch inner-radius case this reduces 200 nominal reports to 179 movement reports, with gaps up to 30 ms. The previous queue treated every empty queue as a new stroke and reinserted its startup reserve. Repeated short gaps therefore accumulated gesture latency. Its head error in that case was approximately 534.76 source frames RMS, rather than the roughly 24.17 frames measured when duplicate reports were artificially retained. This demonstrates why those two input policies must not be conflated.
+An additional eight cases omit repeated quantized coordinates, matching the
+launcher's change-only emission policy. In the 7-inch inner-radius case this
+reduces 200 nominal reports to 179 movement reports, with gaps up to 30 ms. The
+previous queue treated every empty queue as a new stroke and reinserted its
+startup reserve. Repeated short gaps therefore accumulated gesture latency. Its
+head error in that case was approximately 534.76 source frames RMS, rather than
+the roughly 24.17 frames measured when duplicate reports were artificially
+retained. This demonstrates why those two input policies must not be conflated.
 
-The queue now retains a source endpoint deadline against its render-frame clock. A short starved continuation rejoins that deadline from the held position without another startup wait; raw source interval and remaining render interval are stored separately. If a continuation arrives after a span has begun, its endpoint tangent can be revised while preserving current position, velocity and endpoint time. A genuinely stale/new stroke still gets the original startup reserve. Backlog coalescing rebases the bounded timeline and clears curvature history. Diagnostic status counts these late continuations and starved resumes.
+The queue now retains a source endpoint deadline against its render-frame clock. A
+short starved continuation rejoins that deadline from the held position without
+another startup wait; raw source interval and remaining render interval are stored
+separately. If a continuation arrives after a span has begun, its endpoint tangent
+can be revised while preserving current position, velocity and endpoint time. A
+genuinely stale/new stroke still gets the original startup reserve. Backlog
+coalescing rebases the bounded timeline and clears curvature history. Diagnostic
+status counts these late continuations and starved resumes.
 
-Source intervals also retain fractional sample time. Rounding each 12.2 ms report separately would round 585.6 to 586 frames and add 800 frames after 2000 reports. Carrying the rounding remainder keeps the cumulative schedule aligned; a native 2000-report constant-speed check measures at most 0.009484 source frames of head error. This validates software clock conservation, not measured finger-to-output latency.
+Source intervals also retain fractional sample time. Rounding each 12.2 ms report
+separately would round 585.6 to 586 frames and add 800 frames after 2000 reports.
+Carrying the rounding remainder keeps the cumulative schedule aligned; a native
+2000-report constant-speed check measures at most 0.009484 source frames of head
+error. This validates software clock conservation, not measured finger-to-output
+latency.
 
-With all three corrections, the change-only negative 4 Hz outer-radius case changes from about 15.02 to 5.51 source frames RMS; the 7 Hz case from 21.83 to 6.51; and the inner-radius case from 534.76 to 32.22. The inner-radius PCM error remains about 0.5323 full scale, with incorrect direction relative to the known continuous gesture in roughly 1.94% of evaluated samples outside its slowest region. The 2 Hz/4 kHz case also remains poor. The timeline defect is fixed in these regressions; spatial quantization and broader scratch fidelity are not solved.
-
+With all three corrections, the change-only negative 4 Hz outer-radius case
+changes from about 15.02 to 5.51 source frames RMS; the 7 Hz case from 21.83 to
+6.51; and the inner-radius case from 534.76 to 32.22. The inner-radius PCM error
+remains about 0.5323 full scale, with incorrect direction relative to the known
+continuous gesture in roughly 1.94% of evaluated samples outside its slowest
+region. The 2 Hz/4 kHz case also remains poor. The timeline defect is fixed in
+these regressions; spatial quantization and broader scratch fidelity are not
+solved.
 
 ## Stabilized encoded-cell tracking
 
-The native tracker conditions two past positions on the next reports already arriving within the existing queue. It changes no startup reserve. A corrected node remains within its supplied encoded-cell bounds; order projection and retained active-span braking allowance prevent a correction from pulling a monotone stroke back through audio already played. DIRECT remains available and is bit-identical to the existing native path in the mode comparison regression. Unknown or invalid grid metadata does not enable stabilization.
+The native tracker conditions two past positions on the next reports already
+arriving within the existing queue. It changes no startup reserve. A corrected
+node remains within its supplied encoded-cell bounds; order projection and
+retained active-span braking allowance prevent a correction from pulling a
+monotone stroke back through audio already played. DIRECT remains available and is
+bit-identical to the existing native path in the mode comparison regression.
+Unknown or invalid grid metadata does not enable stabilization.
 
 Fast turns can leave the constant-jerk prediction behind. When the measured
 position differs by more than two modeled standard deviations, the tracker
@@ -247,13 +404,27 @@ previous correction so it can carry through zero speed without amplifying
 a slow drag from rest. The extra process variance is capped at 400 in the
 normalized model and resets on initialization. This alters the estimate
 inside the existing cell bounds without moving the audio deadline.
-[Fast turn measurements](VALIDATION.md#tracking-fast-scratch-reversals)
+[Fast turn measurements](docs/validation/gestures.md#tracking-fast-scratch-reversals)
 include the tradeoff with a shorter queue.
 
-The complete controller/audio suite now runs 40 scenarios: all 24 prior cases and 16 corresponding stabilized quantized cases. Every tested stabilized case reduces head RMS error by at least 5% and delivered PCM error by at least 0.5% relative to its actual direct counterpart. These are finite software gates, not perceptual thresholds. The 4 Hz outer-radius positive case changes from about 4.8192 to 3.3912 source frames RMS, with PCM error 0.2124 to 0.1520. The left-side case changes from about 5.6609 to 3.4862 frames. The sparse inner-radius case changes from about 32.2195 to 26.0949 frames, but PCM error remains about 0.4881. The 2 Hz/4 kHz case also remains poor, around 0.4970. Stronger source reconstruction and smoother head estimates do not establish authentic turntable sound for those cases.
+The complete controller/audio suite now runs 40 scenarios: all 24 prior cases and
+16 corresponding stabilized quantized cases. Every tested stabilized case reduces
+head RMS error by at least 5% and delivered PCM error by at least 0.5% relative to
+its actual direct counterpart. These are finite software gates, not perceptual
+thresholds. The 4 Hz outer-radius positive case changes from about 4.8192 to
+3.3912 source frames RMS, with PCM error 0.2124 to 0.1520. The left-side case
+changes from about 5.6609 to 3.4862 frames. The sparse inner-radius case changes
+from about 32.2195 to 26.0949 frames, but PCM error remains about 0.4881. The 2
+Hz/4 kHz case also remains poor, around 0.4970. Stronger source reconstruction and
+smoother head estimates do not establish authentic turntable sound for those
+cases.
 
-Encoded width and calibrated geometry define the modeled noise scale and correction bound; the model does not treat encoded counts as exact finger position. It cannot remove unmeasured touch centroid jitter or recover arbitrary within-cell movement. Reference-deck recordings, actual physical gestures and listening remain required. Release inference and motor/cartridge assumptions remain separately documented.
-
+Encoded width and calibrated geometry define the modeled noise scale and
+correction bound; the model does not treat encoded counts as exact finger
+position. It cannot remove unmeasured touch centroid jitter or recover arbitrary
+within-cell movement. Reference-deck recordings, actual physical gestures and
+listening remain required. Release inference and motor/cartridge assumptions
+remain separately documented.
 
 ## Holding a measured position through repeated grabs
 
@@ -271,42 +442,109 @@ speed spike. Keep the original deadline. Reports classified as delayed by
 the delivery clock retain separate bounded recovery. DIRECT and the hand
 observer keep their existing behavior.
 
-The [software checks](VALIDATION.md#held-returns-and-braking-continuations)
+The [software checks](docs/validation/gestures.md#held-returns-and-braking-continuations)
 cover isolated steps and continuation timing. They do not guarantee exact
 returns for multi-report gestures, sparse tracking or real finger motion.
 
 ## Premature braking under late continuation
 
-A steady stroke with 12 ms source intervals and alternating 0/8 ms delivery delay exposed another artifact. A continuation can arrive 4 ms after the preceding interpolation span began. Committing a zero terminal tangent at the beginning of that span made the read head surge and slow before the arriving continuation could replan it.
+A steady stroke with 12 ms source intervals and alternating 0/8 ms delivery delay
+exposed another artifact. A continuation can arrive 4 ms after the preceding
+interpolation span began. Committing a zero terminal tangent at the beginning of
+that span made the read head surge and slow before the arriving continuation could
+replan it.
 
-The new regression uses a 1 kHz source and constant signed 0.833333 playback ratio. In the previous source revision 0b33c3f, its evaluated speed ranged about 0.611112–1.111109 and PCM RMS error was 0.246279 full scale. Provisional continuation followed by a deferred zero-speed finish keeps the tested steady range at 0.833333 and reduces PCM error to about 0.000008952, while retaining the exact final held position and zero final speed. Both signs are checked with a fixed declared timeline and protection delay. Startup and the intentional final stop are excluded from that steady-stroke error measurement.
+The new regression uses a 1 kHz source and constant signed 0.833333 playback
+ratio. In the previous source revision 0b33c3f, its evaluated speed ranged about
+0.611112–1.111109 and PCM RMS error was 0.246279 full scale. Provisional
+continuation followed by a deferred zero-speed finish keeps the tested steady
+range at 0.833333 and reduces PCM error to about 0.000008952, while retaining the
+exact final held position and zero final speed. Both signs are checked with a
+fixed declared timeline and protection delay. Startup and the intentional final
+stop are excluded from that steady-stroke error measurement.
 
-This is a demonstrated software continuity correction, not a universal fidelity score. The original final-2-ms cubic stopping policy has been replaced by a same-deadline plateau/deceleration finish prepared within the last 256 frames; its detailed perceptual character and actual hand dynamics remain unverified. Sparse quantized gestures, high-frequency material, release-force accuracy and total physical gesture latency retain their separate limits. The existing 40 full-controller quality gates pass without lowering their bounds. The source scheduling reserve was not shortened.
-
+This is a demonstrated software continuity correction, not a universal fidelity
+score. The original final-2-ms cubic stopping policy has been replaced by a
+same-deadline plateau/deceleration finish prepared within the last 256 frames; its
+detailed perceptual character and actual hand dynamics remain unverified. Sparse
+quantized gestures, high-frequency material, release-force accuracy and total
+physical gesture latency retain their separate limits. The existing 40
+full-controller quality gates pass without lowering their bounds. The source
+scheduling reserve was not shortened.
 
 ## False return gestures on collapsed intervals
 
-Further quantized-motion work exposed a defect independent of choosing a stronger smoothing filter. The current tracker can refine two successive positions to the same value while incoming velocity remains nonzero. A same-direction Hermite span with zero net displacement then moves away and back. The previous native source c56124d shows up to 47.495665 source frames of reverse excursion in an 8,000-report synthetic monotone test, with reverse rate up to 0.051607×. The fixed streamed planner measures zero reverse excursion and rate in that same fixture, retaining all original controller/audio quality gates.
+Further quantized-motion work exposed a defect independent of choosing a stronger
+smoothing filter. The current tracker can refine two successive positions to the
+same value while incoming velocity remains nonzero. A same-direction Hermite span
+with zero net displacement then moves away and back. The previous native source
+c56124d shows up to 47.495665 source frames of reverse excursion in an
+8,000-report synthetic monotone test, with reverse rate up to 0.051607×. The fixed
+streamed planner measures zero reverse excursion and rate in that same fixture,
+retaining all original controller/audio quality gates.
 
-Thirty direct constructions of the degenerate streamed span check both signs, 2–50 ms source intervals and initial rates of 0.03/0.5/2×. Previous code reached 711.111111 source frames of artificial excursion in the extreme 50 ms/2× construction. Holding those spans fixed reduces its maximum excursion to zero. A 1 kHz PCM comparison against the fixed source position with matching delivered gain changes worst RMS error from 0.280560 to 0.000004577 full scale. These constructed zero-distance cases are separate from the complete controller scores and are not measurements of finger movement or perceived sound.
+Thirty direct constructions of the degenerate streamed span check both signs, 2–50
+ms source intervals and initial rates of 0.03/0.5/2×. Previous code reached
+711.111111 source frames of artificial excursion in the extreme 50 ms/2×
+construction. Holding those spans fixed reduces its maximum excursion to zero. A 1
+kHz PCM comparison against the fixed source position with matching delivered gain
+changes worst RMS error from 0.280560 to 0.000004577 full scale. These constructed
+zero-distance cases are separate from the complete controller scores and are not
+measurements of finger movement or perceived sound.
 
-Opposing endpoint tangents retain their between-node turn, and explicit signed release velocity is still handed to the mechanics after the held interval. The stationary policy necessarily gives up a continuous nonzero derivative in a mathematically incompatible zero-distance monotone span. Physical response and listening require separate comparison. Interval-observation and multiple-model tracking candidates did not improve the checked cases consistently and were not enabled; the existing STABILIZED/DIRECT choices and scheduling reserve are unchanged.
-
+Opposing endpoint tangents retain their between-node turn, and explicit signed
+release velocity is still handed to the mechanics after the held interval. The
+stationary policy necessarily gives up a continuous nonzero derivative in a
+mathematically incompatible zero-distance monotone span. Physical response and
+listening require separate comparison. Interval-observation and multiple-model
+tracking candidates did not improve the checked cases consistently and were not
+enabled; the existing STABILIZED/DIRECT choices and scheduling reserve are
+unchanged.
 
 ## Fresh-reversal release inference
 
-The prior 65 ms release fit could combine opposite strokes and release in the wrong direction after a clear new movement. The known +1× / −1× construction in MODEL.md changes from +0.166902× to −1× after a single reverse report. The fix fits the latest accepted directional run, using encoded endpoint-cell bounds to avoid interpreting a small opposite tick as a turn. It also prevents acceleration extrapolation from inventing an unseen reverse between the last movement and lift. It does not smooth the held scratch trajectory or shorten its scheduling delay.
+The prior 65 ms release fit could combine opposite strokes and release in the
+wrong direction after a clear new movement. The known +1× / −1× construction in
+MODEL.md changes from +0.166902× to −1× after a single reverse report. The fix
+fits the latest accepted directional run, using encoded endpoint-cell bounds to
+avoid interpreting a small opposite tick as a turn. It also prevents acceleration
+extrapolation from inventing an unseen reverse between the last movement and lift.
+It does not smooth the held scratch trajectory or shorten its scheduling delay.
 
-The 76-case end-to-end software suite separately checks direction/source-rate error against the constructed stroke and exact native momentum handoff. Its worst delivered 1 kHz PCM RMS error is approximately 0.000008501 full scale against the native position/gain reference; this is not a score against an independently known continuous finger trajectory or reference deck. Quantized rate tolerances derive from two endpoint-cell bounds with an explicit finite margin. Real centroid noise, pressure, lift timing and physical release feel still need separate measurements and listening.
+The 76-case end-to-end software suite separately checks direction/source-rate
+error against the constructed stroke and exact native momentum handoff. Its worst
+delivered 1 kHz PCM RMS error is approximately 0.000008501 full scale against the
+native position/gain reference; this is not a score against an independently known
+continuous finger trajectory or reference deck. Quantized rate tolerances derive
+from two endpoint-cell bounds with an explicit finite margin. Real centroid noise,
+pressure, lift timing and physical release feel still need separate measurements
+and listening.
 
 ## Queue-delay comparison against fixed gesture references
 
-A finite physical-input observation contained 3,096 touch reports with source fractions and grid metadata. Source timestamp to application receipt was approximately 1.59 ms median, 3.55 ms at the 95th percentile, 4.74 ms at the 99th, and 14.87 ms maximum. The intervals between coordinate-change reports were much wider: about 12.02 ms median and 31.99 ms at the 95th percentile, with long gaps during low-motion/held contacts. These are recent application-feed observations including UI activity, not an isolated sensor scan-rate benchmark, a timing bound, or complete fingertip-to-audio latency. Private event/audio captures are not distributed.
+A finite physical-input observation contained 3,096 touch reports with source
+fractions and grid metadata. Source timestamp to application receipt was
+approximately 1.59 ms median, 3.55 ms at the 95th percentile, 4.74 ms at the 99th,
+and 14.87 ms maximum. The intervals between coordinate-change reports were much
+wider: about 12.02 ms median and 31.99 ms at the 95th percentile, with long gaps
+during low-motion/held contacts. These are recent application-feed observations
+including UI activity, not an isolated sensor scan-rate benchmark, a timing bound,
+or complete fingertip-to-audio latency. Private event/audio captures are not
+distributed.
 
 `tools/compare-scratch-queues.py` now compiles the production default and two explicit test-only scheduling profiles, replaying the same 40 complete-controller cases against each profile's declared phase. Existing quality thresholds are shared with the normal controller suite; they are not relaxed for the candidates. The comparison does not search for a favorable phase offset. Successful tool exit means measurement completion and a passing default, not candidate acceptance.
 
-In that historical comparison, the 28 ms / default-reserve policy passed the existing bounds. A 24 ms minimum with 12 ms reserve fails the required stabilized-position improvement in both 7 Hz quantized cases. A 20 ms minimum / 8 ms reserve additionally fails the smooth unquantized 7 Hz position bound: RMS error rises from approximately 0.27986 to 1.49740 source frames. In its change-only stabilized 7 Hz case, position RMS rises from about 5.34591 to 9.83360 frames and delivered 250 Hz PCM RMS from 0.05994 to 0.10820 full scale. These finite results reject simply lowering the queue constants as a fidelity improvement; production defaults remain unchanged. Reducing delay requires better treatment of sparse/noisy continuation while retaining source endpoints and genuine turns, followed by separate physical listening/timing validation.
-
+In that historical comparison, the 28 ms / default-reserve policy passed the
+existing bounds. A 24 ms minimum with 12 ms reserve fails the required
+stabilized-position improvement in both 7 Hz quantized cases. A 20 ms minimum / 8
+ms reserve additionally fails the smooth unquantized 7 Hz position bound: RMS
+error rises from approximately 0.27986 to 1.49740 source frames. In its
+change-only stabilized 7 Hz case, position RMS rises from about 5.34591 to 9.83360
+frames and delivered 250 Hz PCM RMS from 0.05994 to 0.10820 full scale. These
+finite results reject simply lowering the queue constants as a fidelity
+improvement; production defaults remain unchanged. Reducing delay requires better
+treatment of sparse/noisy continuation while retaining source endpoints and
+genuine turns, followed by separate physical listening/timing validation.
 
 ## Delivery age and whole-gesture recovery
 
@@ -334,7 +572,11 @@ clears the outstanding extension. A continuous gesture can still carry extra
 delay into later reversals. See the [delivery probe](SCRATCH_REFERENCE_BENCHMARK.md#late-reports-and-release).
 
 First-two-span onset profiles and the same-deadline terminal profile remove
-separate cubic startup/stopping humps. A final tracked estimate is projected into the intersection of its encoded measurement cell and the fixed-time finish’s source/current-speed envelope, when that intersection exists; raw travel stays unchanged. Opposing tangents and infeasible cells retain their previous endpoint. Quick releases preserve exact endpoint
+separate cubic startup/stopping humps. A final tracked estimate is projected into
+the intersection of its encoded measurement cell and the fixed-time finish’s
+source/current-speed envelope, when that intersection exists; raw travel stays
+unchanged. Opposing tangents and infeasible cells retain their previous endpoint.
+Quick releases preserve exact endpoint
 time and inferred momentum, including a zero-momentum short stroke. These are
 numerical continuity choices; their audible character and real touch response
 still need independent physical acceptance. The 28 ms source-timeline policy
@@ -346,7 +588,6 @@ held tail, all gain states, 16 phases through the actual combined-view router an
 analytic source crossing. In its idealized 60-ms stall case, source-crossing
 lag settles near 71.625 ms before the fixed 64-frame guard; zero-delay lag is
 28.000 ms. This is measured software timing, not physical touch-to-output delay.
-
 
 ## Analytic endpoint tangents after backlog coalescing
 
@@ -369,7 +610,6 @@ checks retain opposing derivatives, preserve each sample’s actual displacement
 join a fresh endpoint with its true tangent, and clear that tangent after an
 idle sample.
 
-
 ## Cue seams during peer scratching
 
 An ordinary cue recall can click even when source reconstruction matches its
@@ -386,9 +626,8 @@ an active fade, and FILE replacement after freeing its prior cache. Frozen
 source references include nested fades and reject overwritten history. The
 full-stream DIGITAL tone checker uses those references to predict both branches;
 it includes transition frames rather than splitting them out. See
-[validation](VALIDATION.md#cue-recall-seams-during-peer-scratching--2026-12-14)
+[validation](docs/validation/calibration.md#cue-recall-seams-during-peer-scratching--2026-12-14)
 for the finite instrument workload and remaining analog/listening limits.
-
 
 ## Refinement and known stationary successors
 
@@ -410,7 +649,6 @@ speed, exact endpoint/time, unchanged current position/velocity at refinement
 and no added recovery time. All earlier recovery, analytic-join, coalescing,
 release and derivative checks remain required. Captured command replay and
 normal instrument validation are recorded in VALIDATION.md.
-
 
 ## Compensation-off lift guard — 2026-12-15
 
@@ -437,7 +675,6 @@ acceleration, stops, sparse/stale history, all response modes, one to five
 contacts and a deferred compensation edit. Physical lift/feel acceptance remains
 unverified. This change does not add spectral limiting or alter anti-aliasing,
 output peak protection, native interpolation or mechanics.
-
 
 ## Stop followed by a small lift movement — 2026-12-25
 
@@ -489,7 +726,7 @@ Position-only slewing starts and ends a correction ramp with a step in its
 derivative; a new report can likewise reverse that derivative instantly. The
 predictor now smooths correction velocity with bounded acceleration. It also
 uses current/next correction states consistently so source travel and signed
-pickup speed agree. See [the model](MODEL.md#prediction-correction-continuity--2026-12-16).
+pickup speed agree. See [the model](MODEL.md#prediction-correction-continuity--2026-12-25).
 This removes a reproduced common-path fault without changing measured anchors
 or adding noise, limiting or buffering. It does not identify every possible
 cause of audible crackle or close owner listening acceptance.
@@ -511,7 +748,7 @@ its lead through false reverse motion during a forward-only slow fixture. Its
 recent continuity correction reduces several errors but does not make this
 feature dependable at slow speeds. Prediction is now OFF on the instrument;
 the setting remains available and defaults OFF. This does not resolve the base
-slow-motion defect. See [the audit](VALIDATION.md#slow-scratch-historical-comparison--2026-12-16).
+slow-motion defect. See [the audit](docs/validation/controls.md#slow-scratch-historical-comparison--2026-12-16).
 
 Future validation must compare rendered head motion with a declared slow gesture,
 including sparse coordinate-change reports, tiny-radius motion and genuine

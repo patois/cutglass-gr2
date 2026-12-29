@@ -8,10 +8,9 @@ validation remain recorded in ROADMAP.md. Building/auditing does not install a r
 
 ## Build and validate
 
-Use the native Debian 12 ARM64 environment and pinned inputs in BUILDING.md.
-Run the complete normal build and required gates. To reproduce the retained
-installed visual variant, use `bash build.sh --curvature-review`; a default build
-is a different visual variant. Retention does not authorize renewed redesign.
+Use the native Debian 12 ARM64 environment and pinned inputs in [BUILDING.md](BUILDING.md).
+Run the normal build and required gates. Reserve `--curvature-review` for
+[historical renderer comparisons](docs/development/rendering-studies.md).
 Record source revision, build provenance and package identity. A packaging
 reproducibility check alone does not reproduce compilation.
 
@@ -85,11 +84,21 @@ latency and unresolved LIVE capture reliability limits; onboarding states them.
 Use ROADMAP.md to track actual acceptance; do not turn a green local report into
 a release-approval claim.
 
+## Runtime distribution
+
+For a redistributable runtime, verify the bundle against the same revision
+as its installer and corresponding source. Include checksums, required
+notices and dependency sources. Follow [licensing](LICENSING.md) and
+[component notices](NOTICES.md). Keep generated binaries out of source
+commits. Never distribute builder images. See the [Beta 2 audit](VALIDATION.md#beta-2-binary-publication)
+for the manually added assets.
+
 ## GitHub releases
 
 Before tagging, update VERSION and RELEASE_NOTES.md together. Regenerate
-sources.sha256, run the checks above and commit. From a clean main branch
-push the reviewed commit and its annotated tag together.
+sources.sha256, run the checks above and commit. Keep commits local unless the owner explicitly approves the push.
+After approval, push the reviewed commit and annotated tag together from
+a clean main branch.
 
 ```sh
 tag="v$(cat VERSION)"

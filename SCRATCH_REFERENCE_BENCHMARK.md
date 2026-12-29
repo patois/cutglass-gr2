@@ -118,7 +118,7 @@ the cut and measures the mixer gain at the delivered turn tag.
 | 40 ms | 39 ms | 0 / 192 |
 | 60 ms | 59 ms | 192 / 192 |
 
-In this [host sweep](VALIDATION.md#coordinated-cuts-on-both-decks) the
+In this [host sweep](docs/validation/gestures.md#coordinated-cuts-on-both-decks) the
 turn arrived 29.333–29.354 ms after the scripted reversal. For the shorter
 cuts the gain had already returned to unity. The sides matched exactly.
 The widths illustrate timing sensitivity. They do not specify a minimum
