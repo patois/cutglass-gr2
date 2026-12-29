@@ -89,7 +89,10 @@ class Tests(unittest.TestCase):
             self.assertLessEqual(len(mesh._objects or {}),1)
     def test_text_vertex_bytes_match_preoptimization_reference(self):
         digest=hashlib.sha256()
-        for text in ('+314.2% SPEED','DECK 1 / FILE','', '? \N{SNOWMAN}', ''.join(GLYPHS)):
+        # Keep the original byte fixture stable when the font gains new symbols.
+        reference="ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.:-+/=%_()?><[] ',;"
+        self.assertTrue(set(reference)<=GLYPHS.keys())
+        for text in ('+314.2% SPEED','DECK 1 / FILE','', '? \N{SNOWMAN}', reference):
             for scale in (1,1.5,2,2.25):
                 for x,y in ((0,0),(-13,511),(1023,-17)):
                     for color in ((0,0,0),(255,128,200)):

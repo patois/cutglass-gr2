@@ -61,7 +61,7 @@ def browser_key(state,palette,shift,policy):
     return ('browser',tuple(palette.items()),shift,policy,state['path'],len(entries),
             state['cursor'],offset,len(state['selected']),state['loading'],state['error'],
             state['favourites'],state['bookmark'],state['bookmarked'],state['bookmark_count'],
-            state['pressed'],state['actions'],state['action'],visible)
+            state.get('query'),state.get('draft'),state.get('symbols'),state['pressed'],state['actions'],state['action'],visible)
 
 
 class MenuCache:

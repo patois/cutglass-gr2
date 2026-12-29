@@ -8,6 +8,22 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Browser search — 2026-12-29
+
+**Implemented in source. Physical acceptance pending.** SEARCH scans supported
+audio filenames across `/media`, including internal storage and mounted USB
+drives. The US QWERTY touch keyboard submits a case-insensitive substring.
+The temporary folder shows source directories and retains ordered selections
+across searches and deck changes. CANCEL SEARCH invalidates pending results
+immediately. A drive read already in progress may delay the folder refresh.
+See [browser controls](CONTROLS.md#ordered-file-browser).
+
+All 1,218 Python tests passed with prepared artwork. Checks cover mixed media, separate filesystem identities, link
+exclusion, keyboard geometry and glyphs, cancelled contacts, deck transfer,
+late results and Operator release during completion. No new build installed.
+Verify keyboard fit and touch, cancellation on a large USB library and playback
+continuity during scans on the physical GR-2.
+
 ## Beta 2 ARM64 downloads — 2026-12-29
 
 **Published and verified.** The [Beta 2 pre-release](https://github.com/patois/cutglass-gr2/releases/tag/v0.3.0-beta.2)

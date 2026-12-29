@@ -317,6 +317,7 @@ class Controls:
         if any(c[0]=='rim' for c in self.contacts.values()):self.audio.set(30,0)
         self.contacts={k:('blocked',) for k in self.contacts};self.grip=None
         previous=self.view
+        if previous==3 and index!=3 and self.browser:self.browser.leave()
         self.view=index if index in (2,3) else 0
         if self.view==2 and previous!=3:self.settings_level="CATEGORIES"
         if self.view in (0,1):
@@ -346,7 +347,7 @@ class Controls:
     def browser_push_target(state):
         # Footer actions have no current row. The highlighted bookmark can
         # change even if focus is back on the same action at release.
-        return (state['favourites'],state['path'],state['action'],state['current'],state['bookmark'])
+        return (state['draft'],state['query'],state['favourites'],state['path'],state['action'],state['current'],state['bookmark'])
     def browser_activate(self,entry=None,*,shifted=False):
         favourites=self.browser.snapshot()['favourites']
         if favourites and shifted:
@@ -358,6 +359,20 @@ class Controls:
     def browser_action(self,name,*,append=None):
         modified=self.shift if append is None else append
         state=self.browser.snapshot()
+        if state['draft'] is not None:
+            self.browser.key(name)
+            if self.browser.snapshot()['draft'] is None:self.cancel_browser_gestures()
+            return
+        if name=='CANCEL SEARCH':
+            if state['query'] and state['loading']:
+                self.cancel_browser_gestures()
+                self.browser.action('PARENT')
+            return
+        if name=='SEARCH':
+            self.cancel_browser_gestures()
+            self.browser.edit_search()
+            return
+        if state['query'] and name=='BOOKMARK':return
         if state['favourites'] and name in ('PARENT','SELECT ALL','CLEAR SELECTION','LOAD','CLOSE','BACK'):return
         if name=='DELETE BOOKMARK':
             if state['favourites']:self.request_bookmark_delete(state['bookmark'])
@@ -371,7 +386,7 @@ class Controls:
                 if modified:self.request_bookmark_delete(state['path'])
                 elif self.browser.bookmark():self.preferences_dirty=True
             elif name=='FILES':
-                if state['favourites']:self.browser.open()
+                if state['favourites'] or state['query']:self.browser.open()
             elif modified and state['favourites']:
                 self.request_bookmark_delete(state['bookmark'])
             elif not state['favourites']:self.browser.show_favourites()
@@ -418,7 +433,7 @@ class Controls:
     def browser_touch(self,phase,ident,x,y):
         if phase=='down':
             state=self.browser.snapshot()
-            for i,rect in enumerate(FILE_ROWS):
+            for i,rect in enumerate(FILE_ROWS if state['draft'] is None else ()):
                 index=state['offset']+i
                 if inside(rect,x,y) and index<len(state['entries']):
                     self.contacts[ident]=('file_row',state['entries'][index],rect,y,False,self.shift);self.browser.press(ident,state['entries'][index].path);return
@@ -447,8 +462,10 @@ class Controls:
                     if index<len(state['entries']) and state['entries'][index]==old[1]:
                         self.browser_activate(old[1],shifted=old[5])
                 elif old[0]=='file_action':
-                    if old[1] in ('FILES','BOOKMARKS','BOOKMARK','DELETE BOOKMARK','OPEN'):
-                        state=self.browser.snapshot()
+                    state=self.browser.snapshot()
+                    if state['draft'] is not None:
+                        if not any(key==old[1] and (x0,y0,w,h)==old[2] for x0,y0,w,h,key in state['actions']):return
+                    elif old[1] in ('FILES','BOOKMARKS','BOOKMARK','SEARCH','DELETE BOOKMARK','OPEN'):
                         if old[4]!=(state['favourites'],state['path'],state['bookmark'] if state['favourites'] else None):return
                     self.browser_action(old[1],append=old[3])
     def toggle_settings(self):
@@ -783,11 +800,13 @@ class Controls:
             target=None
             if down and name in ('OP_PUSH','PRESET','REC'):
                 browser_state=self.browser.snapshot()
+                if browser_state['draft'] is not None and name in ('PRESET','REC'):return
                 action=browser_state['action']
                 current=browser_state['current']
-                if name=='PRESET':
+                if browser_state['draft'] is not None:target='CANCEL' if self.shift else 'SEARCH'
+                elif name=='PRESET':
                     if not browser_state['favourites']:target='LOAD'
-                elif name=='OP_PUSH' and self.shift and not browser_state['favourites'] and action not in ('LOAD','FILES','BOOKMARKS','BOOKMARK'):
+                elif name=='OP_PUSH' and self.shift and not browser_state['favourites'] and action not in ('LOAD','FILES','BOOKMARKS','SEARCH','CANCEL SEARCH','BOOKMARK'):
                     target='PARENT'
                 elif name=='OP_PUSH' and action:target=action
                 elif current:target=current.path
@@ -871,8 +890,9 @@ class Controls:
             state=self.browser.snapshot();action=state['action']
             expected=self.browser_op_press;self.browser_op_press=None
             if expected!=self.browser_push_target(state):return
-            if state['favourites'] and not action:self.browser_activate(state['current'],shifted=fine)
-            elif fine and action not in ('LOAD','FILES','BOOKMARKS','BOOKMARK','DELETE BOOKMARK','OPEN'):self.browser.action('PARENT')
+            if state['draft'] is not None:self.browser_action('CANCEL' if fine else 'SEARCH')
+            elif state['favourites'] and not action:self.browser_activate(state['current'],shifted=fine)
+            elif fine and action not in ('LOAD','FILES','BOOKMARKS','SEARCH','CANCEL SEARCH','BOOKMARK','DELETE BOOKMARK','OPEN'):self.browser.action('PARENT')
             elif action:self.browser_action(action,append=fine)
             elif state['current']:self.browser_activate(state['current'])
             return

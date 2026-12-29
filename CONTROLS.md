@@ -582,12 +582,12 @@ the refreshed list. **ACCESS DENIED** means you need a readable folder.
 
 | Control | Function |
 | --- | --- |
-| Operator turn | Move through entries, then the visible footer/header actions: in FILES, PARENT / SELECT ALL / CLEAR SELECTION / LOAD / CLOSE / FILES / BOOKMARKS / ADD BOOKMARK; in BOOKMARKS, OPEN / DELETE BOOKMARK / FILES / BOOKMARKS; stop at list ends. |
+| Operator turn | Move through entries, then the visible footer/header actions: in FILES, PARENT / SELECT ALL / CLEAR SELECTION / LOAD / CLOSE / FILES / BOOKMARKS / ADD BOOKMARK / SEARCH. Results omit ADD BOOKMARK. In BOOKMARKS, OPEN / DELETE BOOKMARK / FILES / BOOKMARKS / SEARCH. Navigation stops at list ends. |
 | Operator push | Enter a directory, open a bookmark, toggle a file in the pending selection, or execute the focused action. |
-| Shift+Operator push | On a bookmark row, ask to delete the highlighted bookmark. On OPEN/DELETE BOOKMARK, execute that action. On focused FILES/BOOKMARKS/ADD BOOKMARK, use their action below; on LOAD, APPEND. Otherwise parent directory, stopping at `/media`. |
+| Shift+Operator push | On a bookmark row, ask to delete the highlighted bookmark. On OPEN/DELETE BOOKMARK, execute that action. On focused FILES/BOOKMARKS/ADD BOOKMARK/SEARCH, use their action below; on LOAD, APPEND. Otherwise parent directory, stopping at `/media`. |
 | Record | Toggle the highlighted file; no cue is set here. |
 | Shift+Record | Clear the owning deck's current LIVE/FILE cue. |
-| Preset | In FILES, LOAD replaces the playlist; Shift+Preset appends. May open confirmation. Ignored in BOOKMARKS. |
+| Preset | In FILES or search results, LOAD replaces the playlist; Shift+Preset appends. May open confirmation. Ignored in BOOKMARKS. |
 | MAC | Release to close and return to the opening view. Hold MAC and press WIN or FIL to retarget the browser without closing. The folder, cursor and pending selection follow the deck as with Shift+WIN/FIL. |
 | Shift+MAC | Cycle shared PLAYBACK POLICY through all nine order/repeat combinations, retaining view, folder, pending selection and target deck. The header shows the selected mode and WAIT/ERROR while applicable. Duplicate held presses do not advance twice; releasing Shift first cannot open/close the browser. Confirmations block it. This replaces the former target-deck toggle. |
 | Menu | Open Settings; Shift+Menu exports capture. |
@@ -597,6 +597,32 @@ the refreshed list. **ACCESS DENIED** means you need a readable folder.
 | TOP1–TOP5 / RIGHT1–RIGHT8 / fader / Phones / Master | Retain normal assignments. |
 | Touch directory/file/bookmark | Enter / toggle / open on release inside the row. Shift+touch a bookmark asks to delete its shortcut. Drag up or down to scroll by rows. Releasing a drag selects nothing. A tap also cancels if another finger or Operator has moved the entry out of that row. |
 | Touch action | Highlight while held; activate on release inside. Leaving the button removes the highlight; re-entering restores it. Cancel never activates. |
+
+**Search internal storage and USB drives.** Choose SEARCH from FILES or BOOKMARKS, even
+while browsing a USB drive. Type part of a filename on the US QWERTY touch
+keyboard. Matching ignores case and includes extensions. The scan covers
+supported audio files anywhere under `/media`, including `/media/internal`
+and mounted USB drives. It skips hidden items and symlinks. Search again to
+refresh results after connecting or removing a drive.
+
+Tap either on-screen SHIFT for the next symbol, SPACE for a space, BACK to
+erase one character or CLEAR to erase the query. ENTER, SEARCH or Operator
+push runs a nonblank query (up to 80 characters). CANCEL or Shift+push
+returns to the previous list without changing it. Operator turns, Record and
+Preset with or without Shift are ignored while typing. Other panel controls
+retain their browser actions above, including MAC to close. Changing the
+target deck carries the draft, results and selection and cancels held keys.
+
+During a scan, tap CANCEL SEARCH or turn Operator to the last action and
+push with or without Shift. The browser returns to the original folder and
+keeps your selection. A pending drive read may delay refreshing that folder.
+Late results are discarded.
+
+The temporary results folder shows each file's source folder. Select, load
+and append as in FILES. SELECT ALL adds all matches to the pending selection.
+SEARCH edits the query. FILES, PARENT, `..` or Shift+push on a result returns
+to the original folder, even during a scan. Switching lists preserves the
+pending selection. Results cannot be bookmarked and no folder is written.
 
 **Switch lists.** The browser opens in FILES. The underline marks the active
 list. Tap BOOKMARKS for saved folders or FILES for the current folder.
