@@ -8,6 +8,12 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Current-folder search — 2026-12-29
+
+**Implemented in source.** SEARCH now scans only the open folder and its
+descendants. The keyboard shows the starting path. Open `/media` to search
+across drives. ARM64 build and physical verification pending.
+
 ## Browser search — 2026-12-29
 
 **Installed on the physical GR-2. Hands-on acceptance pending.** SEARCH scans supported
@@ -36,8 +42,10 @@ with scripted touch events, software rendering offscreen and no audio
 session. Both keyboard layers passed. CANCEL SEARCH returned to the folder
 in 0.36 ms in one trial, measuring handler return only. A subsequent
 `.wav` query found 4,763 matches in 12.72 seconds without a read warning.
-Selection survived returning to Files. No external USB storage was confirmed.
-Mixed-drive checks used fixtures. Verify the running app, finger alignment,
+Selection survived returning to Files. A later scripted test on the physical GR-2
+found a temporary silent WAV on a mounted USB drive alongside 4,754 internal
+matches. Cancellation after reaching USB and ordered selection across drives
+passed. Removed the fixture and verified the original USB inventory and sizes. Verify the running app, finger alignment,
 USB search and cancellation, and playback continuity during scans.
 
 ## Beta 2 ARM64 downloads — 2026-12-29

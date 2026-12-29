@@ -18,8 +18,8 @@ Press **MAC** to browse files. Use **ADD BOOKMARK** to save a folder.
 To return, choose **BOOKMARKS**, highlight the folder and push Operator.
 
 Tap **SEARCH**, type part of an audio filename on the US QWERTY keyboard,
-then tap **ENTER**. The temporary results folder combines matches from internal
-storage and USB drives mounted under `/media`. Tap **CANCEL SEARCH** during a scan
+then tap **ENTER**. The temporary results folder lists matches in the open folder
+and its subfolders. Start at `/media` to include internal storage and USB drives. Tap **CANCEL SEARCH** during a scan
 or **FILES** after it finishes to return with your selection intact.
 
 In FILE mode, the thin bar above each waveform shows your place in the

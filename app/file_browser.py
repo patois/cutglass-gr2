@@ -128,8 +128,9 @@ QUERY_LIMIT = 80
 
 def draw_keyboard(d, s, theme):
     d.rect(0,0,1024,600,theme['ink'])
-    d.text(24,18,'SEARCH / MEDIA',theme['text'],3)
-    d.text(410,23,'AUDIO FILENAMES / ALL SUBFOLDERS',theme['dim'],2)
+    d.text(24,18,'SEARCH',theme['text'],3)
+    d.text(166,12,'THIS FOLDER AND SUBFOLDERS',theme['dim'],1.5)
+    d.text(166,32,str(s['path']).upper()[-73:],theme['text'],1.5)
     d.rect(20,60,984,68,theme['panel'])
     draft = s['draft']
     if draft:
@@ -394,7 +395,7 @@ class FileBrowser:
                 if self.favourites:continue
                 sequence=self.sequence;path=self.path;query=self.query
             if query:
-                result=search_audio(self.root,query,lambda:self.stop.wait(.0001) or sequence!=self.sequence)
+                result=search_audio(path,query,lambda:self.stop.wait(.0001) or sequence!=self.sequence)
                 if result is not None:
                     entries,error=result
                     self._publish(sequence,Entry(path,True,True),entries,error)
@@ -481,10 +482,10 @@ def browser_hint(state,shift):
     """Describe the next Operator push using the same snapshot as the rows."""
     if state['error']:return state['error'].upper()[:110]
     if state['action']=='CANCEL SEARCH':return 'PUSH TO STOP SEARCH AND RETURN TO FILES'
-    if state['action']=='SEARCH':return 'PUSH TO SEARCH INTERNAL AND USB AUDIO FILES'
+    if state['action']=='SEARCH':return 'PUSH TO SEARCH THIS FOLDER AND SUBFOLDERS'
     if state.get('query'):
         if state['action']=='FILES' or state['action']=='PARENT' or shift and not state['action']:return 'RETURN TO FILES'
-        if state['loading']:return 'SEARCHING INTERNAL AND USB...'
+        if state['loading']:return 'SEARCHING THIS FOLDER AND SUBFOLDERS...'
         if len(state['entries'])==1:return 'NO MATCHES / TAP SEARCH TO EDIT'
         if state['current'] and state['current'].parent:return 'RETURN TO FILES'
     if state['loading']:return 'READING FOLDER...'
@@ -536,7 +537,9 @@ def _draw_browser(d,browser,theme,shift,order_label,state):
     query=s.get('query')
     d.rect(0,0,1024,600,ink);d.text(24,22,'BROWSER',text,3)
     d.rect(176,6,414,50,theme['raised'])
-    folder=('MEDIA / '+query) if query else str(s['path']).upper()[-115:]
+    folder=str(s['path']).upper()[-115:]
+    if query:
+        folder=folder[-max(12,86-len(query)):]+' / '+query
     d.text(24,62,folder,dim,1.5 if len(folder)<=78 else 1)
     hint='TURN OPERATOR TO MOVE / PUSH TO OPEN / SHIFT+PUSH TO REMOVE' if s['favourites'] else 'TURN OPERATOR TO MOVE / PRESET TO LOAD / SHIFT+PRESET TO APPEND'
     d.text(24,82,hint,dim,1.5)
@@ -554,7 +557,7 @@ def _draw_browser(d,browser,theme,shift,order_label,state):
         d.text(x+14,y+18,prefix,accent if chosen or entry.directory else dim,2)
         if query and not entry.parent:
             d.text(x+78,y+7,entry_label(entry,False),text,2)
-            location=str(entry.path.parent.relative_to(s['root'])).upper()
+            location=str(entry.path.parent).upper()
             d.text(x+78,y+33,location[-98:],dim,1.5)
         else:d.text(x+78,y+18,entry_label(entry,s['favourites']),text,2)
     if s['entries'] and not s['action']:

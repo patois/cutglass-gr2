@@ -44,6 +44,8 @@ class SearchTests(unittest.TestCase):
             self.c.browser_touch(event,ident,x+w//2,y+h//2)
 
     def test_mixed_media_virtual_folder_and_draft(self):
+        self.browser.open(self.root)
+        self.wait()
         a=self.internal/'a'/'sub'/'Kick.wav'
         b=self.internal/'b'/'Kick.wav'
         usb=self.usb/'kick.mp3'
@@ -57,7 +59,7 @@ class SearchTests(unittest.TestCase):
         self.browser.toggle(self.internal/'other.wav')
         for key in ('SEARCH','I','C','K','ENTER'):self.tap(key)
         s=self.wait()
-        self.assertEqual(self.browser.saved_path(),self.usb)
+        self.assertEqual(self.browser.saved_path(),self.root)
         self.assertEqual({e.path for e in s['entries'][1:]},{a,b,usb})
         self.assertNotIn('BOOKMARK',[v[-1] for v in s['actions']])
         self.tap('SELECT ALL')
@@ -70,9 +72,31 @@ class SearchTests(unittest.TestCase):
         self.assertEqual(self.browser.snapshot()['entries'],s['entries'])
         self.tap('PARENT')
         self.assertEqual(self.wait()['selected'],selected)
-        self.assertEqual(self.browser.saved_path(),self.usb)
+        self.assertEqual(self.browser.saved_path(),self.root)
         self.tap('LOAD')
         self.assertEqual(self.c.load_question,selected)
+
+    def test_search_only_visits_open_folder_and_descendants(self):
+        from file_browser import scan_folder
+        sub=self.internal/'set'
+        sub.mkdir()
+        (sub/'link').symlink_to(self.usb)
+        for folder in (self.internal,sub,self.usb):
+            (folder/'loop.wav').touch()
+        for start,expected in ((self.internal,{self.internal,sub}),(sub,{sub}),(self.usb,{self.usb})):
+            with self.subTest(start=start):
+                self.browser.open(start)
+                self.wait()
+                with patch('file_browser.scan_folder',wraps=scan_folder) as scans:
+                    for key in ('SEARCH','L','ENTER'):self.tap(key)
+                    state=self.wait()
+                    self.assertEqual({call.args[0] for call in scans.call_args_list},expected)
+                self.assertEqual({e.path.parent for e in state['entries'][1:]},expected)
+                self.tap('SEARCH')
+                self.tap('ENTER')
+                self.assertEqual({e.path.parent for e in self.wait()['entries'][1:]},expected)
+                self.tap('PARENT')
+                self.assertEqual(self.wait()['path'],start)
 
     def test_missing_and_redirected_root(self):
         with tempfile.TemporaryDirectory() as outside:
@@ -81,11 +105,10 @@ class SearchTests(unittest.TestCase):
             (self.internal/'track.wav').symlink_to(Path(outside)/'track.wav')
             for key in ('SEARCH','A','SEARCH'):self.tap(key)
             self.assertEqual(len(self.wait()['entries']),1)
-            moved=self.root/'offline'
-            self.browser.root=moved
+            self.usb.rename(self.root/'offline')
             for key in ('SEARCH','SEARCH'):self.tap(key)
             self.assertIn('UNAVAILABLE',self.wait()['error'])
-            moved.symlink_to(outside)
+            self.usb.symlink_to(outside)
             for key in ('SEARCH','SEARCH'):self.tap(key)
             self.assertIn('UNAVAILABLE',self.wait()['error'])
 
@@ -155,7 +178,7 @@ class SearchTests(unittest.TestCase):
         other.browser=FileBrowser(self.root,root=self.root)
         self.addCleanup(other.browser.close)
         router=SessionControls([self.c,other])
-        (self.internal/'Bass.wav').touch()
+        (self.usb/'Bass.wav').touch()
         self.c.turn('OP',-100,10)
         self.assertEqual(self.browser.snapshot()['action'],'SEARCH')
         self.c.button('OP_PUSH',True)
@@ -197,6 +220,8 @@ class SearchTests(unittest.TestCase):
                 device=2 if path==self.usb else 1
                 info=SimpleNamespace(st_dev=device,st_ino=1 if path==self.root else 2)
                 yield (iterator,info) if with_stat else iterator
+        self.browser.open(self.root)
+        self.wait()
         for drive in (self.internal,self.usb):(drive/'beat.wav').touch()
         with patch('file_browser.scan_folder',mounted):
             for key in ('SEARCH','B','ENTER'):self.tap(key)

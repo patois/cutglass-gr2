@@ -598,12 +598,16 @@ the refreshed list. **ACCESS DENIED** means you need a readable folder.
 | Touch directory/file/bookmark | Enter / toggle / open on release inside the row. Shift+touch a bookmark asks to delete its shortcut. Drag up or down to scroll by rows. Releasing a drag selects nothing. A tap also cancels if another finger or Operator has moved the entry out of that row. |
 | Touch action | Highlight while held; activate on release inside. Leaving the button removes the highlight; re-entering restores it. Cancel never activates. |
 
-**Search internal storage and USB drives.** Choose SEARCH from FILES or BOOKMARKS, even
-while browsing a USB drive. Type part of a filename on the US QWERTY touch
-keyboard. Matching ignores case and includes extensions. The scan covers
-supported audio files anywhere under `/media`, including `/media/internal`
-and mounted USB drives. It skips hidden items and symlinks. Search again to
-refresh results after connecting or removing a drive.
+**Search the current folder.** Choose SEARCH and type part of a filename
+on the US QWERTY keyboard. The path above the keys shows where the search
+starts. It includes that folder and its subfolders, skips hidden items and
+symlinks, and matches supported audio filenames including extensions without
+regard to case. From BOOKMARKS it uses the current FILES folder. Open a
+bookmark first to search there.
+
+Search from `/media` to include internal storage and all mounted USB drives.
+From `/media/internal` only internal files appear. From a USB folder only that
+folder and its descendants appear. Search again to refresh the list.
 
 Tap either on-screen SHIFT for the next symbol, SPACE for a space, BACK to
 erase one character or CLEAR to erase the query. ENTER, SEARCH or Operator
