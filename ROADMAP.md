@@ -10,7 +10,7 @@ describe the signal and motion models. Historical detail also remains in Git.
 
 ## Browser search — 2026-12-29
 
-**Implemented in source. Physical acceptance pending.** SEARCH scans supported
+**Installed on the physical GR-2. Hands-on acceptance pending.** SEARCH scans supported
 audio filenames across `/media`, including internal storage and mounted USB
 drives. The US QWERTY touch keyboard submits a case-insensitive substring.
 The temporary folder shows source directories and retains ordered selections
@@ -18,14 +18,27 @@ across searches and deck changes. CANCEL SEARCH invalidates pending results
 immediately. A drive read already in progress may delay the folder refresh.
 See [browser controls](CONTROLS.md#ordered-file-browser).
 
-All 1,218 Python tests passed with prepared artwork. Checks cover mixed media, separate filesystem identities, link
-exclusion, keyboard geometry and glyphs, cancelled contacts, deck transfer,
-late results and Operator release during completion. Keyboard punctuation now registers in the application before atlas creation,
-preserving the pinned display module. A scripted offscreen check on the GR-2 exposed clipped software text.
-The browser now uses integer source rectangles for that renderer only.
-Accelerated rendering retains geometry. ARM64 build and installation pending.
-Verify keyboard fit and touch, cancellation on a large USB library and playback
-continuity during scans on the physical GR-2.
+Source `27f6495` built on Debian 12 ARM64 with the pinned compiler and
+verified reuse of the unchanged source-built tempo runtime and model. The
+tempo worker was rebuilt. All 1,219 Python tests, native and graphics checks
+and package verification passed. Accelerated keyboard rendering passed on
+both symbol layers. The browser now uses integer source rectangles on SDL
+software renderers to prevent clipped text, including a missing underscore.
+
+Installed development runtime
+`b52009668e9435ad54fac4f9687d2a3a26be889022b6ab78949d5081119ef558`.
+Both saved playlists passed the pre-update file check. All 513 installed
+files verified. Hashes of 18 protected files and the launcher entry matched
+across installation. The public Beta 2 release is unchanged.
+
+A separate process on the physical GR-2 exercised the installed browser
+with scripted touch events, software rendering offscreen and no audio
+session. Both keyboard layers passed. CANCEL SEARCH returned to the folder
+in 0.36 ms in one trial, measuring handler return only. A subsequent
+`.wav` query found 4,763 matches in 12.72 seconds without a read warning.
+Selection survived returning to Files. No external USB storage was confirmed.
+Mixed-drive checks used fixtures. Verify the running app, finger alignment,
+USB search and cancellation, and playback continuity during scans.
 
 ## Beta 2 ARM64 downloads — 2026-12-29
 
@@ -33,7 +46,7 @@ continuity during scans on the physical GR-2.
 now includes the previously launch-verified ARM64 package, matching installer,
 FFmpeg source and checksums alongside the original source pair. Use the
 installation instructions on the release page. The tag and installed build
-remain unchanged. [Publication checks](VALIDATION.md#beta-2-binary-publication)
+were unchanged at publication. [Publication checks](VALIDATION.md#beta-2-binary-publication)
 cover packaging and public assets. Physical acceptance and the Ubuntu CI
 follow-up below remain open.
 
@@ -44,8 +57,8 @@ and launch-verified on the physical GR-2. Owner acceptance remains open.**
 Both asset hashes matched the audited files. An unauthenticated GitHub API
 request confirmed the public pre-release and both attachments.
 Main fast-forwarded through
-b8717c8. Tag v0.3.0-beta.2 points to 17fdc99, installed as aac8b2d2.
-This supersedes earlier installation statements below. The source archive
+b8717c8. Tag v0.3.0-beta.2 points to 17fdc99, previously installed as aac8b2d2.
+The browser search development build above supersedes that installation. The source archive
 and checksum were uploaded manually after Ubuntu CI stopped on a compiler
 warning. Resolve the host warning and repeat CI before the next release.
 Keep the tag fixed and use a new version for source changes.
