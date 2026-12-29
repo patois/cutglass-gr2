@@ -520,6 +520,17 @@ def browser_hint(state,shift):
 
 
 def draw_browser(d,browser,theme,*,shift=False,order_label=None,state=None):
+    # SDL software geometry drops the last row/column of some atlas glyphs,
+    # including the entire underscore. Use integer source rectangles for this
+    # page only. Restore geometry before the next scene or overlay.
+    geometry=getattr(d,'geometry_text',None)
+    if geometry and getattr(d,'renderer_info',{}).get('name')=='software':
+        d.geometry_text=None
+        try:return _draw_browser(d,browser,theme,shift,order_label,state)
+        finally:d.geometry_text=geometry
+    return _draw_browser(d,browser,theme,shift,order_label,state)
+
+def _draw_browser(d,browser,theme,shift,order_label,state):
     s=browser.snapshot() if state is None else state;ink=theme['ink'];text=theme['text'];dim=theme['dim'];accent=theme['accent'];panel=theme['panel']
     if s.get('draft') is not None:return draw_keyboard(d,s,theme)
     query=s.get('query')

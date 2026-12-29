@@ -225,3 +225,21 @@ class SearchTests(unittest.TestCase):
                 s=self.wait()
                 self.assertIsNone(s['draft'])
                 self.assertEqual(s['query'],'X' if finish_first else '')
+
+    def test_software_browser_uses_copy_text_and_restores_geometry(self):
+        self.tap('SEARCH')
+        self.tap('SHIFT')
+        theme={k:k for k in ('ink','text','dim','panel','active','accent','raised')}
+        class Drawing:
+            geometry_text=object()
+            renderer_info={'name':'software'}
+            def rect(_, *args):pass
+            def text(_, x,y,label,*args):
+                self.assertIsNone(_.geometry_text)
+                labels.append(label)
+        d=Drawing()
+        geometry=d.geometry_text
+        labels=[]
+        draw_browser(d,self.browser,theme)
+        self.assertIn('_',labels)
+        self.assertIs(d.geometry_text,geometry)

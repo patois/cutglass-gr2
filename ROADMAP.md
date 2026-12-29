@@ -21,7 +21,9 @@ See [browser controls](CONTROLS.md#ordered-file-browser).
 All 1,218 Python tests passed with prepared artwork. Checks cover mixed media, separate filesystem identities, link
 exclusion, keyboard geometry and glyphs, cancelled contacts, deck transfer,
 late results and Operator release during completion. Keyboard punctuation now registers in the application before atlas creation,
-preserving the pinned display module. ARM64 build and installation pending.
+preserving the pinned display module. A scripted offscreen check on the GR-2 exposed clipped software text.
+The browser now uses integer source rectangles for that renderer only.
+Accelerated rendering retains geometry. ARM64 build and installation pending.
 Verify keyboard fit and touch, cancellation on a large USB library and playback
 continuity during scans on the physical GR-2.
 
