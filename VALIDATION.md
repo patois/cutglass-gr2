@@ -16805,3 +16805,18 @@ write point pairs 0/1 and 3/2 before use. Review compiler portability before
 publishing. The manually prepared GitHub pre-release remains a draft.
 GitHub digests matched both the local checksum file and source archive
 (SHA-256 `35faeea68461c6dac7cd85e52d123a47a1b58294413ecc5140a3426e48fcd6e1`).
+
+## Beta 2 binary publication
+
+2026-12-29. Reused the [previously tested build](#beta-2-deployment-and-draft)
+at identity `aac8b2d2`. The embedded source lock matched tag 17fdc99.
+The release audit in a clean checkout passed for all 737 source files and
+the 513-file runtime, including licenses, matching application sources,
+repeatable repacks and fixture data and metadata preservation on reinstall.
+The installer exported from the tag verified and installed the package in
+temporary storage. FFmpeg 9.1 source matched the decoder provenance.
+
+GitHub reported all eight public assets uploaded with matching SHA-256
+digests and the updated install instructions. The runtime SHA-256 is
+`b25ce1e1beb371fb5d9fd989bed8371da37ba42db566d629a9a710f453bd0051`.
+No new compilation, device installation or physical test was performed.

@@ -1,4 +1,4 @@
-# Cutglass roadmap and handoff — 2026-12-26
+# Cutglass roadmap and handoff — 2026-12-29
 
 This is the single authoritative document for current task status, remaining
 work and handoff. HANDOFF.md is a redirect, not a second status record.
@@ -7,6 +7,16 @@ failures and superseded builds; [README.md](README.md) describes current usage
 and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
+
+## Beta 2 ARM64 downloads — 2026-12-29
+
+**Published and verified.** The [Beta 2 pre-release](https://github.com/patois/cutglass-gr2/releases/tag/v0.3.0-beta.2)
+now includes the previously launch-verified ARM64 package, matching installer,
+FFmpeg source and checksums alongside the original source pair. Use the
+installation instructions on the release page. The tag and installed build
+remain unchanged. [Publication checks](VALIDATION.md#beta-2-binary-publication)
+cover packaging and public assets. Physical acceptance and the Ubuntu CI
+follow-up below remain open.
 
 ## 0.3.0 Beta 2 — 2026-12-26
 
