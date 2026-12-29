@@ -25,7 +25,8 @@ or **FILES** after it finishes to return with your selection intact.
 In FILE mode, the thin bar above each waveform shows your place in the
 current track. The square follows playback and the tick marks a cue in
 that track. The larger clock shows elapsed time in the playlist or loop.
-Turn Operator to preview a track and push to confirm. A new confirmation
+Turn Operator to preview a track and push to confirm. Selection wraps from
+last to first and first to last, even with repeat off. A new confirmation
 replaces a pending track change on that deck.
 Each waveform shows its own BPM or scan status when beat counters are on.
 A number beside **SCANNING** is an early estimate. It can change as Cutglass hears more of the track.

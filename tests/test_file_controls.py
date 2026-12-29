@@ -109,4 +109,24 @@ class Tests(unittest.TestCase):
         before=dict(self.c.values);self.release('MAC');self.loaded();self.assertEqual(self.c.view,3)
         self.c.browser_action('BACK');self.c.shift=False;self.release('OP_PUSH');self.assertIn('file_mode',self.actions)
         self.assertEqual(self.c.values,before)
+
+    def test_file_operator_wraps_preview_only_in_both_directions(self):
+        import threading
+        from file_deck import FileDeck
+        deck=FileDeck.__new__(FileDeck)
+        deck.lock=threading.Lock()
+        deck.sequence=7
+        deck.selected=0
+        deck.playlist=SimpleNamespace(tracks=tuple(range(5)))
+        self.c.file_deck=deck
+        self.c.file_info.update(mode=True,names=tuple('ABCDE'))
+        for step,(raw,want) in enumerate(((1,4),(-1,0),(12,3),(-7,0))):
+            self.c.turn('OP',raw,10+step)
+            self.assertEqual(self.c.op_track_pending,(7,want))
+        self.assertEqual(self.actions,[])
+        deck.playlist.tracks=(0,)
+        self.assertEqual(deck.select(-1),(7,0))
+        deck.playlist.tracks=()
+        self.assertIsNone(deck.select(1))
+
 if __name__=='__main__':unittest.main()

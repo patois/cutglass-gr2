@@ -8,6 +8,13 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## FILE track selection — 2026-12-29
+
+**Implemented in source.** Plain Operator turns in FILE playback wrap the
+track preview in both directions. The popup shows wrapped neighbors without
+duplicating short lists. Confirmation, automatic playback order, repeat and
+browser navigation are unchanged. ARM64 and physical checks pending.
+
 ## Current-folder search — 2026-12-29
 
 **Implemented in source.** SEARCH now scans only the open folder and its

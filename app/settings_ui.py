@@ -475,9 +475,11 @@ def draw_track_preview(d,c,t,bounds=None):
     d.alpha_rect(x,y,w,h,t['ink'],255)
     d.alpha_rect(x,y,3,h,t['accent'],255)
     d.text(x+20,y+16,'FILE TRACKS / DECK '+str(getattr(c,'deck_index',0)+1),t['dim'],2)
-    for row,offset in enumerate(range(-2,3)):
-        index=selected+offset;ry=y+49+row*32
-        if not 0<=index<len(names):continue
+    # Show each track once on short lists, keeping the candidate centered.
+    count=min(5,len(names))
+    for row in range(count):
+        offset=row-(count-1)//2
+        index=(selected+offset)%len(names);ry=y+49+(offset+2)*32
         strength=(1.,.62,.32)[abs(offset)]
         color=tuple(round(bg+(fg-bg)*strength) for bg,fg in zip(t['ink'],t['text']))
         d.alpha_rect(x+13,ry-3,w-26,30,t['active'] if offset==0 else t['ink'],round(220*strength))

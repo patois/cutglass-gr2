@@ -479,8 +479,8 @@ class FileDeck:
         self.load_event.set()
     def select(self,delta):
         with self.lock:
-            if self.playlist:
-                self.selected=max(0,min(len(self.playlist.tracks)-1,self.selected+int(delta)))
+            if self.playlist and self.playlist.tracks:
+                self.selected=(self.selected+int(delta))%len(self.playlist.tracks)
                 return self.sequence,self.selected
     def _cancel_queue_locked(self):
         latest=None

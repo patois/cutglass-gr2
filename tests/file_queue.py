@@ -73,7 +73,10 @@ def main(library,decoder_dir):
             state=deck.snapshot();assert state['current']==1 and RATE<=state['position']<RATE*1.3,state
             assert state['paths']==tuple(map(str,paths)) and state['selected']==2
             # A stopped deck retains a prepared queue; cueing now cancels it.
-            lib.deck_set(handle,0,0);deck.select(1);assert deck.confirm_selected('QUEUE NEXT')
+            lib.deck_set(handle,0,0)
+            assert deck.select(1)==(deck.sequence,0)
+            assert deck.select(-1)==(deck.sequence,2)
+            assert deck.confirm_selected('QUEUE NEXT')
             wait(lambda:deck.snapshot()['queued_ready']);assert deck.confirm_selected('LOAD NOW')
             wait(lambda:source.status().position>=RATE*2);assert deck.snapshot()['queued_track'] is None
             deck.configure('SINGLE');wait(lambda:deck.snapshot()['phase']=='READY')

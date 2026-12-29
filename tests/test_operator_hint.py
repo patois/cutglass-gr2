@@ -123,3 +123,13 @@ class Tests(unittest.TestCase):
             d=Mock()
             draw_track_preview(d,self.c,deck_palette(self.c.theme))
             self.assertIn(f'{seconds}S IDLE',d.text.call_args.args[2])
+
+    def test_track_rows_wrap_once_around_center(self):
+        for names,selected,expected in (('ABCDE',0,[4,5,1,2,3]),('ABCDE',4,[3,4,5,1,2]),
+                                        ('ABCD',0,[4,1,2,3]),('ABC',2,[2,3,1]),
+                                        ('AB',1,[2,1]),('A',0,[1]),('',0,[])):
+            self.c.file_info.update(names=tuple(names),selected=selected)
+            d=Mock()
+            draw_track_preview(d,self.c,deck_palette(self.c.theme))
+            rows=[call.args[2] for call in d.text.call_args_list if call.args[2][0].isdigit()]
+            self.assertEqual([int(row.split(':')[0]) for row in rows],expected)
