@@ -19,6 +19,16 @@ Use the [CPU placement correction](docs/validation/foundation.md#explicit-benchm
 - [Sources, USB cue, menus and tempo](docs/validation/sources.md) — 37 entries
 - [Display, configuration and release preparation](docs/validation/display.md) — 30 entries
 
+## Beta 3 preparation
+
+2026-12-30. Initialized all four chassis point pairs before the two geometry
+passes to address the Beta 2 compiler warning. Recaptured the manual from
+source. All 35 illustrations matched pixel for pixel, so their original
+encodings were retained. The 43-page manual passed automated checks and
+matched the previously reviewed PDF SHA-256
+`e2dc16a1ff72e8b43f3c759e4ae52003c28a9ffc9d8fb4314bcc0a3ad061cc99`.
+No new installation or physical acceptance is claimed.
+
 ## Documentation checks — 2026-12-29
 
 Checked repository Markdown paths, local heading links, fenced blocks,

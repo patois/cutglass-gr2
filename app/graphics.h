@@ -140,7 +140,7 @@ int deck_prepare_theme_chassis(int id,double left,double top,double width,double
  for(int i=0;i<4;i++){double a=atan2(corners[i][1],corners[i][0]);angles[32+i]=a<0?a+tau:a;}
  for(int i=1;i<36;i++){double a=angles[i];int j=i;while(j>0 && angles[j-1]>a){angles[j]=angles[j-1];j--;}angles[j]=a;}
  for(int i=0;i<36;i++){
-  double points[4][2];
+  double points[4][2]={{0}};
   for(int end=0;end<2;end++){
    double a=angles[(i+end)%36],x=cos(a),y=sin(a);
    double edge=fmin(fabs(x)<1e-12?1e20:(x>0?left+width:left)/x,fabs(y)<1e-12?1e20:(y>0?top+height:top)/y);

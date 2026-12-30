@@ -7,6 +7,11 @@ for specialist guides. Earlier task records remain in Git at `62795cd`
 
 ## Installed and published builds
 
+- **Beta 3 candidate** — `v0.3.0-beta.3` includes folder search, wrapping
+  FILE previews and explicit initialization of the chassis vertices for
+  compiler portability. [Manual checks](VALIDATION.md#beta-3-preparation)
+  passed. Verify the native bundle, installer, source export and GitHub
+  checks before publication. Hands-on acceptance remains open.
 - **Installed development build** — `c6894a5`, runtime `918d8dc6`, verified
   on the GR-2 on 2026-12-29. SEARCH starts at the open folder and FILE
   track previews wrap. [Scripted checks](VALIDATION.md#folder-search-and-file-track-selection--2026-12-29)
@@ -15,8 +20,7 @@ for specialist guides. Earlier task records remain in Git at `62795cd`
 - **Public Beta 2** — [v0.3.0-beta.2](https://github.com/patois/cutglass-gr2/releases/tag/v0.3.0-beta.2)
   at `17fdc99`, runtime `aac8b2d2`. [Launch verified](VALIDATION.md#beta-2-deployment-and-draft)
   before the search update. [Source and ARM64 downloads verified](VALIDATION.md#beta-2-binary-publication).
-  Keep the published tag fixed. Resolve the Ubuntu compiler warning in
-  `app/graphics.h` and rerun CI before releasing changed source under a new version.
+  Keep the published tag fixed.
   Repeat grouped playback, scratch and Files tests before attributing performance gains.
 
 ## Documentation cleanup — 2026-12-29

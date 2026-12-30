@@ -40,8 +40,7 @@ that deck again. See [Save a live passage](docs/manual/MANUAL.md#save-a-live-pas
 
 [Take the screenshot tour](TOUR.md) · [Read the user manual](docs/manual/MANUAL.md) · [Look up a control](CONTROLS.md)
 
-The instructions above describe the current source. The [Beta 2 downloads](https://github.com/patois/cutglass-gr2/releases/tag/v0.3.0-beta.2)
-predate folder search and wrapping track previews. See the [release notes](RELEASE_NOTES.md).
+[Download Beta 3 for GR-2](https://github.com/patois/cutglass-gr2/releases/tag/v0.3.0-beta.3) · [Release notes](RELEASE_NOTES.md)
 
 ## Get started
 

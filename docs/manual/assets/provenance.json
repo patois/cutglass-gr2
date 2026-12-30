@@ -288,7 +288,7 @@
     "app/frame_profile.py": "11117b43b9d51aad145d18c5967cae9f2dde30d50865afcb49547b06d5b372fb",
     "app/geometry.py": "a95a10a615ed24f91090aa09baaa9426c6ff8ab5eced05732b980d3b8fd2a849",
     "app/gpu_vinyl.py": "1e38370439716498580a4ebc4846237b90fc5272e8772d2599ed251b560d28b3",
-    "app/graphics.h": "7037752fe613fa211ad2273eb7f6d0623b454dcd71794c8256d19462ddaa443d",
+    "app/graphics.h": "0939921f1f26d3735c932c2babfda3b1160dc61dd5565dc1a83e9f7d9e62397d",
     "app/hand_observer.h": "2ae4f088c5de17501ae93878297a8f323afce973e315c6ac8380714856cea326",
     "app/hf_limiter.h": "9ced8866f5c621454aa8dcecc5d21360f478084c9f1a8ce7b27911711052906d",
     "app/input_trace.py": "e74c86176007b0e0a9361f23bc5b6da773b20fefcbad409451e30579b0d92a38",
