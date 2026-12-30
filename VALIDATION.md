@@ -19,6 +19,24 @@ Use the [CPU placement correction](docs/validation/foundation.md#explicit-benchm
 - [Sources, USB cue, menus and tempo](docs/validation/sources.md) — 37 entries
 - [Display, configuration and release preparation](docs/validation/display.md) — 30 entries
 
+## Beta 3 publication
+
+2026-12-30. Published [v0.3.0-beta.3](https://github.com/patois/cutglass-gr2/releases/tag/v0.3.0-beta.3)
+at `bd9b3ca`. Host and Debian 12 ARM64 suites each passed 1,222 tests.
+The native application build passed graphics, controller, audio, decoder
+and session checks. The tempo worker was rebuilt with verified headers.
+The build reused verified source-built ONNX Runtime, converted model and
+FFmpeg dependencies. [Ubuntu CI](https://github.com/patois/cutglass-gr2/actions/runs/52740719220)
+passed and produced the same 751-file source archive as the local export.
+
+Runtime `6f5b2af1` matched the tagged source lock. All 513 files verified
+and two repacks were byte-identical. The packaged installer preserved
+synthetic recordings, preferences, custom launcher metadata and the previous
+release through a Beta 2 upgrade and Beta 3 reinstall in temporary storage.
+All eight public asset digests matched. Runtime SHA-256
+`5517e971ee569c8bda10bbb28632f5a6a86167fcc0de051270ae41b48d643a68`.
+No physical installation or acceptance test was performed.
+
 ## Beta 3 preparation
 
 2026-12-30. Initialized all four chassis point pairs before the two geometry

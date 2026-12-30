@@ -7,11 +7,10 @@ for specialist guides. Earlier task records remain in Git at `62795cd`
 
 ## Installed and published builds
 
-- **Beta 3 candidate** — `v0.3.0-beta.3` includes folder search, wrapping
-  FILE previews and explicit initialization of the chassis vertices for
-  compiler portability. [Manual checks](VALIDATION.md#beta-3-preparation)
-  passed. Verify the native bundle, installer, source export and GitHub
-  checks before publication. Hands-on acceptance remains open.
+- **Public Beta 3** — [v0.3.0-beta.3](https://github.com/patois/cutglass-gr2/releases/tag/v0.3.0-beta.3)
+  at `bd9b3ca`, runtime `6f5b2af1`. Includes folder search, wrapping FILE
+  previews and the chassis compiler fix. [Build and downloads verified](VALIDATION.md#beta-3-publication).
+  Next verify this package on the instrument and complete hands-on checks.
 - **Installed development build** — `c6894a5`, runtime `918d8dc6`, verified
   on the GR-2 on 2026-12-29. SEARCH starts at the open folder and FILE
   track previews wrap. [Scripted checks](VALIDATION.md#folder-search-and-file-track-selection--2026-12-29)
