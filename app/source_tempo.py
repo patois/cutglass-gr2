@@ -9,7 +9,7 @@ import os
 from pathlib import Path
 import threading
 import time
-from tempo_lock import TempoLock
+from live_tempo import LiveTempoLock
 from tap_tempo import speed
 from tempo_model import native_pulse_supported
 from tempo_analysis import ANALYZER_VERSION,TrackEvidence
@@ -98,7 +98,7 @@ class SourceBeatCounters:
         if budget is not None:
             for deck in session.audio.decks:deck.analysis_budget=budget
         self.analysis_cpu=analysis_cpu
-        self.session=session;self.decoder_factory=decoder_factory;self.cache=OrderedDict();self.clock=clock;self.trackers=[TempoLock(),TempoLock()];self.capture_progress=[None,None];self.capture_stalled=[False,False];self.capture_routes=[None,None];self.tracking=()
+        self.session=session;self.decoder_factory=decoder_factory;self.cache=OrderedDict();self.clock=clock;self.trackers=[LiveTempoLock(),LiveTempoLock()];self.capture_progress=[None,None];self.capture_stalled=[False,False];self.capture_routes=[None,None];self.tracking=()
         self._readings=UNSET;self.model_status=[];self.stop=threading.Event();self.lock=threading.Lock();self.decoders={}
         self.file_update=threading.Event();self.cache_writer=threading.Lock()
         self.sample_enabled=session.router.current.beats

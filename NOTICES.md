@@ -41,6 +41,12 @@ these corresponding source inputs; they contain no personal recordings.
 
 See LICENSING.md for component boundaries and distribution requirements.
 
+The LIVE pulse matcher in app/live_tempo.py and app/live_pulse.h adapts
+Audio Station's pulse worker at 6870304 (2026, Audio Station contributors)
+under the Cutglass Careware Source-Available License 1.0. The adaptations
+of its backbeat and continuity tests and synthetic impulse generator retain
+their MIT terms. See LICENSES/Audio-Station-MIT.txt.
+
 Source-tempo analysis also uses Beat This! small0, by Francesco Foscarin,
 Jan Schlüter and Gerhard Widmer (CPJKU), and ONNX Runtime (Microsoft and
 contributors). Their upstream code and the published Beat This! model weights

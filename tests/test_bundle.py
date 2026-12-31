@@ -22,6 +22,15 @@ class Tests(unittest.TestCase):
             bundle.install(archive,root/'install')
             self.assertEqual(release_info(root/'install/current'),('1.2.3',identity[:12]))
 
+    def test_live_tempo_needs_the_matcher_and_its_retained_license(self):
+        with tempfile.TemporaryDirectory() as name:
+            root=Path(name);src=root/'src';self.source(src);archive=root/'app.tar.gz'
+            (src/'source_tempo.py').write_text('from live_tempo import LiveTempoLock')
+            for path in ('live_tempo.py','LICENSES/Audio-Station-MIT.txt'):
+                with self.assertRaisesRegex(ValueError,'LIVE tempo'):bundle.pack(src,archive)
+                p=src/path;p.parent.mkdir(exist_ok=True);p.write_text('fixture')
+            bundle.pack(src,archive);bundle.verify(archive)
+
     def test_shared_vinyl_requires_module_and_both_build_generated_assets(self):
         with tempfile.TemporaryDirectory() as name:
             root=Path(name);src=root/'src';self.source(src);archive=root/'app.tar.gz'

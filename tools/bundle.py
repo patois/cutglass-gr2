@@ -31,6 +31,8 @@ def pack(source,output):
             # Builder umask must not make installed runtime files unreadable.
             modes[name]=0o755 if path.stat().st_mode&0o111 else 0o644
     if any(b'SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0' in data[:1000] for name,data in files.items() if name.endswith('.py')) and 'licensing.json' not in files:raise ValueError('Missing careware license boundary documents')
+    if b'from live_tempo import' in files.get('source_tempo.py',b'') and not {'live_tempo.py','LICENSES/Audio-Station-MIT.txt'}<=files.keys():
+        raise ValueError('Missing LIVE tempo module or license')
     if b'from record_angle import' in files.get('controls.py',b'') and 'record_angle.py' not in files:
         raise ValueError('Missing record-angle integration module')
     if b'from ui_batch import' in files.get('display.py',b'') and 'ui_batch.py' not in files:raise ValueError('Missing UI batching integration module')
@@ -141,6 +143,8 @@ def inspect(archive,stage_member=None):
     if 'licensing.json' in seen:
         required.update(('LICENSING.md','LICENSES/Cutglass-Careware-Source-Available-1.0.txt','LICENSES/MIT.txt','LICENSES/GPL-3.0.txt','LICENSES/FFmpeg-LGPL-2.1.txt'))
         licensing=metadata['licensing.json']
+        if 'app/live_tempo.py' in licensing.get('covered_files',()):
+            required.update(('live_tempo.py','LICENSES/Audio-Station-MIT.txt'))
         if licensing.get('format')!=1 or licensing.get('primary_license')!='LicenseRef-Cutglass-Careware-Source-Available-1.0' or licensing.get('previous_grants_preserved') is not True:raise ValueError('Invalid runtime licensing boundaries')
         for source,want in licensing.get('external_mit_files',{}).items():
             if not source.startswith('app/') or hashes.get(source[4:])!=want:raise ValueError('Independent MIT runtime module mismatch')

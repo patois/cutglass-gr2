@@ -16,6 +16,7 @@ typedef struct {
  double window[TEMPO_FFT],previous[TEMPO_FFT/2+1],floor[TEMPO_FFT/2+1],level[3];
  double noise_previous,noise_level;BeatFeatures energy;uint64_t frames,ticks;int hop,whiten;
  float *model_pcm;uint64_t generation;int direct_pulse;double bass_support; /* Worker-owned snapshot. */
+ struct LivePulse *pulse; /* Optional, allocated only for a LIVE capture. */
 } SpectralTempo;
 static void spectral_init(SpectralTempo *s,int whiten){
  memset(s,0,sizeof(*s));s->whiten=whiten;
@@ -35,8 +36,9 @@ static void spectral_init(SpectralTempo *s,int whiten){
  }
 }
 static void spectral_reset(SpectralTempo *s){
+ struct LivePulse *pulse=s->pulse;
  float *pcm=s->model_pcm;uint64_t generation=s->generation+1;int whiten=s->whiten;
- spectral_init(s,whiten);s->model_pcm=pcm;s->generation=generation;
+ spectral_init(s,whiten);s->pulse=pulse;s->model_pcm=pcm;s->generation=generation;
 }
 static void spectral_fft_middle(const SpectralTempo *restrict s,double *restrict re,double *restrict im){
  for(int length=8;length<TEMPO_FFT;length*=2){

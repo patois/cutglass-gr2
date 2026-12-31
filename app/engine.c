@@ -32,6 +32,7 @@
 #include "beat_features.h"
 #include "tempo.h"
 #include "spectral_tempo.h"
+#include "live_pulse.h"
 #include "graphics.h"
 #include "pressing_light.h"
 #include "peak_guard.h"
@@ -1917,9 +1918,20 @@ double deck_tempo(Engine *e,int vinyl,double *confidence){
 void *deck_tempo_open(int whiten){
  SpectralTempo *s=malloc(sizeof(*s));if(s)spectral_init(s,whiten);return s;
 }
-void deck_tempo_close(SpectralTempo *s){if(s){free(s->model_pcm);free(s);}}
+void deck_tempo_close(SpectralTempo *s){if(s){free(s->pulse);free(s->model_pcm);free(s);}}
 int deck_tempo_push(SpectralTempo *s,const float *pcm,int frames){return s && spectral_push(s,pcm,frames);}
-double deck_tempo_context(SpectralTempo *s){return s?fmin(16.,s->frames/48000.):0.;}
+/* Causal offline replay feeds decoded float chunks through the same LIVE
+ * history as a capture. Reject corrupt chunks before advancing any hop. */
+int deck_tempo_live_push(SpectralTempo *s,const float *pcm,int frames){
+ if(!s || !pcm || frames<0 || frames>RATE*16 || !pcm_samples_finite(pcm,frames*2))return 0;
+ if(!s->pulse && !(s->pulse=calloc(1,sizeof(*s->pulse))))return 0;
+ return live_push(s,pcm,frames);
+}
+double deck_tempo_context(SpectralTempo *s){
+ if(!s)return 0;
+ uint64_t frames=s->pulse?s->ticks*BEAT_HOP+s->hop:s->frames;
+ return fmin(16.,frames/48000.);
+}
 uint64_t deck_tempo_generation(SpectralTempo *s){return s?s->generation:0;}
 int deck_tempo_direct_pulse(SpectralTempo *s){return s?s->direct_pulse:0;}
 double deck_tempo_bass_support(SpectralTempo *s){return s?s->bass_support:0.;}
@@ -1957,6 +1969,7 @@ int deck_tempo_result(SpectralTempo *s,double *rows,double *summary){
  * mutex before FFT work. Cursor also remembers the capture-source epoch. */
 int deck_tempo_capture(Engine *e,SpectralTempo *s,uint64_t *cursor){
  if(!e || !s || !cursor)return 0;
+ if(!s->pulse && !(s->pulse=calloc(1,sizeof(*s->pulse))))return 0;
  pthread_mutex_lock(&e->lock);
  uint64_t end=e->written,epoch=e->tempo_epoch;
  uint64_t first=oldest(e);if(first<epoch)first=epoch;
@@ -1970,7 +1983,8 @@ int deck_tempo_capture(Engine *e,SpectralTempo *s,uint64_t *cursor){
   if(current_epoch!=epoch || cursor[0]<oldest(e)){pthread_mutex_unlock(&e->lock);spectral_reset(s);return 0;}
   copy_live_block(e,cursor[0],pcm,count);
   pthread_mutex_unlock(&e->lock);
-  spectral_push(s,pcm,count);cursor[0]+=count;
+  if(!live_push(s,pcm,count)){spectral_reset(s);return 0;}
+  cursor[0]+=count;
  }
  return 1;
 }

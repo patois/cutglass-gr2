@@ -15,7 +15,7 @@ import time
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
 from playlist import Decoder,RATE,MAX_READ
 from tempo_analysis import Analyzer,TrackEvidence,ANALYZER_VERSION
-from tempo_lock import TempoLock
+from live_tempo import LiveTempoLock
 
 
 def metrics(rows,tolerance=.04):
@@ -28,7 +28,7 @@ def metrics(rows,tolerance=.04):
 
 
 def analyze(lib,decoder,row,live=False,whiten=False):
-    track=decoder.probe(row['path']);evidence=TrackEvidence();tracker=TempoLock()
+    track=decoder.probe(row['path']);evidence=TrackEvidence();tracker=LiveTempoLock() if live else None
     position=last=0;first=None;contour=[];value=None;confidence=0
     wall=time.monotonic();cpu=time.process_time()
     with Analyzer(lib,whiten=whiten) as analyzer:
@@ -44,7 +44,7 @@ def analyze(lib,decoder,row,live=False,whiten=False):
                 if paced:time.sleep(max(0.,wall+position/RATE-time.monotonic()))
             if live or position-last>=RATE*16 or position==track.frames:
                 result=analyzer.result();last=position
-                if live:value,confidence=tracker.observe(result,position/RATE,'corpus')
+                if live:value,confidence=tracker.observe(result,position/RATE,analyzer.epoch)
                 else:evidence.add(result);value,confidence=evidence.result()
                 if value and first is None:first=position/RATE
                 contour.append(dict(seconds=position/RATE,bpm=value,confidence=confidence,ambiguity=result['ambiguity'],locked=tracker.locked if live else False))

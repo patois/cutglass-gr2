@@ -4,6 +4,27 @@ See [the roadmap](ROADMAP.md) for current priorities and the last verified
 installation. Add dated results here with the revision, environment, measured
 scope and remaining limits. Distinguish scripted checks from hands-on use.
 
+## LIVE beat counters — 2026-12-31
+
+The comparison uses synthetic stereo input with known timing. The
+[paired benchmark](TEMPO_ANALYSIS.md#live-pulse-selection) gives the previous
+and new LIVE locks identical native and model observations. Capture tests
+also exercise gaps, source changes, irregular block sizes and expiry.
+Instrument measurements are separate from synthetic accuracy checks.
+
+The first instrument comparison with model inference disabled used 512
+full-window polls per build on the physical GR-2. Eight alternating passes
+per build measured thread CPU time for capture, native analysis and lock
+decisions. The input switched from 128 to 90 BPM. Beta 3 averaged 14.074 ms
+per deck per poll. The first implementation averaged 14.530 ms. Two polls
+per second on two decks add about 0.18% of one core in that comparison.
+Model inference and presentation timing were outside this measurement.
+
+The host sanitizer check exercised 310 one-second windows with irregular
+input blocks, silence, restarts, resets and 40–240 BPM candidates. Address
+and undefined-behavior sanitizers reported no errors. The new native state
+uses 16,320 bytes per active LIVE analyzer. FILE allocates none of it.
+
 ## Earlier measurements
 
 The archive preserves the original log order within each file. Some topics

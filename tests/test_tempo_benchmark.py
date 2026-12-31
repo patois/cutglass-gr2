@@ -14,7 +14,7 @@ class Tests(unittest.TestCase):
     def test_live_model_replay_paces_chunks_and_updates_capture_cursor(self):
         clock=[0.];observed=[];waits=[]
         class Analysis:
-            def __init__(self,*args,**kwargs):self.model=object();self.cursor=[0];self.live=False
+            def __init__(self,*args,**kwargs):self.model=object();self.cursor=[0];self.live=False;self.epoch=(0,0)
             def __enter__(self):return self
             def __exit__(self,*args):pass
             def push(self,data):pass

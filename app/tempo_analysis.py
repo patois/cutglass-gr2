@@ -3,6 +3,7 @@
 import ctypes as C
 import math
 import mmap
+from live_tempo import pulse_window
 from tempo_model import FRAMES,MODEL_REVISION,ModelSlot,pool_for
 
 ANALYZER_VERSION = ('spectral-hypotheses', 5, 'percussion-meter', MODEL_REVISION, False, 48000, 480, 2048)
@@ -18,6 +19,14 @@ class Analyzer:
             ('deck_tempo_result',[C.c_void_p,C.c_void_p,C.c_void_p],C.c_int),
             ('deck_tempo_capture',[C.c_void_p,C.c_void_p,C.c_void_p],C.c_int)):
             fn=getattr(lib,name);fn.argtypes=args;fn.restype=result
+        self.live_push=getattr(lib,'deck_tempo_live_push',None)
+        if self.live_push:
+            self.live_push.argtypes=[C.c_void_p,C.c_void_p,C.c_int]
+            self.live_push.restype=C.c_int
+        self.live_metrics=getattr(lib,'deck_tempo_live_metrics',None)
+        if self.live_metrics:
+            self.live_metrics.argtypes=[C.c_void_p,C.c_void_p,C.c_int,C.c_void_p,C.c_void_p]
+            self.live_metrics.restype=C.c_int
         self.context=getattr(lib,'deck_tempo_context',None)
         if self.context:self.context.argtypes=[C.c_void_p];self.context.restype=C.c_double
         self.generation=getattr(lib,'deck_tempo_generation',None)
@@ -49,7 +58,8 @@ class Analyzer:
     def push(self,samples):
         if len(samples)%2:raise ValueError('Expected stereo source samples')
         pcm=(C.c_float*len(samples)).from_buffer(samples)
-        if not self.lib.deck_tempo_push(self.handle,pcm,len(samples)//2):raise ValueError('Invalid tempo PCM chunk')
+        push=self.live_push if self.live and self.live_push else self.lib.deck_tempo_push
+        if not push(self.handle,pcm,len(samples)//2):raise ValueError('Invalid tempo PCM chunk')
         self.frames+=len(samples)//2
     def capture(self,deck):
         self.live=True;result=bool(self.lib.deck_tempo_capture(deck,self.handle,self.cursor))
@@ -73,6 +83,8 @@ class Analyzer:
         result=dict(bpm=summary[0] or None,confidence=summary[1],ambiguity=summary[2],context_seconds=self.context(self.handle) if self.context else None,
                     direct_pulse=bool(self.direct(self.handle)) if self.direct else False,bass_support=self.bass(self.handle) if self.bass else 0.,
                     candidates=[tuple(rows[3*i:3*i+3]) for i in range(count)])
+        if self.live and self.live_metrics:
+            result['live_window']=pulse_window(self.live_metrics,self.handle,rows,result)
         return result
 
     def defer_file(self,native):
@@ -83,7 +95,15 @@ class Analyzer:
 
     def result(self,native=None):
         result=self.native_result() if native is None else native
-        if self.model:return self.model.result(result,self.cursor[0] if self.live else self.frames,self.epoch,self.snapshot,live=self.live)
+        if self.model:
+            mark=self.cursor[0] if self.live else self.frames
+            result=self.model.result(result,mark,self.epoch,self.snapshot,live=self.live)
+            if self.live and self.model.latest and result.get('live_window'):
+                # Model requests use the absolute capture head. Drum times
+                # start again at the most recent source boundary.
+                bpm,quality,when=self.model.latest
+                stamp=result['live_window'].at-(mark-when)/48000
+                result=dict(result,live_model=(bpm,quality,stamp))
         return result
     def close(self):
         if self.model:self.model.close();self.model=None

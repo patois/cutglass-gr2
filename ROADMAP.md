@@ -5,6 +5,16 @@ This file owns current status. See [controls](CONTROLS.md) for mappings,
 for specialist guides. Earlier task records remain in Git at `62795cd`
 (`git show 62795cd:ROADMAP.md`).
 
+## LIVE beat counters — 2026-12-31
+
+Cutglass now applies Audio Station’s accent, backbeat and continuity checks
+to both LIVE inputs. The change reuses each deck’s background analyzer and
+keeps the existing model budget, FILE cache and playback path. Tests cover
+short fills, capture pauses and silent gaps. The physical analyzer cost
+check passed. Next compare frame times and audio against Beta 3 during
+dual-deck playback and scratching. Real half-time and double-time changes can take longer to confirm.
+See [validation](VALIDATION.md#live-beat-counters--2026-12-31).
+
 ## Installed and published builds
 
 - **Public Beta 3** — [v0.3.0-beta.3](https://github.com/patois/cutglass-gr2/releases/tag/v0.3.0-beta.3)

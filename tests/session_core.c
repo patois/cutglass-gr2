@@ -94,7 +94,14 @@ static void check_stem_worker(int source_only){
   SpectralTempo *x=deck_tempo_open(0),*y=deck_tempo_open(0);assert(x && y);
   uint64_t cx[2]={0},cy[2]={0};
   assert(deck_tempo_capture(a->deck[d],x,cx) && deck_tempo_capture(b->deck[d],y,cy));
-  assert(x->ticks && !memcmp(cx,cy,sizeof(cx)) && !memcmp(x,y,sizeof(*x)));
+  assert(x->ticks && !memcmp(cx,cy,sizeof(cx)));
+  /* Compare the complete histories including the separate LIVE allocation.
+   * Each worker must own its own buffer, even for identical captures. */
+  assert(x->pulse && y->pulse && x->pulse!=y->pulse);
+  assert(!memcmp(x->pulse,y->pulse,sizeof(*x->pulse)));
+  SpectralTempo snapshot;memcpy(&snapshot,y,sizeof(snapshot));
+  snapshot.pulse=x->pulse;
+  assert(!memcmp(x,&snapshot,sizeof(*x)));
   deck_tempo_close(x);deck_tempo_close(y);
  }
  for(int j=0;j<2;j++){

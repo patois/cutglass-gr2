@@ -3,8 +3,8 @@
 Cutglass estimates the source's pulse over a series of attacks. It does not
 synchronize playback, delay the audio, or infer tempo from scratched output.
 The original native analysis is supplemented by a separately source-built
-CPU beat-model worker. Both LIVE capture routes and decoded files use the same
-hybrid policy. Start with [display timing](#when-the-bpm-display-updates)
+CPU beat-model worker. Both LIVE capture routes and decoded files use these
+features. LIVE applies [additional pulse and continuity checks](#live-pulse-selection). Start with [display timing](#when-the-bpm-display-updates)
 and [playback priority](#playback-priority). The [hybrid architecture](#version-4-hybrid-implementation--2026-12-18),
 [version 5 timing](#version-5-timing-update--2026-12-21) and
 [FILE opening estimates](#file-opening-estimates--2026-12-21) build on the
@@ -27,6 +27,41 @@ credible pulse shows NO ESTIMATE.
 LIVE sampling keeps its half-second interval. A deck using the other deck
 as its source reuses that poll's estimate, including the source deck's
 speed adjustment. Additional FILE notifications never count as LIVE votes.
+
+## LIVE pulse selection
+
+LIVE uses the pulse selection and stabilization approach from Audio Station.
+The capture analyzer groups the existing crossover energies into 10 ms
+observations. It compares the spacing of attacks, bass accents and backbeats
+with the native tempo candidates and the most recent usable model result.
+These cues help distinguish the pulse from offbeats, hats and half or double
+time. The display waits for corroboration across polls, tolerates missing
+accents, and asks for stronger support before switching octaves. It can take
+longer to follow a real half-time or double-time change.
+
+A stopped capture cannot keep a reading alive. On return from at least 1.8 s
+of silence, the analyzer starts a new evidence window. Neither the old pulse
+nor a pending model result can vote for the new section. The source clock
+and raw capture chronology continue across the gap.
+
+Scratching and slow frames continue to defer sampling. If the sixteen-second
+capture history rolls over during a gesture, the worker analyzes that new
+window from scratch. A current pulse that agrees with an unexpired reading
+can replace it on the first poll. A different pulse needs corroboration.
+
+The extra checks run on the background path after releasing the capture
+lock. They use bounded histories and the existing model schedule, with no
+extra spectral transform, inference process or playback buffer. The FILE
+estimator, cache version, manual overrides and pitch scaling are unchanged.
+
+Run `python3 tests/live_benchmark.py --runtime build/runtime` after the native
+build to compare the previous lock and LIVE on the same synthetic signals.
+Omit `--runtime` for the native-only check. The test delivers completed model
+jobs on the next half-second poll to make the comparison reproducible in
+source time. It reports the first reading after the last miss within a 2%
+tolerance and requires at least five seconds of stable readings at the end.
+Times for tempo changes start at the switch. This measures the decisions on
+known signals. Test responsiveness and audio under load on the instrument.
 
 ## Worker features and bounded context
 
@@ -99,8 +134,9 @@ by 0.7. This documented metrical heuristic is not blind doubling or a preferred
 DJ BPM range. It can still choose the wrong intended metre. Candidates retain
 periodicity strength separately from sequence/fusion score. The result also
 reports the strongest competing level's score ratio as ambiguity; a near tie
-reduces published confidence by 25%. LIVE keeps the existing confidence/time
-lock and signal expiry, so overlapping windows are not independent evidence.
+reduces published confidence by 25%. LIVE uses the additional drum and
+continuity checks above. Repeated polls without new attacks cannot refresh
+the displayed lock.
 The sequence check is a bounded grid/regression comparison, not a variable-tempo
 dynamic-programming tracker. Changing-tempo music remains a limitation.
 
@@ -162,9 +198,10 @@ The manifest is a JSON list of objects with opaque `id`, audio `path`, annotated
 `bpm`, and `split` (`development` or `held-out`). Keep manifests, music and
 reports outside the source checkout. Reports omit paths and audio; use opaque
 IDs without personal metadata. `--live` causally replays half-second chunks
-through TempoLock, recording the input-context length at first acquisition;
-with a model worker present it uses the asynchronous LIVE policy and paces
-source chunks in real time, so completion latency and source age remain causal.
+through the LIVE pulse analyzer and lock, recording the input-context length
+at first acquisition. With a model worker present it uses the asynchronous
+LIVE policy and paces source chunks in real time, so completion latency and
+source age remain causal.
 Without a model worker, native-only replay can run faster than real time.
 Neither mode is a physical input/timing test. `--whiten` selects the optional whitening
 experiment. Repeated `--baseline` arguments accept externally generated JSON
@@ -300,9 +337,9 @@ known failures against the published 90-BPM references. Tap Tempo remains the
 available manual correction. See VALIDATION.md for source credits, exact values
 and the distinction between analyzer preflight and installed workflow checks.
 
-## Candidate-distribution LIVE development
+## Candidate-distribution LIVE fallback
 
-The development branch integrates full candidate distributions over time before
+The fallback integrates full candidate distributions over time before
 scalar locking. A four-second exponential decay uses elapsed observation time;
 repeated overlapping windows are not counted as independent samples. At most one
 candidate contributes per small tempo neighbourhood in each observation. A
@@ -310,10 +347,9 @@ consistent leading neighbourhood is required for 2.5 seconds before acquisition
 feedback; existing lock/reacquisition hysteresis still applies. Close competing
 hypotheses suppress provisional output. Historical support alone cannot refresh
 a lock without current matching evidence, and native capture epochs invalidate
-old evidence even if the route name stays the same. The causal benchmark uses
-this path and includes lock state in its contours. The change remains uninstalled
-pending musical and physical workload evaluation; no capture/output buffering or
-reconstruction behavior is changed. See ROADMAP.md for active status.
+old evidence even if the route name stays the same. LIVE retains this path
+as a fallback when drum measurements cannot choose a level. The causal
+benchmark includes lock state in its contours. See ROADMAP.md for active status.
 
 ## Historical percussion-role version 3 experiment
 

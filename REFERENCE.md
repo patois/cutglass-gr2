@@ -428,9 +428,9 @@ rhythmic regions while ignoring silence. Reads, model requests and memory stay
 bounded; short explicitly looped sources are tiled. Strongly conflicting levels
 can remain unknown. Analyzer-versioned results are cached by source identity.
 Automatic metre selection remains fallible; Tap Tempo provides manual correction.
-Version 4 source passes its native build and finite physical application tests.
-Final package installation/reopening and owner listening/feel acceptance remain
-pending; see ROADMAP.md for the installed version and remaining checks.
+LIVE compares attack spacing, bass accents and backbeats across polls. On
+return from a silent break of at least 1.8 seconds it waits for fresh support.
+See [the roadmap](ROADMAP.md) for the installed version and remaining checks.
 See [tempo analysis](TEMPO_ANALYSIS.md) for methods, benchmark instructions and
 unverified music/physical acceptance. EMBER uses
 yellow Deck 1 and red Deck 2 vinyl, matching the deck accents unless ALWAYS
