@@ -53,6 +53,162 @@ stream to both LIVE decks at the same nonzero gain. Regression tests cover
 budget changes between reads, different gains, source and file changes,
 pending locks, pitch and RPM, capture stalls, expiry and resource failure.
 
+### Accuracy and response
+
+The paired test ran the source-built model on Debian 12 ARM64. Both locks
+saw the same native candidates every half second. Each received the results
+of the model work it requested. Every reading in the last five seconds had
+to be within 2% of the target to pass.
+Time to settle starts at the beginning of the signal or the tempo change.
+Medians include only successful cases. The synthetic time base delivers a model
+result on the following poll and excludes inference latency.
+
+| Input | Previous passes | LIVE passes | Previous median | LIVE median |
+| --- | ---: | ---: | ---: | ---: |
+| 24-second patterns at 50–210 BPM | 56/64 | 64/64 | 8.0 s | 4.5 s |
+| Changes of drum pattern at fixed tempo | 8/8 | 8/8 | 8.0 s | 4.5 s |
+| Sustained tempo changes | 8/12 | 12/12 | 19.75 s | 7.0 s |
+
+The new readings settled in 6–9.5 seconds after a sustained change. The
+previous lock missed the four 90 ↔ 180 BPM changes. For the eight changes
+both locks tracked, the respective medians were also 19.75 and 7 seconds.
+Across all 84 cases, model requests fell from 133 to 77. Independent model
+histories reproduced all 84 reference scores from the first comparison.
+
+Cutglass also received the eight ten-second inputs from Audio Station’s
+double-time hat regression test at revision `091e2a0`. These include extra
+bass accents, missing beats, loud subdivisions and reversed polarity in
+one channel. At ten seconds, the previous Cutglass lock was correct on
+three, doubled four and had no reading on one. The new lock was within
+2% on all eight at every poll from 6 to 10 seconds. This compares tempo
+only. Audio Station’s buffered visualization phase is outside this test.
+
+In a separate real-time decoder replay, a busy 128 BPM input first locked at
+4.5 seconds and stayed within 2 BPM through the end at 24 seconds.
+
+An additional stress check used 72 synthetic 20-second inputs at 45–238 BPM,
+with missing beats, extra bass accents, swing and polarity inversion. The
+previous lock was within 2% on the final ten polls in 32 cases and the new
+one in 61, including every previous pass. Missing readings counted as misses.
+All 11 remaining errors were at half or double the target.
+Tap Tempo remains available for ambiguous metre.
+
+### Playback cost and signal comparison
+
+Repeating the 512-poll CPU test on the GR-2 for the final analyzer gave
+14.165 ms per poll on Beta 3 and 14.726 ms on the update. At two polls
+per second the 0.561 ms increase per deck represents about 0.22% of one
+core for two independent inputs. This measures background thread time
+and excludes model inference and shared-input savings.
+
+A deterministic two-deck render produced identical stereo S16 output on
+both builds, first in the ARM64 builder and then on the GR-2. The 48-second
+test included 2,304,000 frames, 192 analyzer polls, 2,847 blocks with a
+reverse stroke, crossfader movement, pitch and RPM changes, braking and
+resumption. It compares rendered samples without using a physical audio
+output. Listening, tactile feel and end-to-end delay remain separate checks.
+
+### Paired playback on the GR-2
+
+The public Beta 3 package (`6f5b2af1`) and the update (`c21d64f8`) ran in
+separate sessions through the launcher. Each version played four scripted
+runs totaling 444 seconds. For the update, one short run and the mixed
+run used a staging tree. The SHA-256 hashes of all 514 payload files
+apart from build provenance matched the package. The remaining two runs
+used the verified archive. Both versions used the SILVER two-deck view,
+a 6 ms output buffer at 48 kHz, low trim and identical diagnostics. The
+audio source was synthetic stereo PCM sent over USB.
+
+- Two 88-second runs used a 90 BPM pattern with loud subdivisions, swing,
+  timing variation and missing hits. The input switched to 120 BPM at 30 s.
+- A 180-second run switched from 180 to 90 BPM at 40 s, doubled for a
+  four-second fill at 100 s and returned to 180 BPM at 132 s.
+- One more 88-second run paired the first pattern with a 128 BPM WAV on
+  deck two. FILE stayed in READY and playing on both builds.
+- Every run included simultaneous scripted strokes on both platters from
+  58 to 78 s. They used the app's contact handler and real playback.
+
+| Physical GR-2 measurement | Beta 3 | Update |
+| --- | ---: | ---: |
+| Frames | 26,604 | 26,607 |
+| Mean FPS | 59.901 | 59.909 |
+| 99th percentile frame interval | 18.71 ms | 18.11 ms |
+| Longest frame interval | 29.93 ms | 31.09 ms |
+| Intervals over 20 ms | 127 | 91 |
+| Intervals over 33.33 ms | 0 | 0 |
+| Mean FPS during strokes | 59.944 | 59.945 |
+| Longest interval during strokes | 19.90 ms | 20.90 ms |
+| Paired contact updates | 4,796 | 4,796 |
+| Output queue delay, median / 95th percentile | 5.83 / 6.00 ms | 5.83 / 6.00 ms |
+| Mean output CPU per block | 253.2 µs | 256.2 µs |
+| USB / output xruns | 0 / 0 | 0 / 0 |
+| Completed model requests | 15 | 9 |
+
+The first stable LIVE readings appeared at 5.0 seconds. The busy input
+settled 6.0 seconds after switching to 120 BPM. Both decks followed the
+step down to 90 BPM in 8.0 seconds and the return to 180 in 8.2 seconds.
+The four-second fill left the reading at 90. Beta 3 took over 42 seconds
+to settle at 90. Only one of its decks returned to 180 before the end.
+
+We scored each LIVE deck at roughly one-second intervals, allowing 12
+seconds after startup and each sustained tempo change. A missing reading
+or an error over 2% counted as a miss. Beta 3 passed 229 of 604 observations.
+The update passed all 604. The fill counted as part of the 90 BPM section.
+During the scripted strokes the update held all 140 LIVE readings. Beta 3
+had 100 blank readings and 40 at the previous tempo. These are repeated
+observations of a held display while the sampler yields to gestures.
+
+Neither version needed USB or output recovery. No sampled status reported
+clipping or limiting.
+The output queue figures are ALSA snapshots at roughly one-second
+intervals. They exclude the input path, conversion and physical response.
+Frame intervals come from the app’s presentation loop. The comparison
+cannot establish end-to-end latency or audible equivalence.
+
+### Splitting and rejoining a LIVE input
+
+A separate 88-second test on each build set +5% pitch on the first deck
+and 45 RPM on the second at 10 s. On the update a 90 BPM source produced
+94.5 and 121.5 respectively. At 16 s both returned to normal. From 20 to
+48 s the second deck used gain 0.7 while the first stayed at 1.0. Both
+followed the switch to 120 BPM. When the gains matched again, both used
+the same estimate. Neither deck ran the analyzer while both were held.
+
+Across the clean runs, calls to the LIVE analyzer fell from 215 to 165.
+Measured sampler thread CPU fell from 4.985 to 3.946 seconds, including
+the cost of reading the retained history after the split. This excludes the
+model subprocess. Frame rates were 59.90 and 59.87 FPS, with 99th percentile
+intervals of 18.96 and 18.89 ms. Both had zero USB and output xruns. An
+initial comparison with an underrun on the sending computer was repeated.
+Only runs with an uninterrupted, isolated source were scored.
+
+### Build and installation
+
+Revision `d5d5883` passed 1,240 tests on the host with prepared theme
+assets and 1,240 in the native Debian 12 ARM64 build. The native audio,
+decoder, rendering, motion, recovery and session checks passed. The build
+used snapshot `20261201T000000Z` and `-O2 -mtune=cortex-a72`. It reused
+the verified source-built FFmpeg and ONNX Runtime caches and converted
+model. It rebuilt the model worker against verified headers. The decoder,
+model executable, weights and graphics library match Beta 3.
+
+The source export matched the commit. The installer and packaging audit
+checked data preservation and byte-identical repackaging.
+
+| Artifact | SHA-256 |
+| --- | --- |
+| Source export | `ef76a60b4c03c553e96133ce959cdc1173069163fa9bb83ec6f53bbba72b606c` |
+| ARM64 package | `6865de04967c7106b8f7456a3e8c6fac87eefc1009d8b4b7ae5edb0d16ab0d3e` |
+| Runtime identity | `c21d64f8d710334e46b94e2423d7a70b9a1ce1c7355382be09aed62581120f72` |
+
+Installed over runtime `918d8dc6` on the physical GR-2. Rechecked all
+515 installed files and verified the normal launcher command, loaded
+engine and active playback. The hardware and application playback pointers
+advanced at about 48 kHz. The launcher entry and saved user data matched
+their pre-install hashes even after startup. Temporary test data was
+removed. Public Beta 3 is unchanged. The scripted tests used synthetic audio.
+Long-term USB reliability, physical touch latency and listening remain open.
+
 ## Earlier measurements
 
 The archive preserves the original log order within each file. Some topics

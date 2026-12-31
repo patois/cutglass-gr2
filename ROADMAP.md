@@ -7,29 +7,25 @@ for specialist guides. Earlier task records remain in Git at `62795cd`
 
 ## LIVE beat counters — 2026-12-31
 
-Cutglass now applies Audio Station’s accent, backbeat and continuity checks
-to both LIVE inputs. The change reuses each deck’s background analyzer and
-keeps the existing FILE cache and playback path. Clear, regular drums
-can skip a model request. The first GR-2 comparison identified a short
-fill that could double the reading. Tests now vary the start of the fill
-and the polling phase. Matching LIVE feeds now share a single observation
-so a busy frame cannot defer only one of two identical analyses. Separate
-routes, different gains and FILE retain independent readings. Next verify
-the shared input and compare frame times and audio against Beta 3 on the
-instrument.
-See [validation](VALIDATION.md#live-beat-counters--2026-12-31).
+**Implemented and deployed.** Both LIVE inputs use Audio Station’s accent,
+backbeat and continuity checks. Matching inputs at the same nonzero gain
+share one analysis. Each deck still applies its own pitch and RPM. FILE
+estimation, caching and playback are unchanged. The GR-2 followed sustained
+tempo changes and held through a short fill and scripted scratching.
+See [validation](VALIDATION.md#live-beat-counters--2026-12-31) for frame
+times, CPU and audio results. Half- and double-time errors remain possible.
+Next assess unfamiliar music, hands-on response and delivered sound.
 
 ## Installed and published builds
 
+- **Installed development build** — `d5d5883`, runtime `c21d64f8`,
+  verified on the GR-2 on 2026-12-31. Includes the LIVE changes above.
+  The launcher entry and saved data survived the upgrade from `918d8dc6`.
 - **Public Beta 3** — [v0.3.0-beta.3](https://github.com/patois/cutglass-gr2/releases/tag/v0.3.0-beta.3)
   at `bd9b3ca`, runtime `6f5b2af1`. Includes folder search, wrapping FILE
   previews and the chassis compiler fix. [Build and downloads verified](VALIDATION.md#beta-3-publication).
-  Next verify this package on the instrument and complete hands-on checks.
-- **Installed development build** — `c6894a5`, runtime `918d8dc6`, verified
-  on the GR-2 on 2026-12-29. SEARCH starts at the open folder and FILE
-  track previews wrap. [Scripted checks](VALIDATION.md#folder-search-and-file-track-selection--2026-12-29)
-  passed. Next check live startup, touch, Operator and uninterrupted playback
-  while scanning. An intermittent synthetic USB FIFO assertion passed on reruns.
+  Used as the physical playback baseline. Hands-on search, touch, Operator
+  and playback during scanning remain open.
 - **Public Beta 2** — [v0.3.0-beta.2](https://github.com/patois/cutglass-gr2/releases/tag/v0.3.0-beta.2)
   at `17fdc99`, runtime `aac8b2d2`. [Launch verified](VALIDATION.md#beta-2-deployment-and-draft)
   before the search update. [Source and ARM64 downloads verified](VALIDATION.md#beta-2-binary-publication).
