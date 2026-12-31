@@ -41,6 +41,18 @@ A 4.5-second minimum held through every fill and followed all 180 sustained
 changes, with a median of 7.7 seconds and a maximum of 8.5 seconds. These
 timings use source time with the optional model disabled.
 
+Revision `75787ef` (runtime `cc6116ce`) passed both 1,235-test suites and
+the native build. In one three-minute GR-2 run only the first deck tracked
+the step down before scratching. The second caught up after the gesture.
+One frame reached 38.32 ms. Neither stream reported an xrun. This package
+was tested in isolation. Separate poll tracing showed that a busy frame
+can defer just the second pass on an identical input.
+
+The follow-up shares one analysis when the session sends the same hardware
+stream to both LIVE decks at the same nonzero gain. Regression tests cover
+budget changes between reads, different gains, source and file changes,
+pending locks, pitch and RPM, capture stalls, expiry and resource failure.
+
 ## Earlier measurements
 
 The archive preserves the original log order within each file. Some topics

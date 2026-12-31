@@ -399,6 +399,15 @@ class LiveTempoLock(TempoLock):
         self.pending=None
         self.agreements=0
 
+    def share_display(self,leader,key):
+        """Keep the hold deadline on a shared input, without borrowing votes."""
+        if self.key!=key:
+            self.reset()
+            self.key=key
+        self.value,self.confidence=leader.value,leader.confidence
+        self.locked,self.last_good=leader.locked,leader.last_good
+        self.last_time=leader.last_time
+
     def observe(self,result,now,key):
         window=result.get('live_window')
         if window is None:return super().observe(result,now,key)

@@ -441,7 +441,7 @@ class SourceBeatCounters:
             close=getattr(self.session.audio.decks[index],'close_tempo',None)
             if close:close()
             return self.base(1-index,(*visited,index),results)
-        try:value,confidence=self.live(index)
+        try:value,confidence=self.live(index,results)
         except (MemoryError,OSError,RuntimeError):
             # Failure to open or resume one LIVE analyzer must leave the
             # sampler running for its peer. Retry on the next regular poll.
@@ -451,8 +451,19 @@ class SourceBeatCounters:
             value,confidence=None,0
         hint='' if value else 'CHECK INPUT' if self.capture_stalled[index] else 'LISTENING'
         return Reading(value,confidence,index,False,hint)
-    def live(self,index):
+    def input_key(self,index):
+        # session_core_append fans one hardware stream out to both capture
+        # rings. Their gain precedes storage, so different trims can produce
+        # different attacks. Never assume standalone decks share a stream.
+        audio=self.session.audio.decks[index]
+        if getattr(audio,'owner',None) is not self.session.audio or audio.source not in ('usb','analog'):
+            return None
+        gain=self.session.controllers[index].values.get('input_gain')
+        if gain is not None and gain>0:return ('input',audio.source,gain)
+
+    def live(self,index,results):
         audio=self.session.audio.decks[index];now=self.clock()
+        stream=self.input_key(index)
         if self.capture_routes[index]!=audio.source:
             self.trackers[index].reset()
             self.capture_progress[index]=None;self.capture_stalled[index]=False;self.capture_routes[index]=audio.source
@@ -470,17 +481,28 @@ class SourceBeatCounters:
                 # analysis history starts after its pre-gap capture head.
                 key=self.trackers[index].key or ('live',index,audio.source,getattr(audio,'tempo_epoch',None))
                 return self.trackers[index].update(None,0.,now,key)
+        # Reuse a completed observation even if the display budget closed
+        # during the first analysis. Each deck still has its own watchdog,
+        # display hold, pitch and RPM. No votes survive a change of source.
+        if stream and stream in results:
+            source,answer=results[stream]
+            if self.input_key(source)==stream:
+                audio.close_tempo()
+                self.trackers[index].share_display(self.trackers[source],('shared',index,audio.source))
+                return answer
+        tracker=self.trackers[index]
         if self.budget is not None and not self.budget.available():
             # No capture, FFT, snapshot or inference admission under pressure.
             # Age the last estimate normally without accumulating stale votes.
-            key=self.trackers[index].key
-            if key is None:return None,0
-            return self.trackers[index].update(None,0.,now,key)
-        value,confidence=audio.tempo(False)
-        evidence=getattr(audio,'tempo_evidence',None)
-        key=('live',index,audio.source,getattr(audio,'tempo_epoch',None))
-        if evidence is not None:return self.trackers[index].observe(evidence,now,key)
-        return self.trackers[index].update(value,confidence,now,key)
+            answer=tracker.update(None,0.,now,tracker.key) if tracker.key else (None,0)
+        else:
+            value,confidence=audio.tempo(False)
+            evidence=getattr(audio,'tempo_evidence',None)
+            key=('live',index,audio.source,getattr(audio,'tempo_epoch',None))
+            answer=(tracker.observe(evidence,now,key) if evidence is not None
+                    else tracker.update(value,confidence,now,key))
+        if stream and self.input_key(index)==stream:results[stream]=index,answer
+        return answer
     def sample(self):
         self.sample_enabled=self.session.router.current.beats
         self.parked=False
@@ -497,6 +519,13 @@ class SourceBeatCounters:
             self.capture_stalled=[False,False];self.capture_progress=[None,None]
             self._readings=UNSET;self.tracking=();self.model_status=[];return self.values
         results={}
+        # When deck one joins deck two, keep the established analyzer
+        # and its pending inference. The returned deck order stays fixed.
+        first,second=(t.key for t in self.trackers)
+        if (second and second[0]=='live' and second[2]==self.session.audio.decks[1].source
+                and (not first or first[0]!='live' or first[2]!=second[2])):
+            stream=self.input_key(1)
+            if stream and self.input_key(0)==stream:self.base(1,results=results)
         self._readings=(self.base(0,results=results),self.base(1,results=results))
         # Do not acquire the inference pool locks or poll its subprocess
         # for diagnostic snapshots during ordinary playback.

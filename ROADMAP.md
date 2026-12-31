@@ -12,8 +12,11 @@ to both LIVE inputs. The change reuses each deck’s background analyzer and
 keeps the existing FILE cache and playback path. Clear, regular drums
 can skip a model request. The first GR-2 comparison identified a short
 fill that could double the reading. Tests now vary the start of the fill
-and the polling phase. Next verify the revised octave hold and compare
-frame times and audio against Beta 3 on the instrument.
+and the polling phase. Matching LIVE feeds now share a single observation
+so a busy frame cannot defer only one of two identical analyses. Separate
+routes, different gains and FILE retain independent readings. Next verify
+the shared input and compare frame times and audio against Beta 3 on the
+instrument.
 See [validation](VALIDATION.md#live-beat-counters--2026-12-31).
 
 ## Installed and published builds

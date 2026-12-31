@@ -472,6 +472,94 @@ class Tests(unittest.TestCase):
         self.assertAlmostEqual(self.counter.sample()[1][0],162)
         self.files[0].mode=False;self.assertEqual(self.counter.sample(),((None,0),(None,0)))
 
+    def shared_inputs(self):
+        calls=[]
+        for i,audio in enumerate(self.audio):
+            audio.owner=self.s.audio
+            audio.source='usb'
+            audio.tempo=lambda _,i=i:calls.append(i) or (90+i*30,.8)
+            audio.close_tempo=lambda:None
+            self.controllers[i].values['input_gain']=1.
+        return calls
+
+    def test_equal_live_feeds_sample_once_even_if_scheduling_closes_between_decks(self):
+        calls=self.shared_inputs()
+        c=self.counter;now=[0.]
+        c.clock=lambda:now[0]
+        c.budget=SimpleNamespace(available=lambda:len(calls)==int(now[0]*2))
+        for i in range(8):
+            now[0]=i*.5
+            left,right=c.sample()
+            self.assertEqual(left,right)
+            self.assertEqual(left[0],90)
+            self.assertAlmostEqual(left[1],.8)
+        self.assertEqual(calls,[0]*8)
+        self.assertTrue(all(t.locked for t in c.trackers))
+        self.assertEqual(len(c.trackers[1].observations),0)
+        self.assertEqual(tuple(r.source for r in c._readings),(0,1))
+        self.controllers[0].values['pitch']=.05
+        self.controllers[1].values['rpm']=45
+        self.assertAlmostEqual(c.values[0][0],94.5)
+        self.assertAlmostEqual(c.values[1][0],121.5)
+        c.budget.available=lambda:False
+        now[0]+=29.
+        self.assertTrue(all(v for v,q in c.sample()))
+        now[0]+=1.
+        self.assertEqual(c.sample(),((None,0),(None,0)))
+        self.assertEqual(calls,[0]*8)
+
+    def test_matching_gain_is_required_and_file_or_other_never_share_a_live_pass(self):
+        calls=self.shared_inputs()
+        self.audio[0].source=self.audio[1].source='analog'
+        c=self.counter
+        self.assertEqual(c.sample(),((90,.8),(90,.8)))
+        self.controllers[1].values['input_gain']=2.
+        self.assertEqual(c.sample(),((90,.8),(120,.8)))
+        for control in self.controllers:control.values['input_gain']=0.
+        self.assertEqual(c.sample(),((90,.8),(120,.8)))
+        for control in self.controllers:control.values['input_gain']=1.
+        self.files[0].mode=True;self.files[0].track=self.track(bpm=128)
+        self.assertEqual(c.sample(),((128,.9),(120,.8)))
+        self.files[0].mode=False;self.audio[0].source='other'
+        self.controllers[1].values['pitch']=.05
+        self.assertEqual(c.sample(),((126,.8),(126,.8)))
+        self.assertEqual(calls,[0,0,1,0,1,1,1])
+
+    def test_joining_the_second_live_input_keeps_the_existing_analyzer(self):
+        calls=self.shared_inputs()
+        self.audio[0].source='analog'
+        self.assertEqual(self.counter.sample(),((90,.8),(120,.8)))
+        self.audio[0].source='usb'
+        for _ in range(3):self.assertEqual(self.counter.sample(),((120,.8),(120,.8)))
+        self.audio[1].source='analog'
+        self.assertEqual(self.counter.sample(),((90,.8),(120,.8)))
+        self.assertEqual(calls,[0,1,1,1,1,0,1])
+
+    def test_shared_feed_rechecks_gain_and_does_not_cache_failure(self):
+        calls=self.shared_inputs()
+        with patch.object(self.audio[0],'tempo',side_effect=MemoryError):
+            self.assertEqual(self.counter.sample(),((None,0),(120,.8)))
+        self.assertEqual(calls,[1])
+        def change_gain(_):
+            self.controllers[1].values['input_gain']=2.
+            return 120,.8
+        self.audio[1].tempo=change_gain
+        self.assertEqual(self.counter.sample(),((90,.8),(120,.8)))
+        self.assertEqual(calls,[1,0])
+
+    def test_shared_counters_keep_independent_capture_watchdogs(self):
+        self.shared_inputs()
+        count=[0,0];now=[0.]
+        self.counter.clock=lambda:now[0]
+        for i,a in enumerate(self.audio):
+            a.status=lambda i=i:SimpleNamespace(captured=count[i])
+        self.assertEqual(self.counter.sample(),((90,.8),(90,.8)))
+        count[0]=96000;now[0]=2.
+        self.assertEqual(self.counter.sample(),((90,.8),(None,0)))
+        self.assertEqual(self.counter.display()[1],('','CHECK INPUT'))
+        count[1]=count[0]=120000;now[0]=2.5
+        self.assertEqual(self.counter.sample(),((90,.8),(90,.8)))
+
     def test_display_updates_pitch_and_rpm_without_repeat_sampling(self):
         for source in (0,1):
             peer=1-source

@@ -24,9 +24,17 @@ If analysis fails, both displays drop the provisional value. RETRYING
 indicates that another attempt is scheduled. A completed scan with no
 credible pulse shows NO ESTIMATE.
 
-LIVE sampling keeps its half-second interval. A deck using the other deck
-as its source reuses that poll's estimate, including the source deck's
-speed adjustment. Additional FILE notifications never count as LIVE votes.
+LIVE sampling keeps its half-second interval. Two decks on the same
+hardware input with identical nonzero input gain use one analysis per
+poll. The session sends them the same incoming samples. When a deck joins
+its peer, the peer’s existing analyzer can continue serving both decks.
+Each deck applies only its own pitch and RPM to that shared source.
+Different inputs or gains use independent analyzers. The capture watchdog
+and display timeout remain per deck. When the routes separate, the next
+observation must come from the deck's own capture history.
+
+A deck set to OTHER follows the source deck's speed as well as its own.
+Additional FILE notifications never count as LIVE votes.
 
 ## LIVE pulse selection
 
@@ -61,10 +69,10 @@ Run `python3 tests/live_benchmark.py --runtime build/runtime` after the native
 build to compare the previous lock and LIVE on the same synthetic signals.
 The two policies share native observations and maintain separate model
 request histories. Omit `--runtime` for the native-only check. The test
-delivers completed model
-jobs on the next half-second poll to make the comparison reproducible in
-source time. It reports the first reading after the last miss within a 2%
-tolerance and requires at least five seconds of stable readings at the end.
+delivers completed model jobs on the next half-second poll to make the
+comparison reproducible in source time. It reports the first reading after
+the last miss within a 2% tolerance and requires at least five seconds of
+stable readings at the end.
 Times for tempo changes start at the switch. This measures the decisions on
 known signals. Test responsiveness and audio under load on the instrument.
 

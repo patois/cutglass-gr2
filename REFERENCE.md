@@ -431,6 +431,9 @@ can remain unknown. Analyzer-versioned results are cached by source identity.
 Automatic metre selection remains fallible; Tap Tempo provides manual correction.
 LIVE compares attack spacing, bass accents and backbeats across polls. On
 return from a silent break of at least 1.8 seconds it waits for fresh support.
+Both decks share a reading when they use the same analog or USB input
+at the same nonzero gain. Each applies its own pitch and RPM. Different
+inputs or gains keep separate readings.
 See [the roadmap](ROADMAP.md) for the installed version and remaining checks.
 See [tempo analysis](TEMPO_ANALYSIS.md) for methods, benchmark instructions and
 unverified music/physical acceptance. EMBER uses
