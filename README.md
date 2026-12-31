@@ -40,11 +40,19 @@ that deck again. See [Save a live passage](docs/manual/MANUAL.md#save-a-live-pas
 
 [Take the screenshot tour](TOUR.md) · [Read the user manual](docs/manual/MANUAL.md) · [Look up a control](CONTROLS.md)
 
-[Download Beta 3 for GR-2](https://github.com/patois/cutglass-gr2/releases/tag/v0.3.0-beta.3) · [Release notes](RELEASE_NOTES.md)
+[Download Beta 4 for GR-2](https://github.com/patois/cutglass-gr2/releases/tag/v0.3.0-beta.4) · [Release notes](RELEASE_NOTES.md)
+
+## Guided setup
+
+[macOS](https://github.com/patois/cutglass-gr2/releases/download/v0.3.0-beta.4/cutglass-gr2-setup-macos.zip) · [Windows x64](https://github.com/patois/cutglass-gr2/releases/download/v0.3.0-beta.4/cutglass-gr2-setup-windows-x64.zip) · [Linux x64](https://github.com/patois/cutglass-gr2/releases/download/v0.3.0-beta.4/cutglass-gr2-setup-linux-amd64.tar.gz) · [Linux ARM64](https://github.com/patois/cutglass-gr2/releases/download/v0.3.0-beta.4/cutglass-gr2-setup-linux-arm64.tar.gz) · [Setup source](https://github.com/patois/cutglass-gr2/releases/download/v0.3.0-beta.4/cutglass-gr2-setup-source.zip) · [Checksums](https://github.com/patois/cutglass-gr2/releases/download/v0.3.0-beta.4/cutglass-gr2-setup-SHA256SUMS.txt)
+
+Extract the archive for your computer and open Cutglass Setup. Your browser will open a local guide. Close Cutglass and leave GR-2 Launcher open. Connect USB and enable Tools → USB Network / SSH. Select Connect to GR-2, check the fingerprint on a trusted connection and confirm installation. Setup uses the factory login unless you enter a different password. It verifies the download and preserves existing data. Open Cutglass from the launcher when setup finishes.
+
+macOS builds are ad hoc signed and Windows builds are unsigned. If your system blocks setup, use the manual instructions below.
 
 ## Get started
 
-Build Cutglass on a **Debian 12 ARM64** machine. Follow the [build and installation guide](BUILDING.md)
+For a source build, use a **Debian 12 ARM64** machine. Follow the [build and installation guide](BUILDING.md)
 and check [GR-2 Launcher compatibility](BUILDING.md#launcher-compatibility) before installing.
 
 **Lower Master before opening Cutglass.** Deck 1 starts with its motor on,

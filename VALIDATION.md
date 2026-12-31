@@ -4,6 +4,13 @@ See [the roadmap](ROADMAP.md) for current priorities and the last verified
 installation. Add dated results here with the revision, environment, measured
 scope and remaining limits. Distinguish scripted checks from hands-on use.
 
+## Beta 4 release scope
+
+The Beta 4 candidate uses the LIVE implementation measured below with
+updated version and installation documentation. The guided installer is
+a separate release download. Its package checks do not establish physical
+acceptance of the tagged build.
+
 ## LIVE beat counters — 2026-12-31
 
 The comparison uses synthetic stereo input with known timing. The

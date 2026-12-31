@@ -1,23 +1,21 @@
-# Cutglass 0.3.0 Beta 3 for GR-2
+# Cutglass 0.3.0 Beta 4 for GR-2
 
 Scratch two independent decks, capture live input into rolling buffers, play
 files as a continuous record and mix with the hardware crossfader. Check
 **Settings → Global → About** for your version and build ID.
 
-## Changes since Beta 2
+## Changes since Beta 3
 
-- Open Files and tap **SEARCH** to find audio by filename with the on-screen
-  US QWERTY keyboard. Search covers the open folder and its subfolders.
-  Start at `/media` to include internal storage and connected USB drives.
-- Tap **CANCEL SEARCH** to stop a scan. Browser symbols now display fully
-  with software rendering.
-- In FILE mode, turn Operator past the last track to preview the first,
-  or turn back from the first to preview the last. Push to confirm.
+- LIVE counters follow sustained tempo changes and hold through short fills.
+  Half-time and double-time readings are still possible.
+- Matching LIVE inputs at the same nonzero gain share one analysis. Each
+  deck keeps its own pitch and RPM. FILE playback and detection are unchanged.
+- Guided desktop setup verifies the release and installs over USB networking.
 
 ## Build and install
 
 For the ready-to-install ARM64 bundle, follow the installer and checksum
-instructions on the [Beta 3 release page](https://github.com/patois/cutglass-gr2/releases/tag/v0.3.0-beta.3).
+instructions on the [Beta 4 release page](https://github.com/patois/cutglass-gr2/releases/tag/v0.3.0-beta.4).
 Keep your existing data directory when upgrading.
 
 To build from source, download both `cutglass-gr2-source.tar.gz` and its `.sha256` file. On a

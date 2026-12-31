@@ -5,6 +5,13 @@ This file owns current status. See [controls](CONTROLS.md) for mappings,
 for specialist guides. Earlier task records remain in Git at `62795cd`
 (`git show 62795cd:ROADMAP.md`).
 
+## Beta 4 release candidate
+
+Package the LIVE improvements with guided desktop setup. The release
+includes matching setup source and uses the existing verified installer.
+The installed development build below remains the physical reference.
+Next verify the release archives and assess the new build on the instrument.
+
 ## LIVE beat counters — 2026-12-31
 
 **Implemented and deployed.** Both LIVE inputs use Audio Station’s accent,
