@@ -415,9 +415,10 @@ BEAT COUNTERS estimate original-source tempo, scaled by nominal RPM/pitch.
 Scratching, holding and braking do not change the estimate or synchronize
 playback. LIVE locks after consistent strong evidence, resists brief
 conflicting readings, and only retunes small offsets after sustained evidence.
-A genuine new tempo can replace the lock; octave changes require longer
-confirmation. A known value can survive a break for up to 30 seconds; stale
-capture cannot refresh it forever. Changing input or track resets the relevant
+A genuine new tempo can replace the lock. A settled reading needs at least
+4.5 seconds of consistent evidence for a half- or double-time change.
+A known value can survive a break for up to 30 seconds. Stale capture
+cannot refresh it forever. Changing input or track resets the relevant
 state. Both LIVE inputs use up to 16 seconds of recent source audio, without
 buffering playback for analysis. The current source combines native spectral
 pulse candidates with a bounded background beat-model worker to distinguish

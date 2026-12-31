@@ -9,10 +9,11 @@ for specialist guides. Earlier task records remain in Git at `62795cd`
 
 Cutglass now applies Audio Station’s accent, backbeat and continuity checks
 to both LIVE inputs. The change reuses each deck’s background analyzer and
-keeps the existing model budget, FILE cache and playback path. Tests cover
-short fills, capture pauses and silent gaps. The physical analyzer cost
-check passed. Next compare frame times and audio against Beta 3 during
-dual-deck playback and scratching. Real half-time and double-time changes can take longer to confirm.
+keeps the existing FILE cache and playback path. Clear, regular drums
+can skip a model request. The first GR-2 comparison identified a short
+fill that could double the reading. Tests now vary the start of the fill
+and the polling phase. Next verify the revised octave hold and compare
+frame times and audio against Beta 3 on the instrument.
 See [validation](VALIDATION.md#live-beat-counters--2026-12-31).
 
 ## Installed and published builds

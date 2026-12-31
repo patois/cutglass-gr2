@@ -35,9 +35,10 @@ The capture analyzer groups the existing crossover energies into 10 ms
 observations. It compares the spacing of attacks, bass accents and backbeats
 with the native tempo candidates and the most recent usable model result.
 These cues help distinguish the pulse from offbeats, hats and half or double
-time. The display waits for corroboration across polls, tolerates missing
-accents, and asks for stronger support before switching octaves. It can take
-longer to follow a real half-time or double-time change.
+time. The display waits for corroboration across polls and tolerates missing
+accents. A settled reading requires at least 4.5 seconds of consistent
+contrary evidence to switch to half or double time. A four-second drum
+fill can otherwise look like a real tempo change.
 
 A stopped capture cannot keep a reading alive. On return from at least 1.8 s
 of silence, the analyzer starts a new evidence window. Neither the old pulse
@@ -50,13 +51,17 @@ window from scratch. A current pulse that agrees with an unexpired reading
 can replace it on the first poll. A different pulse needs corroboration.
 
 The extra checks run on the background path after releasing the capture
-lock. They use bounded histories and the existing model schedule, with no
-extra spectral transform, inference process or playback buffer. The FILE
+lock. They use bounded histories with no extra spectral transform, inference
+process or playback buffer. LIVE skips a model snapshot when a strong,
+unambiguous bass-supported pulse also has high drum occupancy and alignment.
+If the cues diverge, normal eligibility resumes on the next poll. The FILE
 estimator, cache version, manual overrides and pitch scaling are unchanged.
 
 Run `python3 tests/live_benchmark.py --runtime build/runtime` after the native
 build to compare the previous lock and LIVE on the same synthetic signals.
-Omit `--runtime` for the native-only check. The test delivers completed model
+The two policies share native observations and maintain separate model
+request histories. Omit `--runtime` for the native-only check. The test
+delivers completed model
 jobs on the next half-second poll to make the comparison reproducible in
 source time. It reports the first reading after the last miss within a 2%
 tolerance and requires at least five seconds of stable readings at the end.

@@ -7,6 +7,7 @@ from pathlib import Path
 import struct
 import sys
 import threading
+from types import SimpleNamespace
 import time
 import unittest
 from unittest.mock import patch,MagicMock
@@ -318,6 +319,30 @@ else:
         native['candidates'][1]=(120,.7,.5)
         native['bass_support']=.2
         self.assertEqual(refine(native,(120,.99),0)['bpm'],120)
+    def test_confirmed_live_grid_skips_snapshot_only_while_unambiguous(self):
+        pool=ModelPool([],autostart=False)
+        beat=SimpleNamespace(occupancy=1.,alignment=.99)
+        native=dict(bpm=90,confidence=.8,ambiguity=.1,bass_support=.95,context_seconds=16,
+                    candidates=[(90,.8,2.),(180,.4,.2)],live_window=SimpleNamespace(drums={90:beat}))
+        try:
+            for field in ('occupancy','alignment','bass_support','confidence','ambiguity'):
+                slot=ModelSlot(pool);snapshot=MagicMock(return_value=bytes(FRAMES*8))
+                result=slot.result(native,FRAMES,'live',snapshot,live=True)
+                self.assertEqual(result['bpm'],90)
+                snapshot.assert_not_called()
+                if field in ('occupancy','alignment'):
+                    changed=SimpleNamespace(**{**vars(beat),field:.5})
+                    uncertain=dict(native,live_window=SimpleNamespace(drums={90:changed}))
+                else:uncertain=dict(native,**{field:.5})
+                slot.result(uncertain,FRAMES+24000,'live',snapshot,live=True)
+                snapshot.assert_called_once_with()
+                self.assertIsNotNone(slot.future)
+                slot.close()
+            # FILE admission remains independent of the LIVE-only shortcut.
+            with self.assertRaises(MemoryError):
+                ModelSlot(pool).result(native,FRAMES,'file',MagicMock(side_effect=MemoryError))
+        finally:pool.close()
+
     def test_live_snapshot_failure_keeps_spectral_data_and_spaces_retries(self):
         pool=ModelPool([],autostart=False)
         native=dict(bpm=180,confidence=.8,context_seconds=16,candidates=[(180,.8,2.),(90,.6,1.)])

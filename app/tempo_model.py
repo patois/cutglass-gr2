@@ -452,6 +452,13 @@ class ModelSlot:
             present=any(q>=.25 and abs(b-self.latest[0])<=max(.8,b*.025) for b,q,_ in native.get('candidates',()))
         interval=8 if live and self.latest and not present else 16
         due=self.requested is None or mark-self.requested>=48000*interval
+        if live and due and not self.future and native_pulse_supported(native):
+            # A regular, occupied drum grid independently confirms a strong
+            # bass-supported spectral winner. Skip the snapshot and model
+            # while they agree. A conflict can use the next eligible poll.
+            window=native.get('live_window')
+            beat=window.drums.get(native['bpm']) if window else None
+            if beat and beat.occupancy>=.95 and beat.alignment>=.9:due=False
         if not self.future and due and native.get('context_seconds',0)>=16 and time.monotonic()>=self.failed_until:
             try:pcm=snapshot()
             except (OSError,MemoryError):

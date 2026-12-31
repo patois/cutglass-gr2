@@ -88,6 +88,22 @@ class LivePulseTests(unittest.TestCase):
                 self.close_to(s.play(fill),start,16)
                 self.close_to(s.play(impulses(end,16,**STRAIGHT)),end,45)
 
+    def test_octave_fill_between_polls_with_displaced_downbeats(self):
+        # Start partway through the pattern. The fast hits then align with
+        # the slow pulse, a strong but misleading cue for a tempo change.
+        for bpm,offset,delay in ((90,3.2,0.),(85,0.,0.),(96,1.1294,0.),(90,.52,.28)):
+            with self.subTest(bpm=bpm,offset=offset):
+                s=self.stream()
+                first=round(offset*RATE)*4
+                slow=impulses(bpm,36,**STRAIGHT)
+                fast=impulses(2*bpm,36,**STRAIGHT)
+                before=first+16*RATE*4
+                after=before+4*RATE*4
+                pcm=slow[first:before]+fast[before:after]+slow[after:after+10*RATE*4]
+                lead=4*round(delay*RATE)
+                if lead:s.poll(pcm[:lead])
+                self.close_to(s.play(pcm[lead:]),bpm,8)
+
     def test_capture_rollover_after_long_gesture_needs_current_support(self):
         s=self.stream()
         self.close_to(s.play(impulses(120,12,**BUSY)),120,7)

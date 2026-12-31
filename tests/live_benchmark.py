@@ -14,7 +14,7 @@ ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'app'))
 from tempo_analysis import Analyzer
 from tempo_lock import TempoLock
-from tempo_model import close_pools
+from tempo_model import ModelSlot,close_pools
 from live_tempo import LiveTempoLock
 from tempo_signals import impulses
 
@@ -54,11 +54,16 @@ class Stream:
         if not self.engine:
             self.analyzer.close()
             raise MemoryError
+        # Separate model histories let the previous policy request work
+        # on its original schedule when LIVE skips a clear drum grid.
+        self.reference=ModelSlot(self.analyzer.model.pool) if self.analyzer.model else None
+        self.requests=[0,0]
         self.old=TempoLock()
         self.current=LiveTempoLock()
         self.frames=0
 
     def close(self):
+        if self.reference:self.reference.close()
         self.analyzer.close()
         self.lib.test_capture_close(self.engine)
 
@@ -69,14 +74,22 @@ class Stream:
         self.frames+=count
         a=self.analyzer
         if not a.capture(self.engine):raise RuntimeError('Capture failed')
-        evidence=a.result()
+        native=a.native_result()
+        evidence=a.result(native)
+        previous=dict(native)
+        previous.pop('live_window',None)
+        if self.reference:
+            previous=self.reference.result(previous,a.cursor[0],a.epoch,a.snapshot,live=True)
         now=self.frames/RATE
-        old=self.old.observe(evidence,now,a.epoch)
+        old=self.old.observe(previous,now,a.epoch)
         new=self.current.observe(evidence,now,a.epoch)
         # Reproducible source time. An optional inference result becomes
         # available on the following poll for both versions. Never time the
         # speed of the builder or conflate this with wall-clock acquisition.
-        if a.model and a.model.future:a.model.future.result()
+        for i,slot in enumerate((self.reference,a.model)):
+            if slot and slot.future:
+                if slot.requested==a.cursor[0]:self.requests[i]+=1
+                slot.future.result()
         return now,old[0],new[0]
 
     def play(self,pcm,frames=RATE//2):
@@ -115,6 +128,7 @@ def main():
     args=parser.parse_args()
     with worker(args.runtime) as lib:
         totals={}
+        requests=[0,0]
         for group,name,first,last,pcm in patterns(lib):
             stream=Stream(lib)
             try:
@@ -125,6 +139,8 @@ def main():
             print(json.dumps(dict(group=group,pattern=name,first=first,goal=last,
                                   previous=results[0],live=results[1])),flush=True)
             totals.setdefault(group,[]).append(results)
+            for i,n in enumerate(stream.requests):requests[i]+=n
+        if args.runtime:print('Model requests, previous and LIVE',*requests)
         for group,results in totals.items():
             for name,values in zip(('previous','live'),zip(*results)):
                 ok=[v for v in values if v is not None]

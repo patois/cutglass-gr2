@@ -8,7 +8,8 @@ scope and remaining limits. Distinguish scripted checks from hands-on use.
 
 The comparison uses synthetic stereo input with known timing. The
 [paired benchmark](TEMPO_ANALYSIS.md#live-pulse-selection) gives the previous
-and new LIVE locks identical native and model observations. Capture tests
+and new LIVE locks identical native observations. Each has its own model
+request history so the comparison counts skipped work correctly. Capture tests
 also exercise gaps, source changes, irregular block sizes and expiry.
 Instrument measurements are separate from synthetic accuracy checks.
 
@@ -24,6 +25,21 @@ The host sanitizer check exercised 310 one-second windows with irregular
 input blocks, silence, restarts, resets and 40–240 BPM candidates. Address
 and undefined-behavior sanitizers reported no errors. The new native state
 uses 16,320 bytes per active LIVE analyzer. FILE allocates none of it.
+
+The first build, `ce7932b` (runtime `d4b404a4`), passed both 1,233-test
+suites and the native build after updating the session check to compare
+independently allocated histories by content. A three-minute physical
+test then exposed a timing-dependent octave error on a four-second fill.
+A single frame reached 37.75 ms in the packaged run. Both audio streams
+remained uninterrupted. The build was tested in isolation.
+
+A follow-up native replay varied the phase of the signal and sampler and
+included missed polls. It covered 18 offsets for each direction of 75 ↔ 150,
+85 ↔ 170, 90 ↔ 180, 96 ↔ 192 and 110 ↔ 220 BPM. The first implementation
+switched on 58 of 180 short fills. A four-second minimum switched once.
+A 4.5-second minimum held through every fill and followed all 180 sustained
+changes, with a median of 7.7 seconds and a maximum of 8.5 seconds. These
+timings use source time with the optional model disabled.
 
 ## Earlier measurements
 

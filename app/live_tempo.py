@@ -460,20 +460,22 @@ class LiveTempoLock(TempoLock):
             fit=old.alignment if old else 0.
             if window.same<.45:self.boundary=at
             changed=self.boundary>=0 and at-self.boundary<4 and fit<.35
-            settled=self.agreements>=3 and at-self.since>=1.5 and not changed
+            # A brief fill can change accent spacing as abruptly as a new
+            # track. Do not waive octave confirmation at that boundary.
+            settled=self.agreements>=3 and at-self.since>=1.5 and (octave or not changed)
             if matched and not octave and not settled:required=1
             elif not matched:required=5 if ratio>1.25 else 3 if ratio>1.12 else 2
             if settled:
                 wait=(7. if octave else 3.)*window.same**2*(.55+.45*fit)
                 if octave:
-                    wait=max(2.,wait)
+                    wait=max(4.5,wait)
                     # Half as many kicks can still align perfectly with
                     # the old grid. After a clear change in spacing, use
                     # the newly occupied slots to distinguish the two.
                     fresh=self.matcher.measurement(bpm)
                     if (fresh and fresh.occupancy>=.9 and (not old or old.occupancy<.25)
                             and self.boundary>=0 and abs(self.boundary-first)<2):
-                        wait=min(wait,3.)
+                        wait=4.5
                     # A second change in spacing can signal the end of a
                     # short fill. Recovered strokes on the held grid are a
                     # reason to wait, even when continuity briefly falls.
